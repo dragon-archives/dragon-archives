@@ -68,29 +68,65 @@ async function readError(response) {
   }
 }
 
+// Nekoweb rate limits large deploys (HTTP 429). Wait for the window to reset.
+function rateLimitWait(response) {
+  const reset = Number(response.headers.get('ratelimit-reset'));
+  const retryAfter = Number(response.headers.get('retry-after'));
+  if (Number.isFinite(reset) && reset > 0) {
+    // Accept either an epoch timestamp in seconds or a number of seconds.
+    const ms = reset > 1e9 ? reset * 1000 - Date.now() : reset * 1000;
+    if (ms > 0) return Math.min(ms + 1500, 120000);
+  }
+  if (Number.isFinite(retryAfter) && retryAfter > 0) {
+    return Math.min(retryAfter * 1000 + 1000, 120000);
+  }
+  return 30000;
+}
+
+async function apiFetch(url, options, label) {
+  for (let attempt = 1; ; attempt++) {
+    const response = await fetch(url, options);
+    if (response.status !== 429 || attempt > 15) return response;
+    const wait = rateLimitWait(response);
+    console.log(`  rate limited on ${label}; waiting ${Math.ceil(wait / 1000)}s ...`);
+    await Bun.sleep(wait);
+  }
+}
+
 console.log(`uploading ${files.length} files in ${byFolder.size} folders to ${SITE_PATH} ...`);
 
 let uploaded = 0;
 
 for (const [folder, entries] of [...byFolder.entries()].sort(([a], [b]) => a.localeCompare(b))) {
-  const form = new FormData();
-  form.append('path', SITE_PATH === '/' ? folder : `${SITE_PATH}${folder === '/' ? '' : folder}`);
-  if (SITE_OWNER) form.append('site', SITE_OWNER);
-
-  for (const entry of entries) {
-    form.append('files', Bun.file(entry.path), entry.name);
-  }
-
   let response;
-  try {
-    response = await fetch(`${API}/files/upload`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${API_KEY}` },
-      body: form,
-    });
-  } catch (error) {
-    console.error(`network error while uploading ${folder}: ${error.message}`);
-    process.exit(1);
+
+  for (let attempt = 1; ; attempt++) {
+    const form = new FormData();
+    form.append('path', SITE_PATH === '/' ? folder : `${SITE_PATH}${folder === '/' ? '' : folder}`);
+    if (SITE_OWNER) form.append('site', SITE_OWNER);
+
+    for (const entry of entries) {
+      form.append('files', Bun.file(entry.path), entry.name);
+    }
+
+    try {
+      response = await fetch(`${API}/files/upload`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${API_KEY}` },
+        body: form,
+      });
+    } catch (error) {
+      console.error(`network error while uploading ${folder}: ${error.message}`);
+      process.exit(1);
+    }
+
+    if (response.status === 429 && attempt <= 15) {
+      const wait = rateLimitWait(response);
+      console.log(`  rate limited on ${folder}; waiting ${Math.ceil(wait / 1000)}s ...`);
+      await Bun.sleep(wait);
+      continue;
+    }
+    break;
   }
 
   if (!response.ok) {
@@ -125,9 +161,11 @@ function apiUrl(rel) {
 }
 
 async function listRemote(rel) {
-  const response = await fetch(apiUrl(rel), {
-    headers: { Authorization: `Bearer ${API_KEY}` },
-  });
+  const response = await apiFetch(
+    apiUrl(rel),
+    { headers: { Authorization: `Bearer ${API_KEY}` } },
+    `list ${rel}`
+  );
   if (!response.ok) {
     throw new Error(`list ${rel} failed (${response.status}): ${await readError(response)}`);
   }
@@ -136,10 +174,11 @@ async function listRemote(rel) {
 }
 
 async function deleteRemote(rel) {
-  const response = await fetch(apiUrl(rel), {
-    method: 'DELETE',
-    headers: { Authorization: `Bearer ${API_KEY}` },
-  });
+  const response = await apiFetch(
+    apiUrl(rel),
+    { method: 'DELETE', headers: { Authorization: `Bearer ${API_KEY}` } },
+    `delete ${rel}`
+  );
   if (!response.ok) {
     throw new Error(`delete ${rel} failed (${response.status}): ${await readError(response)}`);
   }

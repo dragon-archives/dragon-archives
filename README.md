@@ -211,6 +211,6 @@ No Git on your computer? You can add files on GitHub.com: open the repo, click *
 Notes:
 - If the API reports a bad path, check your Nekoweb file manager. If your files live inside a folder such as `/drakonverse.nekoweb.org`, set `NEKOWEB_PATH` to that folder instead of `/`.
 - Deleted or renamed files are removed from Nekoweb on the next deploy. The deploy script deletes files and folders in the site folder that are no longer in `dist/`.
-- If you get a `429` error, you are being rate limited. Wait a bit and run the deploy again.
+- If Nekoweb rate limits a deploy (error `429`), the deploy waits and tries again by itself. A large upload can take a few minutes.
 
 For now the default theme is set to `mint` with the site-wide palette: mint `#4EED8D` as main, lilac `#DFC2F2` as second, blue `#2F55BA` as accent, plus white and black.
