@@ -35,6 +35,10 @@ const KEEP_NAMES = new Set(['elements.css', 'not_found.html', 'cursor.png', '_fi
 
 const CHUNK_SIZE = 90 * 1024 * 1024;
 const MAX_EXTRACT_ATTEMPTS = 8;
+// Cleanup lists folders down to this depth. Deeper folders (story chapters) are
+// many small folders; listing them all would hit the API request limit.
+const MAX_PRUNE_DEPTH = 2;
+const REQUEST_TIMEOUT_MS = 60000;
 
 if (!API_KEY) {
   console.error(
@@ -110,14 +114,14 @@ async function apiFetch(url, options, label) {
   for (let attempt = 1; ; attempt++) {
     let response;
     try {
-      response = await fetch(url, options);
+      response = await fetch(url, { ...options, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
     } catch (error) {
       if (attempt > 4) throw error;
       console.log(`  network error on ${label}; retrying ...`);
       await Bun.sleep(attempt * 2000);
       continue;
     }
-    if (response.status !== 429 || attempt > 12) return response;
+    if (response.status !== 429 || attempt > 8) return response;
     const wait = rateLimitWait(response);
     console.log(`  rate limited on ${label}; waiting ${Math.ceil(wait / 1000)}s ...`);
     await Bun.sleep(wait);
@@ -263,6 +267,7 @@ async function extractZip(startId) {
       method: 'POST',
       headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ path: SITE_PATH }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (response.ok) return;
 
@@ -293,14 +298,14 @@ async function extractZip(startId) {
 
 /* ---------- 5. remove old files that are not in dist/ ---------- */
 
-async function pruneDir(rel) {
+async function pruneDir(rel, depth) {
   for (const entry of await listRemote(rel)) {
     const name = String(entry.name || '');
     if (!name) continue;
     if (rel === '/' && (KEEP_NAMES.has(name) || name.startsWith('.'))) continue;
     const full = rel === '/' ? `/${name}` : `${rel}/${name}`;
     if (expectedDirs.has(full)) {
-      await pruneDir(full);
+      if (depth < MAX_PRUNE_DEPTH) await pruneDir(full, depth + 1);
       continue;
     }
     if (expectedFiles.has(full)) continue;
@@ -319,7 +324,7 @@ try {
   await extractZip(uploadId);
 
   try {
-    await pruneDir('/');
+    await pruneDir('/', 0);
   } catch (error) {
     console.error(`new files are live, but old files could not be fully removed: ${error.message}`);
     process.exit(1);

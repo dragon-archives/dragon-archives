@@ -227,7 +227,7 @@ No Git on your computer? You can add files on GitHub.com: open the repo, click *
 
 Notes:
 - If the API reports a bad path, check your Nekoweb file manager. If your files live inside a folder such as `/drakonverse.nekoweb.org`, set `NEKOWEB_PATH` to that folder instead of `/`.
-- The deploy packs `dist/` into one zip, uploads it, clears the old files in the site folder, then unpacks the zip. Deleted or renamed files are removed from Nekoweb at the same time. The site can be offline for a few seconds during a deploy.
-- If Nekoweb rate limits a deploy (error `429`), the deploy waits and tries again by itself. A large upload can take a few minutes.
+- The deploy packs `dist/` into one zip, uploads it, and unpacks it over the site folder. New files replace old files, and the site stays online during the upload. After the unpack works, old files in the top folders that are not in `dist/` are removed from Nekoweb.
+- If Nekoweb rate limits the zip import (error `429`), the deploy waits for the limit window to reset and sends the zip again. If the zip import limit is already in use, the deploy waits before it changes the site. A large upload can take a few minutes.
 
 The default theme is `guardian` with the Guardian Deity palette: orange `#EB9E57` as main, cream `#EBDECF` as second, warm brown-orange `#C76A43` as accent, on white and cream backgrounds. The mint, lilac, and blue colors are still available as presets in the theme picker.
