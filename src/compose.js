@@ -348,7 +348,12 @@
         } catch (error) {
           data = null;
         }
-        return { ok: res.ok, status: res.status, data: data };
+        return {
+          ok: res.ok,
+          status: res.status,
+          data: data,
+          accepted: res.headers.get('x-accepted-github-permissions') || '',
+        };
       });
     });
   }
@@ -358,7 +363,24 @@
       return 'GitHub did not accept the token. Check that you copied all of it, or make a new token.';
     }
     if (res.status === 403) {
-      return 'GitHub refused the request. Check that the token has Contents read and write access, then try again.';
+      var raw = res.data && res.data.message ? String(res.data.message) : '';
+      if (/rate limit/i.test(raw)) {
+        return 'GitHub rate limit reached. Wait a few minutes, then try again.';
+      }
+      var extra = '';
+      if (/resource not accessible/i.test(raw)) {
+        extra =
+          ' This means the token cannot write files yet. On github.com/settings/personal-access-tokens, edit the token: Repository access must include ' +
+          REPO +
+          ', and under Repository permissions set Contents to Read and write. Click Update token, wait about a minute, then try again.';
+      } else {
+        extra =
+          ' On github.com/settings/personal-access-tokens, check that the token can access ' +
+          REPO +
+          ' and that Repository permissions → Contents is Read and write. Click Update token, wait about a minute, then try again.';
+      }
+      if (res.accepted) extra += ' (GitHub says this action needs: ' + res.accepted + ')';
+      return 'GitHub refused the request (403)' + (raw ? ': ' + raw + '.' : '.') + extra;
     }
     if (res.status === 404) {
       return (
@@ -403,7 +425,26 @@
             }
             return { ok: false, status: repoRes.status, message: message, login: login };
           }
-          return { ok: true, status: 200, user: login || state.user || '' };
+          return api(
+            '/repos/' + REPO + '/contents/content/site.json?ref=' + encodeURIComponent(BRANCH)
+          ).then(function (contentsRes) {
+            if (!contentsRes.ok) {
+              return {
+                ok: false,
+                status: contentsRes.status,
+                login: login,
+                message:
+                  'Connected as "' +
+                  (login || 'your GitHub account') +
+                  '", but GitHub did not let this token read files in ' +
+                  REPO +
+                  '. On github.com/settings/personal-access-tokens, edit the token: Repository access must include ' +
+                  REPO +
+                  ', and under Repository permissions set Contents to Read and write. Click Update token, wait about a minute, then connect again.',
+              };
+            }
+            return { ok: true, status: 200, user: login || state.user || '' };
+          });
         });
       })
       .catch(function () {
