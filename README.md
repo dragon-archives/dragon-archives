@@ -86,6 +86,8 @@ Create `content/posts/YYYY-MM-DD-name.json`. Post types:
 
 Fanart: use an `image` post and put `"fanart"` in `tags`. It shows on the feed and on the fanart wall. Add `"oc:nyx-arden"` to connect it to an OC page, or `"fic:the-hollow-crown"` to connect it to a story.
 
+Short story tags: use `storm` for Inabikari Storm, `altered` for Altered Season 1, and `atlas` for Inazuma Eleven: Journey of Atlas. Plain `storm`, `altered`, and `atlas` tags link to those stories, just like `fic:inabikari-storm`, `fic:altered-season-1`, and `fic:inazuma-eleven-journey-of-atlas`.
+
 The newest posts show first. Tags on the feed filter the stream when clicked.
 
 ## Add a story

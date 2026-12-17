@@ -40,6 +40,25 @@ const PRESET_META = [
   { id: 'midnight', name: 'midnight', hint: 'lights off', swatch: ['#0B0F0D', '#189E7E', '#8A54B8', '#8FA9F5'] },
 ];
 
+// Short story tags that link to a story by slug.
+const FIC_TAG_ALIASES = {
+  storm: 'inabikari-storm',
+  altered: 'altered-season-1',
+  atlas: 'inazuma-eleven-journey-of-atlas',
+};
+
+function ficForTag(tag, ctx) {
+  const key = String(tag || '').toLowerCase();
+  const prefixed = key.startsWith('fic:');
+  const name = prefixed ? key.slice(4) : key;
+  const slug = Object.prototype.hasOwnProperty.call(FIC_TAG_ALIASES, name)
+    ? FIC_TAG_ALIASES[name]
+    : prefixed
+      ? name
+      : '';
+  return slug ? ctx.ficBySlug.get(slug) || null : null;
+}
+
 // Keep in sync with src/theme.js.
 const PRESET_COLORS = {
   guardian: { primary: '#EB9E57', secondary: '#EBDECF', accent: '#C76A43' },
@@ -219,8 +238,8 @@ function staticTags(tags, ctx, { linked = true } = {}) {
         const oc = ctx.wikiBySlug.get(tag.slice(3));
         if (oc) return `<a class="tag tag-link" href="${oc.href}">#${esc(tag)}</a>`;
       }
-      if (linked && tag.startsWith('fic:')) {
-        const fic = ctx.ficBySlug.get(tag.slice(4));
+      if (linked) {
+        const fic = ficForTag(tag, ctx);
         if (fic) return `<a class="tag tag-link" href="${fic.href}">#${esc(tag)}</a>`;
       }
       return `<span class="tag tag-static">#${esc(tag)}</span>`;
@@ -383,12 +402,8 @@ function renderHome(archive, ctx) {
       </div>
     </section>`;
 
-  const storyShortcuts = [
-    { slug: 'inabikari-storm', label: 'storm' },
-    { slug: 'altered-season-1', label: 'altered' },
-    { slug: 'inazuma-eleven-journey-of-atlas', label: 'atlas' },
-  ]
-    .map(({ slug, label }) => {
+  const storyShortcuts = Object.entries(FIC_TAG_ALIASES)
+    .map(([label, slug]) => {
       const fic = fics.find((item) => item.slug === slug);
       if (!fic) return '';
       return `<a class="story-btn" href="${fic.href}" title="${esc(fic.title)}" aria-label="open ${esc(fic.title)}">${label} <span aria-hidden="true">→</span></a>`;
@@ -1043,7 +1058,7 @@ function renderComposePage(archive) {
             <div class="compose-field">
               <label class="compose-label" for="compose-tags">tags <span class="compose-opt">(separate with commas)</span></label>
               <input class="compose-input" id="compose-tags" name="tags" type="text" placeholder="fic update, announcement">
-              <p class="compose-hint">Tags become clickable filters on the feed. Start a tag with <code>fic:</code> or <code>oc:</code> to link a story or character.</p>
+              <p class="compose-hint">Tags become clickable filters on the feed. Use <code>storm</code>, <code>altered</code>, or <code>atlas</code> to link a story, or start a tag with <code>oc:</code> to link a character.</p>
             </div>
             </div>
             <div data-mode-body="story" hidden>
