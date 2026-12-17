@@ -129,7 +129,7 @@ function themePanel(theme) {
   </aside>`;
 }
 
-function layout(archive, { title = '', description = '', active = '', body = '', hero = '', scripts = [] }) {
+function layout(archive, { title = '', description = '', active = '', body = '', hero = '', subnav = '', scripts = [] }) {
   const { site, theme } = archive;
   const pageTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.tagline}`;
   const desc = description || site.description || '';
@@ -181,6 +181,7 @@ function layout(archive, { title = '', description = '', active = '', body = '',
     </div>
   </header>
   ${hero}
+  ${subnav}
   <main id="main" class="shell">
 ${body}
   </main>
@@ -394,15 +395,15 @@ function renderHome(archive, ctx) {
     })
     .join('');
 
-  const body = `
-    ${
-      storyShortcuts
-        ? `<nav class="story-divider" aria-label="Jump to a story">
+  const subnav = storyShortcuts
+    ? `<nav class="story-divider" aria-label="Jump to a story">
+    <div class="story-divider-inner">
       <div class="story-divider-links">${storyShortcuts}</div>
-    </nav>`
-        : ''
-    }
+    </div>
+  </nav>`
+    : '';
 
+  const body = `
     <div class="home-grid">
       <div class="feed-col">
         <div class="feed-toolbar">
@@ -476,6 +477,7 @@ function renderHome(archive, ctx) {
     description: site.description,
     active: 'feed',
     hero,
+    subnav,
     body,
   });
 }

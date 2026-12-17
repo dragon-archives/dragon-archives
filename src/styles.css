@@ -944,18 +944,19 @@ button.tag:hover,
 /* ---------- story shortcuts ---------- */
 
 .story-divider {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin: 0 0 28px;
+  background: #fffed4;
+  border-bottom: 1px solid rgba(26, 37, 64, 0.08);
+  box-shadow: 0 2px 8px var(--shadow);
 }
 
-.story-divider::before,
-.story-divider::after {
-  content: "";
-  flex: 1 1 24px;
-  height: 1px;
-  background: var(--line);
+.story-divider-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  max-width: var(--shell);
+  margin: 0 auto;
+  padding: 10px 24px;
 }
 
 .story-divider-links {
@@ -3352,9 +3353,8 @@ body.theme-open {
     padding: 28px 16px 32px;
   }
 
-  .story-divider::before,
-  .story-divider::after {
-    display: none;
+  .story-divider-inner {
+    padding: 10px 16px;
   }
 
   .story-divider-links {
