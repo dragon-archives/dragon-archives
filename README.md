@@ -2,7 +2,9 @@
 
 A small static site for Zay's stories, your fanart, and the OC wiki. Built with Bun and plain HTML, CSS, and JS. No frameworks, no database, no npm dependencies.
 
-Sample note: all posts, fics, OCs, and images in `content/` and `assets/` are placeholders. Replace them with the real ones.
+Live site: https://drakonverse.nekoweb.org (rebuilt and uploaded on every push to `main`).
+
+Sample note: some posts, fics, OCs, and images in `content/` and `assets/` are placeholders. Replace or delete them with the real ones.
 
 ## Run it locally
 
@@ -30,6 +32,28 @@ build.js                 turns content/ into dist/
 serve.js                 local preview server
 deploy.js                uploads dist/ to Nekoweb
 ```
+
+## Edit, delete, or add posts in the browser (no coding)
+
+You can do all of this on GitHub.com. You do not need to install anything.
+
+1. Open the repo: https://github.com/Sepheru/dragon-archives
+2. Open the folder `content`, then `posts`. Each file in there is one feed post.
+3. **Edit a post:** click the file, click the pencil icon near the top right, change the words, then click **Commit changes**.
+4. **Delete a placeholder post:** open the file, click the trash can icon near the top right, then click **Commit changes**.
+5. **Add a post:** click **Add file → Create new file**. In the file name box type `content/posts/2026-12-20-your-name.json` (use today's date and any short name). Copy the text from an existing post, paste it, change the words, then click **Commit changes**.
+
+After you commit, GitHub rebuilds the site and uploads it to Nekoweb by itself. Wait about 1–2 minutes, then refresh the live site. Open the **Actions** tab to check for a green check mark.
+
+Tips:
+
+- Change only the words between the quote marks `"` and the values in brackets. Keep the quotes and commas exactly as they are.
+- If the build fails, open the **Actions** tab. The error names the file, and it is usually a missing quote or comma.
+- `date` is the day shown on the post, like `2026-12-20`. The newest date shows first.
+- To remove a placeholder story, open `content/fics/<story>/`, delete its files (trash can on each file), then delete `fic.json` last. The empty folder goes away by itself.
+- To remove a placeholder OC, open `content/ocs/` and delete its `.md` file. To remove placeholder art, delete its post in `content/posts/` (and the image in `assets/images/` if you want).
+
+You can also edit the same files on your computer with any text editor, then run `bun run dev` to preview. On Windows, open the project folder and double-click a file in `content/posts/` to open it in Notepad.
 
 ## Add a feed post
 
@@ -137,8 +161,8 @@ The shared folder is this project in a GitHub repository. Every push to `main` m
 2. Create an empty repository on GitHub. A private repo is best.
 3. Add the deploy secret before the first push. The workflow runs on every push to `main`, so the secret must exist first.
    - In the repo, open **Settings → Secrets and variables → Actions → New repository secret**. Name it `NEKOWEB_API_KEY` and paste your Nekoweb API key.
-   - Optional: add a repository **variable** `NEKOWEB_PATH` if your site files live in a folder on Nekoweb (for example `/yourname.nekoweb.org`). Leave it out for a site at the root.
-   - Optional: add a repository **variable** `NEKOWEB_SITE` only if you upload to someone else's Nekoweb site.
+   - Add a repository **variable** `NEKOWEB_PATH` with the site folder on Nekoweb. For this archive it is `/drakonverse.nekoweb.org`. (On newer Nekoweb accounts each site lives in its own folder like that. Uploading to `/` puts files outside the site folder, and the live page does not change.)
+   - Optional: add a repository **variable** `NEKOWEB_SITE` only if the API key belongs to a different Nekoweb account that was given edit access to Zay's site. Use Zay's Nekoweb username.
 4. Connect this folder to the repo and push it (this folder already has a first commit):
 
 ```bash
@@ -185,7 +209,7 @@ No Git on your computer? You can add files on GitHub.com: open the repo, click *
 `bun run deploy` builds the site locally and uploads `dist/` straight to Nekoweb. Set `NEKOWEB_API_KEY` (and `NEKOWEB_PATH` if needed) in your shell, or put `NEKOWEB_API_KEY=...` in a local `.env` file. Do not commit that file.
 
 Notes:
-- If the API reports a bad path, check your Nekoweb file manager. If your files live inside a folder such as `/yourname.nekoweb.org`, set `NEKOWEB_PATH` to that folder instead of `/`.
+- If the API reports a bad path, check your Nekoweb file manager. If your files live inside a folder such as `/drakonverse.nekoweb.org`, set `NEKOWEB_PATH` to that folder instead of `/`.
 - Deleted or renamed files are not removed from Nekoweb automatically. Delete old ones in the Nekoweb file manager.
 - If you get a `429` error, you are being rate limited. Wait a bit and run the deploy again.
 
