@@ -4,7 +4,7 @@ A small static site for Zay's stories, your fanart, and the OC wiki. Built with 
 
 Live site: https://drakonverse.nekoweb.org (rebuilt and uploaded on every push to `main`).
 
-Sample note: some posts, fics, OCs, and images in `content/` and `assets/` are placeholders. Replace or delete them with the real ones.
+The archive holds Zay's stories: Inazuma Eleven: Journey of Atlas, Inabikari Storm, and Altered Season 1. There are no OCs or fanart yet. The wiki and fanart pages show a short note until you add some.
 
 ## Run it locally
 
@@ -147,9 +147,9 @@ Presets: `mint`, `lilac`, `blue`, `mono`, `midnight`. Fonts: `default`, `serif`,
 
 Visitors can change the theme with the **theme** button in the top bar (presets, three custom colors, font). That choice is saved in their own browser only and does not change the site for others.
 
-## Replace the placeholder images
+## Images
 
-Put real images in `assets/images/` (JPG or WebP, about 300 KB max each is plenty) and point the content files at them, like `/assets/images/nyx.jpg`. Current covers, portraits, and art are SVG placeholders.
+Put images in `assets/images/` (JPG or WebP, about 300 KB max each is plenty) and point the content files at them, like `/assets/images/nyx.jpg`. Inabikari Storm and Altered Season 1 use Zay's Wattpad covers. Inazuma Eleven: Journey of Atlas uses a simple SVG cover. All placeholder art, portraits, and covers are removed.
 
 ## Shared folder and auto-deploy (GitHub)
 
@@ -210,7 +210,7 @@ No Git on your computer? You can add files on GitHub.com: open the repo, click *
 
 Notes:
 - If the API reports a bad path, check your Nekoweb file manager. If your files live inside a folder such as `/drakonverse.nekoweb.org`, set `NEKOWEB_PATH` to that folder instead of `/`.
-- Deleted or renamed files are not removed from Nekoweb automatically. Delete old ones in the Nekoweb file manager.
+- Deleted or renamed files are removed from Nekoweb on the next deploy. The deploy script deletes files and folders in the site folder that are no longer in `dist/`.
 - If you get a `429` error, you are being rate limited. Wait a bit and run the deploy again.
 
 For now the default theme is set to `mint` with the site-wide palette: mint `#4EED8D` as main, lilac `#DFC2F2` as second, blue `#2F55BA` as accent, plus white and black.

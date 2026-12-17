@@ -10,8 +10,8 @@
 //
 // Notes:
 //   - Files are uploaded folder by folder and overwrite files with the same name.
-//   - Files you deleted or renamed locally stay on Nekoweb until you remove them
-//     from the Nekoweb file manager.
+//   - After the upload, files and folders that are no longer in dist/ are removed
+//     from the site folder on Nekoweb, so deleted posts and chapters go away too.
 
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -107,3 +107,83 @@ for (const [folder, entries] of [...byFolder.entries()].sort(([a], [b]) => a.loc
 }
 
 console.log(`done: ${uploaded} files uploaded.`);
+
+/* ---------- remove files that are no longer in dist/ ---------- */
+
+// Never delete these Nekoweb system files, even if they are not in dist/.
+const KEEP_NAMES = new Set(['elements.css', 'not_found.html', 'cursor.png', '_file_states']);
+
+function sitePath(rel) {
+  if (SITE_PATH === '/') return rel;
+  return rel === '/' ? SITE_PATH : `${SITE_PATH}${rel}`;
+}
+
+function apiUrl(rel) {
+  const params = new URLSearchParams({ path: sitePath(rel) });
+  if (SITE_OWNER) params.set('site', SITE_OWNER);
+  return `${API}/files?${params}`;
+}
+
+async function listRemote(rel) {
+  const response = await fetch(apiUrl(rel), {
+    headers: { Authorization: `Bearer ${API_KEY}` },
+  });
+  if (!response.ok) {
+    throw new Error(`list ${rel} failed (${response.status}): ${await readError(response)}`);
+  }
+  const data = await response.json();
+  return Array.isArray(data.data) ? data.data : [];
+}
+
+async function deleteRemote(rel) {
+  const response = await fetch(apiUrl(rel), {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${API_KEY}` },
+  });
+  if (!response.ok) {
+    throw new Error(`delete ${rel} failed (${response.status}): ${await readError(response)}`);
+  }
+}
+
+const localFiles = new Set();
+const localDirs = new Set(['/']);
+
+for (const file of files) {
+  const rel = '/' + relative(DIST, file).split(sep).join('/');
+  localFiles.add(rel);
+  let dir = rel;
+  while (dir !== '/') {
+    dir = dir.slice(0, dir.lastIndexOf('/')) || '/';
+    localDirs.add(dir);
+  }
+}
+
+let removed = 0;
+
+async function prune(rel) {
+  for (const entry of await listRemote(rel)) {
+    const name = String(entry.name || '');
+    if (!name || KEEP_NAMES.has(name) || name.startsWith('.')) continue;
+    const child = rel === '/' ? `/${name}` : `${rel}/${name}`;
+    if (entry.type === 'directory') {
+      if (localDirs.has(child)) {
+        await prune(child);
+      } else {
+        await deleteRemote(child);
+        removed += 1;
+        console.log(`  removed folder ${child}`);
+      }
+    } else if (!localFiles.has(child)) {
+      await deleteRemote(child);
+      removed += 1;
+      console.log(`  removed ${child}`);
+    }
+  }
+}
+
+try {
+  await prune('/');
+  console.log(removed ? `cleanup: ${removed} old item(s) removed from Nekoweb.` : 'cleanup: nothing to remove.');
+} catch (error) {
+  console.warn(`cleanup warning: ${error.message}`);
+}

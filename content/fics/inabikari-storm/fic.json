@@ -1,0 +1,382 @@
+{
+  "title": "Inabikari Storm",
+  "summary": "It didn't take long: Japanese football was flipped in a day. A group has emerged from seemingly nowhere and is destroying the football everyone once loved. Players from this group hold immense power and can destroy anything — schools, hopes, dreams. Nothing escapes their power. But one boy doesn't let that stop him. He creates a football club against his principal's wishes and is immediately confronted by one of these players. Seeing the immense power firsthand still doesn't shake him. Liquid stands tall.",
+  "status": "ongoing",
+  "tags": [
+    "inazuma",
+    "inazumaeleven",
+    "football",
+    "sports"
+  ],
+  "cover": "/assets/images/cover-inabikari-storm.jpg",
+  "wattpad": "https://www.wattpad.com/story/378892718-inabikari-storm",
+  "order": 1,
+  "chapters": [
+    {
+      "file": "chapters/01-broken-hope.md"
+    },
+    {
+      "file": "chapters/02-dawn-of-something-new.md"
+    },
+    {
+      "file": "chapters/03-the-apparent-legendary-coach.md"
+    },
+    {
+      "file": "chapters/04-the-dragon.md"
+    },
+    {
+      "file": "chapters/05-whats-a-special-move.md"
+    },
+    {
+      "file": "chapters/06-the-green-bunny.md"
+    },
+    {
+      "file": "chapters/07-oath.md"
+    },
+    {
+      "file": "chapters/08-command-from-the-boss.md"
+    },
+    {
+      "file": "chapters/09-the-boy-in-the-hospital.md"
+    },
+    {
+      "file": "chapters/10-training-myth-and-power.md"
+    },
+    {
+      "file": "chapters/11-rebuilding.md"
+    },
+    {
+      "file": "chapters/12-time-to-breathe.md"
+    },
+    {
+      "file": "chapters/13-another-manager.md"
+    },
+    {
+      "file": "chapters/14-chicken-over-training.md"
+    },
+    {
+      "file": "chapters/15-lets-play-football.md"
+    },
+    {
+      "file": "chapters/16-illness-wont-stop-me-now.md"
+    },
+    {
+      "file": "chapters/17-managers.md"
+    },
+    {
+      "file": "chapters/18-best-friends.md"
+    },
+    {
+      "file": "chapters/19-elite-return.md"
+    },
+    {
+      "file": "chapters/20-countering-the-dragon.md"
+    },
+    {
+      "file": "chapters/21-its-not-time-to-give-up.md"
+    },
+    {
+      "file": "chapters/22-a-new-player.md"
+    },
+    {
+      "file": "chapters/23-off-to-tokyo.md"
+    },
+    {
+      "file": "chapters/24-welcome-to-tokyo.md"
+    },
+    {
+      "file": "chapters/25-hes-not-the-only-monster-of-the-sky.md"
+    },
+    {
+      "file": "chapters/26-marines-striker.md"
+    },
+    {
+      "file": "chapters/27-the-carnival.md"
+    },
+    {
+      "file": "chapters/28-arcade-fun.md"
+    },
+    {
+      "file": "chapters/29-birthday-surprise.md"
+    },
+    {
+      "file": "chapters/30-musical-break.md"
+    },
+    {
+      "file": "chapters/31-the-boy-who-ran-away.md"
+    },
+    {
+      "file": "chapters/32-the-strange-necklace.md"
+    },
+    {
+      "file": "chapters/33-silvercrest-manor.md"
+    },
+    {
+      "file": "chapters/34-dark-past.md"
+    },
+    {
+      "file": "chapters/35-netherclaw.md"
+    },
+    {
+      "file": "chapters/36-the-coachs-truth.md"
+    },
+    {
+      "file": "chapters/37-disappearances.md"
+    },
+    {
+      "file": "chapters/38-the-little-gremlin.md"
+    },
+    {
+      "file": "chapters/39-inabikari-friendly.md"
+    },
+    {
+      "file": "chapters/40-genesis-rising.md"
+    },
+    {
+      "file": "chapters/41-the-new-facility.md"
+    },
+    {
+      "file": "chapters/42-genesis.md"
+    },
+    {
+      "file": "chapters/43-tempest-trailblazers.md"
+    },
+    {
+      "file": "chapters/44-tensions-rising.md"
+    },
+    {
+      "file": "chapters/45-back-to-the-facility.md"
+    },
+    {
+      "file": "chapters/46-the-ice-princess.md"
+    },
+    {
+      "file": "chapters/47-echoes-in-the-calm.md"
+    },
+    {
+      "file": "chapters/48-iron-wall-barret.md"
+    },
+    {
+      "file": "chapters/49-the-final-days-of-stage-1.md"
+    },
+    {
+      "file": "chapters/50-snake-and-the-dragon.md"
+    },
+    {
+      "file": "chapters/51-split-dragon.md"
+    },
+    {
+      "file": "chapters/52-shattered-aurora.md"
+    },
+    {
+      "file": "chapters/53-ruin-and-resolve.md"
+    },
+    {
+      "file": "chapters/54-cooking-competition.md"
+    },
+    {
+      "file": "chapters/55-rising-storm.md"
+    },
+    {
+      "file": "chapters/56-celebration.md"
+    },
+    {
+      "file": "chapters/57-golden-solaris.md"
+    },
+    {
+      "file": "chapters/58-auroras-new-coach.md"
+    },
+    {
+      "file": "chapters/59-shouldnt-have-said-that.md"
+    },
+    {
+      "file": "chapters/60-breaking-the-ice.md"
+    },
+    {
+      "file": "chapters/61-volleyball-storm-six-victory-road.md"
+    },
+    {
+      "file": "chapters/62-ride-the-waves.md"
+    },
+    {
+      "file": "chapters/63-the-fortress.md"
+    },
+    {
+      "file": "chapters/64-mctraining-arc.md"
+    },
+    {
+      "file": "chapters/65-extra-help.md"
+    },
+    {
+      "file": "chapters/66-a-lookback.md"
+    },
+    {
+      "file": "chapters/67-a-day-as-royalty.md"
+    },
+    {
+      "file": "chapters/68-celestial-smash.md"
+    },
+    {
+      "file": "chapters/69-meteor-boy.md"
+    },
+    {
+      "file": "chapters/70-poison-revenge.md"
+    },
+    {
+      "file": "chapters/71-black-dragon-zayn.md"
+    },
+    {
+      "file": "chapters/72-removal.md"
+    },
+    {
+      "file": "chapters/73-dual-identities.md"
+    },
+    {
+      "file": "chapters/74-power.md"
+    },
+    {
+      "file": "chapters/75-golden-party.md"
+    },
+    {
+      "file": "chapters/76-night-of-ascension.md"
+    },
+    {
+      "file": "chapters/77-preparing-for-pressure.md"
+    },
+    {
+      "file": "chapters/78-defensive-help.md"
+    },
+    {
+      "file": "chapters/79-the-great-dump-of-birmingham.md"
+    },
+    {
+      "file": "chapters/80-sunset.md"
+    },
+    {
+      "file": "chapters/81-lightingbolts.md"
+    },
+    {
+      "file": "chapters/82-snow-angels-and-lukemania.md"
+    },
+    {
+      "file": "chapters/83-lights-camera-masquerade.md"
+    },
+    {
+      "file": "chapters/84-silver-lining.md"
+    },
+    {
+      "file": "chapters/85-suspicion.md"
+    },
+    {
+      "file": "chapters/86-the-resistance.md"
+    },
+    {
+      "file": "chapters/87-defeat-the-resistance.md"
+    },
+    {
+      "file": "chapters/88-photography.md"
+    },
+    {
+      "file": "chapters/89-deciding.md"
+    },
+    {
+      "file": "chapters/90-internal-storm.md"
+    },
+    {
+      "file": "chapters/91-its-been-decided.md"
+    },
+    {
+      "file": "chapters/92-shinsuke-doo.md"
+    },
+    {
+      "file": "chapters/93-masks-and-mantles.md"
+    },
+    {
+      "file": "chapters/94-false-warmth.md"
+    },
+    {
+      "file": "chapters/95-the-second-sun.md"
+    },
+    {
+      "file": "chapters/96-crossroads.md"
+    },
+    {
+      "file": "chapters/97-prince-of-snowfield.md"
+    },
+    {
+      "file": "chapters/98-pillars-of-aurora.md"
+    },
+    {
+      "file": "chapters/99-calm-before-the-claw.md"
+    },
+    {
+      "file": "chapters/100-new-aura.md"
+    },
+    {
+      "file": "chapters/101-conma.md"
+    },
+    {
+      "file": "chapters/102-fear.md"
+    },
+    {
+      "file": "chapters/103-the-emperor-the-dragon-and-the-girl.md"
+    },
+    {
+      "file": "chapters/104-all-the-cards-up.md"
+    },
+    {
+      "file": "chapters/105-inabikari-centre.md"
+    },
+    {
+      "file": "chapters/106-boosters.md"
+    },
+    {
+      "file": "chapters/107-morale-day.md"
+    },
+    {
+      "file": "chapters/108-capture-the-flag.md"
+    },
+    {
+      "file": "chapters/109-captured.md"
+    },
+    {
+      "file": "chapters/110-stormy-beach.md"
+    },
+    {
+      "file": "chapters/111-prank-wars.md"
+    },
+    {
+      "file": "chapters/112-our-football.md"
+    },
+    {
+      "file": "chapters/113-genesis-final.md"
+    },
+    {
+      "file": "chapters/114-zayn.md"
+    },
+    {
+      "file": "chapters/115-the-next-step.md"
+    },
+    {
+      "file": "chapters/116-sunrise.md"
+    },
+    {
+      "file": "chapters/117-freedom-to-play.md"
+    },
+    {
+      "file": "chapters/118-aurora-your-storm.md"
+    },
+    {
+      "file": "chapters/119-strange-invitation.md"
+    },
+    {
+      "file": "chapters/120-hokkaido.md"
+    },
+    {
+      "file": "chapters/121-the-northern-ridge.md"
+    },
+    {
+      "file": "chapters/122-looking-back-again.md"
+    }
+  ]
+}
