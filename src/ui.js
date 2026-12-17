@@ -384,14 +384,14 @@ function renderHome(archive, ctx) {
     </section>`;
 
   const storyShortcuts = [
-    { slug: 'inabikari-storm', label: 'storm', cls: 'story-btn-mint' },
-    { slug: 'altered-season-1', label: 'altered', cls: 'story-btn-lilac' },
-    { slug: 'inazuma-eleven-journey-of-atlas', label: 'atlas', cls: 'story-btn-blue' },
+    { slug: 'inabikari-storm', label: 'storm' },
+    { slug: 'altered-season-1', label: 'altered' },
+    { slug: 'inazuma-eleven-journey-of-atlas', label: 'atlas' },
   ]
-    .map(({ slug, label, cls }) => {
+    .map(({ slug, label }) => {
       const fic = fics.find((item) => item.slug === slug);
       if (!fic) return '';
-      return `<a class="story-btn ${cls}" href="${fic.href}" title="${esc(fic.title)}" aria-label="open ${esc(fic.title)}">${label} <span aria-hidden="true">→</span></a>`;
+      return `<a class="story-btn" href="${fic.href}" title="${esc(fic.title)}" aria-label="open ${esc(fic.title)}">${label} <span aria-hidden="true">→</span></a>`;
     })
     .join('');
 
