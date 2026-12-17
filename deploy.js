@@ -10,11 +10,12 @@
 //
 // How it works:
 //   - dist/ is packed into one zip and uploaded with the chunked upload endpoint.
-//   - The current files in the site folder are removed, then the zip is extracted.
-//     Files you deleted or renamed locally are removed from Nekoweb too.
-//   - Nekoweb rate limits large numbers of requests. When it answers 429, the
-//     script waits for the limit window to reset and tries again.
-//   - The site can be down for a few seconds between clearing and extracting.
+//   - The zip is extracted over the current site first. New files replace old files.
+//     The site stays online if the upload or extract fails.
+//   - After the extract works, old files that are not in dist/ are removed.
+//   - Nekoweb rate limits zip imports and file operations. When it answers 429, the
+//     script waits for the limit window to reset and tries again. If an upload
+//     expires while waiting, the script sends the zip again.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -33,6 +34,7 @@ const SITE_OWNER = process.env.NEKOWEB_SITE || ''; // only for editing someone e
 const KEEP_NAMES = new Set(['elements.css', 'not_found.html', 'cursor.png', '_file_states']);
 
 const CHUNK_SIZE = 90 * 1024 * 1024;
+const MAX_EXTRACT_ATTEMPTS = 8;
 
 if (!API_KEY) {
   console.error(
@@ -67,6 +69,19 @@ function walk(dir, files = []) {
 }
 
 const files = walk(DIST).sort();
+
+// Paths that must exist on Nekoweb after the deploy.
+const expectedFiles = new Set();
+const expectedDirs = new Set();
+for (const file of files) {
+  const rel = '/' + relative(DIST, file).split(sep).join('/');
+  expectedFiles.add(rel);
+  let dir = rel.slice(0, rel.lastIndexOf('/'));
+  while (dir && !expectedDirs.has(dir)) {
+    expectedDirs.add(dir);
+    dir = dir.slice(0, dir.lastIndexOf('/'));
+  }
+}
 
 async function readError(response) {
   try {
@@ -155,23 +170,80 @@ const zip = makeZip(
 
 const kb = (bytes) => `${(bytes / 1024).toFixed(0)} KB`;
 
-/* ---------- 2. upload the zip as a big upload ---------- */
+/* ---------- 2. wait for the zip import limit before touching the site ---------- */
 
-console.log(`packed ${files.length} files into ${kb(zip.length)}; uploading to ${SITE_PATH} ...`);
+async function waitForZipLimit() {
+  for (let attempt = 1; attempt <= 20; attempt++) {
+    let response;
+    try {
+      response = await apiFetch(`${API}/limits`, { headers: authHeaders() }, 'check limits');
+    } catch {
+      return; // Limits are only a hint. Try the deploy anyway.
+    }
+    if (!response.ok) return;
+    let zipLimit;
+    try {
+      zipLimit = (await response.json())?.data?.zip;
+    } catch {
+      return;
+    }
+    if (!zipLimit || !(Number(zipLimit.remaining) <= 0)) return;
+    const reset = Number(zipLimit.reset);
+    let wait = reset > 1e9 ? reset - Date.now() : reset > 0 ? reset * 1000 : 15000;
+    if (wait < 1000) wait = 1000;
+    wait = Math.min(wait + 1500, 600000);
+    console.log(`zip import limit is in use; waiting ${Math.ceil(wait / 1000)}s before deploy ...`);
+    await Bun.sleep(wait);
+  }
+  throw new Error('zip import limit did not reset in time.');
+}
+
+/* ---------- 3. upload the zip as a big upload ---------- */
 
 const createUrl = `${API}/uploads${SITE_OWNER ? `?site=${encodeURIComponent(SITE_OWNER)}` : ''}`;
-const createRes = await apiFetch(createUrl, { method: 'POST', headers: authHeaders() }, 'create upload');
-if (!createRes.ok) {
-  console.error(`could not start upload (${createRes.status}): ${await readError(createRes)}`);
-  process.exit(1);
-}
-const uploadId = (await createRes.json())?.data?.id;
-if (!uploadId) {
-  console.error('Nekoweb did not return an upload id.');
-  process.exit(1);
+
+async function uploadZip() {
+  const createRes = await apiFetch(createUrl, { method: 'POST', headers: authHeaders() }, 'create upload');
+  if (!createRes.ok) {
+    throw new Error(`could not start upload (${createRes.status}): ${await readError(createRes)}`);
+  }
+  const uploadId = (await createRes.json())?.data?.id;
+  if (!uploadId) throw new Error('Nekoweb did not return an upload id.');
+
+  let sent = 0;
+  while (sent < zip.length) {
+    const chunk = zip.subarray(sent, Math.min(sent + CHUNK_SIZE, zip.length));
+    let response;
+    for (let attempt = 1; ; attempt++) {
+      response = await apiFetch(
+        `${API}/uploads/${encodeURIComponent(uploadId)}`,
+        {
+          method: 'PUT',
+          headers: authHeaders({ 'Content-Type': 'application/octet-stream' }),
+          body: chunk,
+        },
+        'upload zip'
+      );
+      if (response.status === 409 && attempt <= 15) {
+        // upload_busy: another chunk is still saving on Nekoweb's side.
+        await Bun.sleep(2000);
+        continue;
+      }
+      break;
+    }
+    if (!response.ok) {
+      const message = await readError(response);
+      await cancelUpload(uploadId);
+      throw new Error(`upload failed (${response.status}): ${message}`);
+    }
+    const size = (await response.json())?.data?.size;
+    sent = Number.isFinite(size) && size > 0 ? Math.min(size, zip.length) : Math.min(sent + chunk.length, zip.length);
+    console.log(`  sent ${sent} / ${zip.length} bytes`);
+  }
+  return uploadId;
 }
 
-async function cancelUpload() {
+async function cancelUpload(uploadId) {
   try {
     await fetch(`${API}/uploads/${encodeURIComponent(uploadId)}`, {
       method: 'DELETE',
@@ -182,68 +254,79 @@ async function cancelUpload() {
   }
 }
 
-let sent = 0;
-while (sent < zip.length) {
-  const chunk = zip.subarray(sent, Math.min(sent + CHUNK_SIZE, zip.length));
-  let response;
-  for (let attempt = 1; ; attempt++) {
-    response = await apiFetch(
-      `${API}/uploads/${encodeURIComponent(uploadId)}`,
-      {
-        method: 'PUT',
-        headers: authHeaders({ 'Content-Type': 'application/octet-stream' }),
-        body: chunk,
-      },
-      'upload zip'
-    );
-    if (response.status === 409 && attempt <= 15) {
-      // upload_busy: another chunk is still saving on Nekoweb's side.
-      await Bun.sleep(2000);
+/* ---------- 4. extract the zip over the live site ---------- */
+
+async function extractZip(startId) {
+  let uploadId = startId;
+  for (let attempt = 1; attempt <= MAX_EXTRACT_ATTEMPTS; attempt++) {
+    const response = await fetch(`${API}/uploads/${encodeURIComponent(uploadId)}/extract`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ path: SITE_PATH }),
+    });
+    if (response.ok) return;
+
+    const status = response.status;
+    const message = await readError(response);
+
+    if (status === 429 && attempt < MAX_EXTRACT_ATTEMPTS) {
+      const wait = rateLimitWait(response);
+      console.log(`  extract rate limited; waiting ${Math.ceil(wait / 1000)}s, then uploading again ...`);
+      await cancelUpload(uploadId);
+      await Bun.sleep(wait);
+      await waitForZipLimit();
+      uploadId = await uploadZip();
       continue;
     }
-    break;
+    if ((status === 404 || message === 'Upload not found') && attempt <= 3) {
+      // Upload expired. Send the zip again and retry right away.
+      console.log('  upload expired before extract; uploading again ...');
+      uploadId = await uploadZip();
+      continue;
+    }
+    await cancelUpload(uploadId);
+    throw new Error(`extract failed (${status}): ${message}`);
   }
-  if (!response.ok) {
-    console.error(`upload failed (${response.status}): ${await readError(response)}`);
-    await cancelUpload();
-    process.exit(1);
-  }
-  const size = (await response.json())?.data?.size;
-  sent = Number.isFinite(size) && size > 0 ? Math.min(size, zip.length) : Math.min(sent + chunk.length, zip.length);
-  console.log(`  sent ${sent} / ${zip.length} bytes`);
+  await cancelUpload(uploadId);
+  throw new Error('extract failed after several retries.');
 }
 
-/* ---------- 3. clear the site folder ---------- */
+/* ---------- 5. remove old files that are not in dist/ ---------- */
+
+async function pruneDir(rel) {
+  for (const entry of await listRemote(rel)) {
+    const name = String(entry.name || '');
+    if (!name) continue;
+    if (rel === '/' && (KEEP_NAMES.has(name) || name.startsWith('.'))) continue;
+    const full = rel === '/' ? `/${name}` : `${rel}/${name}`;
+    if (expectedDirs.has(full)) {
+      await pruneDir(full);
+      continue;
+    }
+    if (expectedFiles.has(full)) continue;
+    await deleteRemote(full);
+    console.log(`  removed stale ${full}`);
+  }
+}
+
+/* ---------- run ---------- */
 
 try {
-  for (const entry of await listRemote('/')) {
-    const name = String(entry.name || '');
-    if (!name || KEEP_NAMES.has(name) || name.startsWith('.')) continue;
-    await deleteRemote(`/${name}`);
-    console.log(`  cleared ${name}`);
+  await waitForZipLimit();
+  console.log(`packed ${files.length} files into ${kb(zip.length)}; uploading to ${SITE_PATH} ...`);
+  const uploadId = await uploadZip();
+  console.log(`extracting ${files.length} files ...`);
+  await extractZip(uploadId);
+
+  try {
+    await pruneDir('/');
+  } catch (error) {
+    console.error(`new files are live, but old files could not be fully removed: ${error.message}`);
+    process.exit(1);
   }
+
+  console.log(`done: ${files.length} files uploaded to ${SITE_PATH}.`);
 } catch (error) {
-  console.error(`could not clear the old files: ${error.message}`);
-  await cancelUpload();
+  console.error(error.message);
   process.exit(1);
 }
-
-/* ---------- 4. extract the zip into the site folder ---------- */
-
-console.log(`extracting ${files.length} files ...`);
-const extractRes = await apiFetch(
-  `${API}/uploads/${encodeURIComponent(uploadId)}/extract`,
-  {
-    method: 'POST',
-    headers: authHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ path: SITE_PATH }),
-  },
-  'extract zip'
-);
-
-if (!extractRes.ok) {
-  console.error(`extract failed (${extractRes.status}): ${await readError(extractRes)}`);
-  process.exit(1);
-}
-
-console.log(`done: ${files.length} files uploaded to ${SITE_PATH}.`);
