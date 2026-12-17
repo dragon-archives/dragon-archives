@@ -60,8 +60,8 @@ function loadSite() {
   site.note = site.note || '';
   site.links = Array.isArray(site.links) ? site.links : [];
   site.theme = {
-    preset: site.theme?.preset || 'mint',
-    font: site.theme?.font || 'default',
+    preset: site.theme?.preset || 'blue',
+    font: site.theme?.font || 'serif',
   };
   return site;
 }

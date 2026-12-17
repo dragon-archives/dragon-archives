@@ -56,6 +56,10 @@
   var storyTagsInput = byId('compose-story-tags');
   var storyWattpadInput = byId('compose-story-wattpad');
   var storyCoverInput = byId('compose-story-cover');
+  var storyDetailsEl = root.querySelector('[data-story-details]');
+  var chapterFieldEls = Array.prototype.slice.call(root.querySelectorAll('[data-chapter-fields]'));
+  var storyEditHint = root.querySelector('[data-story-edit-hint]');
+  var coverKeepHint = root.querySelector('[data-cover-keep]');
   var chapterTitleInput = byId('compose-chapter-title');
   var chapterTextInput = byId('compose-chapter-text');
   var modesFieldset = root.querySelector('[data-compose-modes]');
@@ -68,6 +72,8 @@
   var managePostSelect = byId('compose-manage-post');
   var manageStorySelect = byId('compose-manage-story');
   var manageChapterSelect = byId('compose-manage-chapter');
+  var manageFicSelect = byId('compose-manage-fic');
+  var editStoryBtn = root.querySelector('[data-manage-edit-story]');
   var editPostBtn = root.querySelector('[data-manage-edit-post]');
   var deletePostBtn = root.querySelector('[data-manage-delete-post]');
   var editChapterBtn = root.querySelector('[data-manage-edit-chapter]');
@@ -641,6 +647,10 @@
     return !storySelect || storySelect.value === '__new' || !findFic(storySelect.value);
   }
 
+  function isEditingStory() {
+    return !!(state.editing && state.editing.kind === 'story');
+  }
+
   function updatePublishLabel() {
     if (!publishBtn || state.publishing) return;
     if (state.editing) {
@@ -669,13 +679,21 @@
     if (mode === 'manage') onEnterManage();
     updatePublishLabel();
     updatePreview();
+    if (mode === 'story') syncStoryFields();
   }
 
   function syncStoryFields() {
     var isNew = isNewStory();
+    var editingStory = isEditingStory();
     storyEls.forEach(function (el) {
-      el.hidden = el.getAttribute('data-story') === 'new' ? !isNew : isNew;
+      el.hidden = el.getAttribute('data-story') === 'new' ? !isNew : isNew || editingStory;
     });
+    if (storyDetailsEl) storyDetailsEl.hidden = !(isNew || editingStory);
+    chapterFieldEls.forEach(function (el) {
+      el.hidden = editingStory;
+    });
+    if (storyEditHint) storyEditHint.hidden = !editingStory;
+    if (coverKeepHint) coverKeepHint.hidden = !editingStory;
     updatePublishLabel();
     updatePreview();
   }
@@ -742,8 +760,10 @@
 
   function updateStoryPreview() {
     if (!preview) return;
+    var editingStory = isEditingStory();
     var isNew = isNewStory();
-    var fic = isNew ? null : findFic(storySelect ? storySelect.value : '');
+    var showDetails = isNew || editingStory;
+    var fic = showDetails ? null : findFic(storySelect ? storySelect.value : '');
     var chapterTitle = chapterTitleInput ? chapterTitleInput.value.trim() : '';
     var chapterText = chapterTextInput ? chapterTextInput.value : '';
     var editingChapterNum = 0;
@@ -751,24 +771,26 @@
       var numMatch = /^(\d+)/.exec(state.editing.chapterFile);
       if (numMatch) editingChapterNum = Number(numMatch[1]);
     }
-    var num = isNew ? 1 : editingChapterNum || (fic ? fic.chapters + 1 : 1);
+    var num = showDetails ? 1 : editingChapterNum || (fic ? fic.chapters + 1 : 1);
     var pad = String(num).length < 2 ? '0' + num : String(num);
-    var storyTitle = isNew
+    var storyTitle = showDetails
       ? (storyTitleInput ? storyTitleInput.value.trim() : '')
       : fic
         ? fic.title
         : 'story';
-    var headKind = isNew ? 'new story' : 'chapter ' + pad;
-    var headDate = isNew ? 'draft' : storyTitle;
+    var headKind = editingStory ? 'story details' : isNew ? 'new story' : 'chapter ' + pad;
+    var headDate = showDetails ? (editingStory ? 'editing' : 'draft') : storyTitle;
     var content = '';
+    var coverSrc =
+      state.coverUrl || (editingStory && state.editing.existingCover ? state.editing.existingCover : '');
 
-    if (isNew) {
+    if (showDetails) {
       var summary = storySummaryInput ? storySummaryInput.value.trim() : '';
       var statusVal = storyStatusSelect ? storyStatusSelect.value : 'ongoing';
       var tagList = [statusVal].concat(readStoryTags());
       content =
-        (state.coverUrl
-          ? '<figure class="post-art"><img src="' + state.coverUrl + '" alt=""></figure>'
+        (coverSrc
+          ? '<figure class="post-art"><img src="' + esc(coverSrc) + '" alt=""></figure>'
           : '') +
         '<h2 class="post-title">' +
         esc(storyTitle || 'untitled story') +
@@ -1363,6 +1385,7 @@
     setFormMsg('', '');
     if (state.manageKind === 'chapter') loadManageChapters();
     else if (state.manageKind === 'oc') loadManageOcs();
+    else if (state.manageKind === 'story') updatePreview();
     else loadManagePosts();
   }
 
@@ -1381,7 +1404,9 @@
     if (!skipReload) {
       if (kind === 'chapter') loadManageChapters();
       else if (kind === 'oc') loadManageOcs();
-      else loadManagePosts();
+      else if (kind === 'story') {
+        /* story choices are already in the page */
+      } else loadManagePosts();
     }
     updatePreview();
   }
@@ -1389,13 +1414,17 @@
   function updateManagePreview() {
     if (!preview) return;
     var kind = state.manageKind;
-    var text = 'choose a post, chapter, or character to edit or delete.';
+    var text = 'choose a post, chapter, character, or story.';
     if (kind === 'post') {
       var item = selectedManagePost();
       if (item) text = postSummary(item.data, item.name);
     } else if (kind === 'oc') {
       var ocItem = selectedManageOc();
       if (ocItem) text = ocLabelFromFile(ocItem.name) + ' · wiki character';
+    } else if (kind === 'story') {
+      var storySlug = manageFicSelect ? manageFicSelect.value : '';
+      var storyFic = storySlug ? findFic(storySlug) : null;
+      if (storyFic) text = storyFic.title + ' · story details';
     } else {
       var slug = manageStorySelect ? manageStorySelect.value : '';
       var fic = slug ? findFic(slug) : null;
@@ -1408,7 +1437,7 @@
       '<header class="post-head">' +
       '<span class="post-kind">manage</span>' +
       '<time class="post-date">' +
-      (kind === 'chapter' ? 'chapter' : kind === 'oc' ? 'character' : 'post') +
+      (kind === 'chapter' ? 'chapter' : kind === 'oc' ? 'character' : kind === 'story' ? 'story' : 'post') +
       '</time>' +
       '</header>' +
       '<div class="prose prose--post"><p>' +
@@ -1514,6 +1543,66 @@
       });
   }
 
+  function enterEditStory() {
+    if (state.loadingEdit) return;
+    var slug = manageFicSelect ? manageFicSelect.value : '';
+    var fic = slug ? findFic(slug) : null;
+    if (!fic) {
+      setFormMsg('Pick a story first.', 'error');
+      return;
+    }
+    var path = 'content/fics/' + slug + '/fic.json';
+    state.loadingEdit = true;
+    setFormMsg('loading story details…', '');
+    getFile(path)
+      .then(function (fileData) {
+        state.loadingEdit = false;
+        if (!fileData) throw new Error('Could not find that story info file.');
+        var meta;
+        try {
+          meta = JSON.parse(fileData.text);
+        } catch (error) {
+          throw new Error('The story info file has a format problem.');
+        }
+        if (!meta || typeof meta !== 'object' || Array.isArray(meta)) {
+          throw new Error('The story info file has a format problem.');
+        }
+        state.editing = {
+          kind: 'story',
+          path: path,
+          sha: fileData.sha,
+          ficSlug: slug,
+          meta: meta,
+          existingCover: meta.cover || '',
+        };
+        resetDeleteConfirm();
+        setMode('story');
+        if (storySelect) {
+          storySelect.value = slug;
+          storySelect.disabled = true;
+        }
+        if (storyTitleInput) storyTitleInput.value = meta.title || fic.title || '';
+        if (storySummaryInput) storySummaryInput.value = meta.summary || '';
+        if (storyStatusSelect) {
+          var storyStatus = String(meta.status || 'ongoing').toLowerCase();
+          if (['ongoing', 'complete', 'hiatus'].indexOf(storyStatus) === -1) storyStatus = 'ongoing';
+          storyStatusSelect.value = storyStatus;
+        }
+        if (storyTagsInput) storyTagsInput.value = Array.isArray(meta.tags) ? meta.tags.join(', ') : '';
+        if (storyWattpadInput) storyWattpadInput.value = meta.wattpad || '';
+        if (storyCoverInput) storyCoverInput.value = '';
+        clearCover();
+        syncStoryFields();
+        setFormMsg('', '');
+        showEditingBanner('editing story details: ' + (meta.title || fic.title));
+        updatePreview();
+      })
+      .catch(function (error) {
+        state.loadingEdit = false;
+        setFormMsg(error && error.message ? error.message : 'Could not load that story.', 'error');
+      });
+  }
+
   function enterEditOc() {
     if (state.loadingEdit) return;
     var item = selectedManageOc();
@@ -1582,7 +1671,7 @@
     if (storySelect) storySelect.disabled = false;
     hideEditingBanner();
     resetForm();
-    if (returnTo === 'post' || returnTo === 'chapter' || returnTo === 'oc') {
+    if (returnTo === 'post' || returnTo === 'chapter' || returnTo === 'oc' || returnTo === 'story') {
       state.manageKind = returnTo;
       setMode('manage');
       setManageKind(returnTo, true);
@@ -2055,7 +2144,114 @@
       });
   }
 
+  function publishStoryDetails() {
+    var editingStory = state.editing;
+    var storyTitle = storyTitleInput ? storyTitleInput.value.trim() : '';
+    if (!storyTitle) {
+      setFormMsg('Give the story a title.', 'error');
+      return;
+    }
+    var summary = storySummaryInput ? storySummaryInput.value.trim() : '';
+    var status = storyStatusSelect ? storyStatusSelect.value : 'ongoing';
+    if (['ongoing', 'complete', 'hiatus'].indexOf(status) === -1) status = 'ongoing';
+    var tags = readStoryTags();
+    var wattpad = storyWattpadInput ? storyWattpadInput.value.trim() : '';
+    if (wattpad && !/^https?:\/\//.test(wattpad)) {
+      setFormMsg('The Wattpad link should start with https://', 'error');
+      return;
+    }
+
+    startBusy();
+    uploadStoryCover(editingStory.ficSlug, 'Update cover for story ')
+      .then(function (newCover) {
+        var meta = {};
+        var original = editingStory.meta || {};
+        Object.keys(original).forEach(function (key) {
+          meta[key] = original[key];
+        });
+        meta.title = storyTitle;
+        meta.summary = summary;
+        meta.status = status;
+        meta.tags = tags;
+        if (wattpad) meta.wattpad = wattpad;
+        else delete meta.wattpad;
+        if (newCover) meta.cover = newCover;
+        else if (editingStory.existingCover) meta.cover = editingStory.existingCover;
+        else delete meta.cover;
+        return putFile(
+          editingStory.path,
+          JSON.stringify(meta, null, 2) + '\n',
+          'Update story details: ' + storyTitle,
+          editingStory.sha
+        ).then(function () {
+          return meta;
+        });
+      })
+      .then(function (savedMeta) {
+        var localFic = findFic(editingStory.ficSlug);
+        if (localFic) {
+          localFic.title = storyTitle;
+          localFic.status = status;
+          localFic.cover = savedMeta.cover || '';
+          localFic.summary = summary;
+        }
+        stopBusy();
+        exitEdit('story');
+        setOkHtml(
+          'story details saved! the story updates in about a minute. <a class="text-link" href="/stories/' +
+            esc(encodeURIComponent(editingStory.ficSlug)) +
+            '/">open the story</a>'
+        );
+      })
+      .catch(function (error) {
+        stopBusy();
+        setFormMsg(
+          error && error.message ? error.message : 'Something went wrong. Try again.',
+          'error'
+        );
+      });
+  }
+
+  function uploadStoryCover(folder, label) {
+    if (!state.cover) return Promise.resolve('');
+    var coverBase = 'cover-' + folder;
+    var coverAttempt = 1;
+
+    function chooseCover() {
+      var name =
+        (coverAttempt === 1 ? coverBase : coverBase + '-' + coverAttempt) + '.' + state.cover.ext;
+      return fileExists('assets/images/' + name).then(function (found) {
+        if (found) {
+          coverAttempt++;
+          return chooseCover();
+        }
+        return name;
+      });
+    }
+
+    return chooseCover().then(function (name) {
+      var imagePath = 'assets/images/' + name;
+      return blobToBase64(state.cover.blob).then(function (content) {
+        return api('/repos/' + REPO + '/contents/' + encodeURI(imagePath), {
+          method: 'PUT',
+          body: {
+            message: label + folder,
+            content: content,
+            branch: BRANCH,
+          },
+        }).then(function (res) {
+          if (!res.ok) throw new Error(apiError(res));
+          return '/' + imagePath;
+        });
+      });
+    });
+  }
+
   function publishStory() {
+    if (state.editing && state.editing.kind === 'story') {
+      publishStoryDetails();
+      return;
+    }
     var isNew = isNewStory();
     var chapterTitle = chapterTitleInput ? chapterTitleInput.value.trim() : '';
     var chapterText = chapterTextInput ? chapterTextInput.value.replace(/\r\n/g, '\n').trim() : '';
@@ -2459,6 +2655,14 @@
     });
   }
 
+  if (manageFicSelect) {
+    manageFicSelect.addEventListener('change', function () {
+      resetDeleteConfirm();
+      setFormMsg('', '');
+      updatePreview();
+    });
+  }
+
   if (manageOcSelect) {
     manageOcSelect.addEventListener('change', function () {
       resetDeleteConfirm();
@@ -2471,6 +2675,7 @@
   if (deletePostBtn) deletePostBtn.addEventListener('click', handleDeletePost);
   if (editChapterBtn) editChapterBtn.addEventListener('click', enterEditChapter);
   if (deleteChapterBtn) deleteChapterBtn.addEventListener('click', handleDeleteChapter);
+  if (editStoryBtn) editStoryBtn.addEventListener('click', enterEditStory);
   if (editOcBtn) editOcBtn.addEventListener('click', enterEditOc);
   if (deleteOcBtn) deleteOcBtn.addEventListener('click', handleDeleteOc);
   if (cancelEditBtn) cancelEditBtn.addEventListener('click', cancelEdit);

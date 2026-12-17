@@ -20,8 +20,8 @@
 
   var root = document.documentElement;
   var defaults = {
-    preset: PRESETS[root.dataset.theme] ? root.dataset.theme : 'guardian',
-    font: FONTS.indexOf(root.dataset.font) !== -1 ? root.dataset.font : 'default',
+    preset: PRESETS[root.dataset.theme] ? root.dataset.theme : 'blue',
+    font: FONTS.indexOf(root.dataset.font) !== -1 ? root.dataset.font : 'serif',
   };
 
   function normalize(input) {

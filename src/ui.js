@@ -1016,7 +1016,8 @@ function renderComposePage(archive) {
                 <select class="compose-input compose-select" id="compose-story">${ficOptions}<option value="__new">＋ start a new story</option></select>
               </div>
               <p class="compose-hint compose-story-hint" data-story="existing">the new chapter goes at the end of this story. it shows on the story page as soon as the site updates.</p>
-              <div data-story="new">
+              <p class="compose-hint compose-story-hint" data-story-edit-hint hidden>editing the story details only. chapters are not changed.</p>
+              <div data-story-details>
                 <div class="compose-field">
                   <label class="compose-label" for="compose-story-title">story title</label>
                   <input class="compose-input" id="compose-story-title" type="text" maxlength="120" placeholder="my new story">
@@ -1047,16 +1048,19 @@ function renderComposePage(archive) {
                   <label class="compose-label" for="compose-story-cover">cover image <span class="compose-opt">(optional)</span></label>
                   <input class="compose-file" id="compose-story-cover" type="file" accept="image/png,image/jpeg,image/webp">
                   <p class="compose-hint">JPG, PNG, or WebP. Shrunk to 1600 px before upload. A 3:4 portrait looks best.</p>
+                  <p class="compose-hint" data-cover-keep hidden>leave this blank to keep the current cover.</p>
                 </div>
               </div>
-              <div class="compose-field">
-                <label class="compose-label" for="compose-chapter-title">chapter title</label>
-                <input class="compose-input" id="compose-chapter-title" type="text" maxlength="140" placeholder="chapter one">
-              </div>
-              <div class="compose-field">
-                <label class="compose-label" for="compose-chapter-text">chapter text</label>
-                <textarea class="compose-input compose-textarea compose-textarea--tall" id="compose-chapter-text" rows="14" placeholder="paste or write the chapter here…"></textarea>
-                <p class="compose-hint">You can use **bold**, *italic*, [links](https://example.com), lists, quotes, and ## headings. Leave a blank line between paragraphs.</p>
+              <div data-chapter-fields>
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-chapter-title">chapter title</label>
+                  <input class="compose-input" id="compose-chapter-title" type="text" maxlength="140" placeholder="chapter one">
+                </div>
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-chapter-text">chapter text</label>
+                  <textarea class="compose-input compose-textarea compose-textarea--tall" id="compose-chapter-text" rows="14" placeholder="paste or write the chapter here…"></textarea>
+                  <p class="compose-hint">You can use **bold**, *italic*, [links](https://example.com), lists, quotes, and ## headings. Leave a blank line between paragraphs.</p>
+                </div>
               </div>
             </div>
             <div data-mode-body="oc" hidden>
@@ -1110,10 +1114,11 @@ function renderComposePage(archive) {
             <div data-mode-body="manage" hidden>
               <fieldset class="compose-block">
                 <legend class="compose-label">edit or delete</legend>
-                <div class="seg compose-seg" role="radiogroup" aria-label="Feed post, chapter, or character">
+                <div class="seg compose-seg" role="radiogroup" aria-label="Feed post, chapter, character, or story">
                   <button type="button" class="seg-btn is-active" data-manage-kind="post" role="radio" aria-checked="true">feed post</button>
                   <button type="button" class="seg-btn" data-manage-kind="chapter" role="radio" aria-checked="false">chapter</button>
                   <button type="button" class="seg-btn" data-manage-kind="oc" role="radio" aria-checked="false">character</button>
+                  <button type="button" class="seg-btn" data-manage-kind="story" role="radio" aria-checked="false">story</button>
                 </div>
               </fieldset>
               <div data-manage-body="post">
@@ -1149,6 +1154,16 @@ function renderComposePage(archive) {
                   <button type="button" class="btn btn-primary" data-manage-edit-oc>edit character</button>
                   <button type="button" class="btn btn-ghost compose-danger" data-manage-delete-oc>delete character</button>
                 </div>
+              </div>
+              <div data-manage-body="story" hidden>
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-manage-fic">story</label>
+                  <select class="compose-input compose-select" id="compose-manage-fic">${ficOptions || '<option value="">no stories yet</option>'}</select>
+                </div>
+                <div class="compose-actions">
+                  <button type="button" class="btn btn-primary" data-manage-edit-story>edit story details</button>
+                </div>
+                <p class="compose-hint">change title, summary, status, tags, cover, or Wattpad link. to delete a whole story or change its shelf order, use GitHub.</p>
               </div>
               <p class="compose-hint compose-delete-note">editing opens the item in the editor. deleting asks you to confirm first: click the delete button twice. after deleting, the site updates in about a minute.</p>
             </div>

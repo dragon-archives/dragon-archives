@@ -8,8 +8,8 @@
   "storyAuthor": "zay",
   "repo": "Sepheru/dragon-archives",
   "theme": {
-    "preset": "guardian",
-    "font": "default"
+    "preset": "blue",
+    "font": "serif"
   },
   "links": [
     { "label": "zay's wattpad", "url": "https://www.wattpad.com/user/Drakon_Z" }

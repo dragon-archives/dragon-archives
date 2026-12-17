@@ -61,15 +61,16 @@ The site has its own post form at https://drakonverse.nekoweb.org/compose/ — c
 
 - **feed post**: pick **text**, **quote**, **image**, or **fic update**, write the post, check the live preview, and press **publish post**.
 - **story chapter**: pick an existing story and add the next chapter, or choose **start a new story** to make a new story with its title, summary, status, tags, optional cover and Wattpad link, plus its first chapter. Press **publish chapter** or **create story**.
+- **edit or delete → story**: choose a story and press **edit story details** to change its title, summary, status, tags, Wattpad link, or cover. Press **save changes**. Deleting a whole story still needs GitHub.
 - **character**: add an OC wiki entry with name, pronouns, age, role, optional story link, card colour, one-line summary, tags, optional portrait, and the character text (with `##` headings and `[[wiki links]]`). Press **publish character**. The form saves `content/ocs/<name>.md` in the same format as the OC section below.
-- **edit or delete**: choose **feed post**, **chapter**, or **character**, pick the item from the list, then press **edit** or **delete**. Editing opens the item in the form; change it and press **save changes**. Deleting asks for a second click on the same button to confirm. Deleting a chapter also removes it from the story's chapter list in `fic.json`. Deleting an image post leaves its image file in `assets/images/`. Deleting a character leaves its portrait file in `assets/images/`.
+- **edit or delete**: choose **feed post**, **chapter**, **character**, or **story**, pick the item from the list, then press **edit** or **delete**. Editing opens the item in the form; change it and press **save changes**. Deleting asks for a second click on the same button to confirm. Deleting a chapter also removes it from the story's chapter list in `fic.json`. Deleting an image post leaves its image file in `assets/images/`. Deleting a character leaves its portrait file in `assets/images/`.
 
-Publishing saves `content/posts/<date>-<name>.json` for feed posts, `content/fics/<story>/chapters/NN-name.md` for chapters, or `content/ocs/<name>.md` for characters, in the GitHub repo through the GitHub API. For a story with an explicit chapter list in `fic.json`, the form adds the new chapter to that list too. A new story is saved without a chapter list, so later chapters are picked up by filename. An uploaded image, cover, or portrait is saved to `assets/images/` at the same time (big images are shrunk to 1600 px in the browser first). Then the normal GitHub Action rebuilds the site and uploads it to Nekoweb in about a minute.
+Publishing saves `content/posts/<date>-<name>.json` for feed posts, `content/fics/<story>/chapters/NN-name.md` for chapters, `content/ocs/<name>.md` for characters, or updates `content/fics/<story>/fic.json` for story details, in the GitHub repo through the GitHub API. For a story with an explicit chapter list in `fic.json`, the form adds the new chapter to that list too. A new story is saved without a chapter list, so later chapters are picked up by filename. An uploaded image, cover, or portrait is saved to `assets/images/` at the same time (big images are shrunk to 1600 px in the browser first). Then the normal GitHub Action rebuilds the site and uploads it to Nekoweb in about a minute.
 - The **+ post** button and the footer **new post** link only show when this browser has a working token for the repo. Other visitors do not see them. This hides the buttons only: the `/compose/` page still opens if someone types the link, but it shows the connect box, and nothing can be saved without a token that can write to the repo.
 - The first time on a device, connect a GitHub token. The page shows the steps. In short: open https://github.com/settings/personal-access-tokens/new, give the token access to only `Sepheru/dragon-archives`, and set **Contents** under repository permissions to **Read and write**.
 - Zay needs collaborator access on the repo before their token can post. Invite them under **Settings → Collaborators**.
 - The token is kept in this browser's local storage only. It is never written into the site files. Use **disconnect** to remove it from the browser, or revoke the token on GitHub at any time.
-- The form needs JavaScript and internet access. It commits straight to `main`, so changes go live without opening GitHub. Story details (title, summary, status, cover, tags) still need GitHub.com or a local edit for now.
+- The form needs JavaScript and internet access. It commits straight to `main`, so changes go live without opening GitHub. Deleting a whole story and changing its shelf order still need GitHub.com or a local edit for now.
 - The repo name is in `content/site.json` under `repo`. Change it there if the repo is renamed. The branch is `main`.
 
 ## Add a feed post
@@ -157,12 +158,12 @@ Link to other OCs with `[[slug|Label]]` or `[[Name]]` inside any chapter, post, 
 The site-wide default is in `content/site.json`:
 
 ```json
-"theme": { "preset": "mint", "font": "default" }
+"theme": { "preset": "blue", "font": "serif" }
 ```
 
-Presets: `guardian` (default), `mint`, `lilac`, `blue`, `mono`, `midnight`. Fonts: `default`, `serif`, `mono`.
+The default is the **blue hour** preset (`blue`) with the `serif` font. Presets: `blue` (default), `guardian`, `mint`, `lilac`, `mono`, `midnight`. Fonts: `serif` (default), `default`, `mono`.
 
-The default look copies the warm orange and cream style of the Guardian Deity Tumblr theme by glenthemes: orange top bar and post headers, cream header with a faint grid, white cards with light borders, and warm link colors. Fonts (Funnel Sans, Gabarito, Lexend, Lora, Google Sans Code) load from Bunny Fonts, so the exact fonts need an internet connection; offline, the browser uses system fonts.
+The default layout copies the Guardian Deity Tumblr theme by glenthemes: post headers, cards with light borders, and warm link colors. With the `blue` preset, the top bar and backgrounds use the bold blue hour palette from `src/styles.css`. Fonts (Lora, Funnel Sans, Gabarito, Lexend, Google Sans Code) load from Bunny Fonts, so the exact fonts need an internet connection; offline, the browser uses system fonts.
 
 Visitors can change the theme with the **theme** button in the top bar (presets, three custom colors, font). That choice is saved in their own browser only and does not change the site for others.
 
@@ -232,4 +233,4 @@ Notes:
 - The deploy packs `dist/` into one zip, uploads it, and unpacks it over the site folder. New files replace old files, and the site stays online during the upload. After the unpack works, old files in the top folders that are not in `dist/` are removed from Nekoweb.
 - If Nekoweb rate limits the zip import (error `429`), the deploy waits for the limit window to reset and sends the zip again. If the zip import limit is already in use, the deploy waits before it changes the site. A large upload can take a few minutes.
 
-The default theme is `guardian` with the Guardian Deity palette: orange `#EB9E57` as main, cream `#EBDECF` as second, warm brown-orange `#C76A43` as accent, on white and cream backgrounds. The mint, lilac, and blue colors are still available as presets in the theme picker.
+The default theme is `blue` (blue hour) with the `serif` font. Blue hour uses green `#4EED8D` as main, lilac `#DFC2F2` as second, and blue `#2F55BA` as accent. The guardian, mint, lilac, mono, and midnight presets are still available in the theme picker. The Guardian Deity palette is orange `#EB9E57`, cream `#EBDECF`, and brown-orange `#C76A43`.
