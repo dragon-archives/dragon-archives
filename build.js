@@ -58,6 +58,8 @@ function loadSite() {
   site.name = site.name || "zay's archive";
   site.wordmark = site.wordmark || site.name;
   site.tagline = site.tagline || '';
+  site.headerImage = site.headerImage || '';
+  site.headerAlt = site.headerAlt || '';
   site.description = site.description || '';
   site.note = site.note || '';
   site.links = Array.isArray(site.links) ? site.links : [];

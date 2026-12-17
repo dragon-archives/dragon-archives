@@ -19,7 +19,7 @@ bun run build    # writes the finished site to dist/
 
 ```
 content/
-  site.json              site name, tagline, bio, default theme, links
+  site.json              site name, tagline, bio, header photo, default theme, links
   posts/                 one .json file per feed post
   fics/<slug>/fic.json   story info
   fics/<slug>/chapters/  one .md file per chapter (sorted by filename)

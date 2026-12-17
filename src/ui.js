@@ -129,7 +129,7 @@ function themePanel(theme) {
   </aside>`;
 }
 
-function layout(archive, { title = '', description = '', active = '', body = '', scripts = [] }) {
+function layout(archive, { title = '', description = '', active = '', body = '', banner = '', scripts = [] }) {
   const { site, theme } = archive;
   const pageTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.tagline}`;
   const desc = description || site.description || '';
@@ -180,6 +180,7 @@ function layout(archive, { title = '', description = '', active = '', body = '',
       </button>
     </div>
   </header>
+  ${banner}
   <main id="main" class="shell">
 ${body}
   </main>
@@ -349,6 +350,14 @@ function renderHome(archive, ctx) {
     })
     .join('');
 
+  const banner = site.headerImage
+    ? `
+    <figure class="home-banner">
+      <img class="home-banner-img" src="${esc(site.headerImage)}" alt="${esc(site.headerAlt)}">
+      <figcaption class="home-banner-title">${esc(site.name)}</figcaption>
+    </figure>`
+    : '';
+
   const body = `
     <section class="hero">
       <div class="hero-copy">
@@ -446,6 +455,7 @@ function renderHome(archive, ctx) {
     title: '',
     description: site.description,
     active: 'feed',
+    banner,
     body,
   });
 }
