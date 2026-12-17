@@ -11,11 +11,11 @@
   // Keep in sync with src/ui.js and src/styles.css.
   var PRESETS = {
     guardian: { primary: '#EB9E57', secondary: '#EBDECF', accent: '#C76A43' },
-    mint: { primary: '#4EED8D', secondary: '#DFC2F2', accent: '#2F55BA' },
-    lilac: { primary: '#DFC2F2', secondary: '#4EED8D', accent: '#2F55BA' },
-    blue: { primary: '#4EED8D', secondary: '#DFC2F2', accent: '#2F55BA' },
-    mono: { primary: '#111111', secondary: '#DFC2F2', accent: '#2F55BA' },
-    midnight: { primary: '#4EED8D', secondary: '#DFC2F2', accent: '#8FA9F5' },
+    mint: { primary: '#189E7E', secondary: '#8A54B8', accent: '#2F55BA' },
+    lilac: { primary: '#8A54B8', secondary: '#189E7E', accent: '#2F55BA' },
+    blue: { primary: '#189E7E', secondary: '#8A54B8', accent: '#2F55BA' },
+    mono: { primary: '#111111', secondary: '#8A54B8', accent: '#2F55BA' },
+    midnight: { primary: '#189E7E', secondary: '#8A54B8', accent: '#8FA9F5' },
   };
 
   var root = document.documentElement;

@@ -2509,7 +2509,7 @@
     }
     var color = ocColorInput ? ocColorInput.value.trim() : '';
     if (color && !/^#[0-9a-fA-F]{3,8}$/.test(color)) {
-      setFormMsg('The card colour should look like #4EED8D, or leave it blank.', 'error');
+      setFormMsg('The card colour should look like #189E7E, or leave it blank.', 'error');
       return;
     }
     var fields = {

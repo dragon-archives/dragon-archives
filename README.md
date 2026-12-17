@@ -135,7 +135,7 @@ age: 19
 role: the reluctant heir
 story: the-hollow-crown
 portrait: /assets/images/nyx.jpg
-color: "#4EED8D"
+color: "#189E7E"
 short: One line for the wiki card.
 tags: [protagonist, insomniac]
 ---
@@ -233,4 +233,4 @@ Notes:
 - The deploy packs `dist/` into one zip, uploads it, and unpacks it over the site folder. New files replace old files, and the site stays online during the upload. After the unpack works, old files in the top folders that are not in `dist/` are removed from Nekoweb.
 - If Nekoweb rate limits the zip import (error `429`), the deploy waits for the limit window to reset and sends the zip again. If the zip import limit is already in use, the deploy waits before it changes the site. A large upload can take a few minutes.
 
-The default theme is `blue` (blue hour) with the `serif` font. Blue hour uses green `#4EED8D` as main, lilac `#DFC2F2` as second, and blue `#2F55BA` as accent. The guardian, mint, lilac, mono, and midnight presets are still available in the theme picker. The Guardian Deity palette is orange `#EB9E57`, cream `#EBDECF`, and brown-orange `#C76A43`.
+The default theme is `blue` (blue hour) with the `serif` font. Blue hour uses green `#189E7E` as main, purple `#8A54B8` as second, and blue `#2F55BA` as accent. The guardian, mint, lilac, mono, and midnight presets are still available in the theme picker. The Guardian Deity palette is orange `#EB9E57`, cream `#EBDECF`, and brown-orange `#C76A43`.

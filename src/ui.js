@@ -32,21 +32,21 @@ function plural(count, word) {
 
 const PRESET_META = [
   { id: 'guardian', name: 'guardian deity', hint: 'warm & golden', swatch: ['#FEF5EF', '#EB9E57', '#EBDECF', '#C76A43'] },
-  { id: 'mint', name: 'mint & lilac', hint: 'the original', swatch: ['#F1F5ED', '#4EED8D', '#DFC2F2', '#2F55BA'] },
-  { id: 'lilac', name: 'lilac haze', hint: 'soft & sweet', swatch: ['#F5ECFC', '#DFC2F2', '#4EED8D', '#2F55BA'] },
-  { id: 'blue', name: 'blue hour', hint: 'bold & bright', swatch: ['#2F55BA', '#4EED8D', '#DFC2F2', '#FFFFFF'] },
-  { id: 'mono', name: 'newsprint', hint: 'black & white', swatch: ['#F4F4EF', '#111111', '#DFC2F2', '#2F55BA'] },
-  { id: 'midnight', name: 'midnight', hint: 'lights off', swatch: ['#0B0F0D', '#4EED8D', '#DFC2F2', '#8FA9F5'] },
+  { id: 'mint', name: 'mint & lilac', hint: 'the original', swatch: ['#F1F5ED', '#189E7E', '#8A54B8', '#2F55BA'] },
+  { id: 'lilac', name: 'lilac haze', hint: 'soft & sweet', swatch: ['#F5ECFC', '#8A54B8', '#189E7E', '#2F55BA'] },
+  { id: 'blue', name: 'blue hour', hint: 'bold & bright', swatch: ['#2F55BA', '#189E7E', '#8A54B8', '#FFFFFF'] },
+  { id: 'mono', name: 'newsprint', hint: 'black & white', swatch: ['#F4F4EF', '#111111', '#8A54B8', '#2F55BA'] },
+  { id: 'midnight', name: 'midnight', hint: 'lights off', swatch: ['#0B0F0D', '#189E7E', '#8A54B8', '#8FA9F5'] },
 ];
 
 // Keep in sync with src/theme.js.
 const PRESET_COLORS = {
   guardian: { primary: '#EB9E57', secondary: '#EBDECF', accent: '#C76A43' },
-  mint: { primary: '#4EED8D', secondary: '#DFC2F2', accent: '#2F55BA' },
-  lilac: { primary: '#DFC2F2', secondary: '#4EED8D', accent: '#2F55BA' },
-  blue: { primary: '#4EED8D', secondary: '#DFC2F2', accent: '#2F55BA' },
-  mono: { primary: '#111111', secondary: '#DFC2F2', accent: '#2F55BA' },
-  midnight: { primary: '#4EED8D', secondary: '#DFC2F2', accent: '#8FA9F5' },
+  mint: { primary: '#189E7E', secondary: '#8A54B8', accent: '#2F55BA' },
+  lilac: { primary: '#8A54B8', secondary: '#189E7E', accent: '#2F55BA' },
+  blue: { primary: '#189E7E', secondary: '#8A54B8', accent: '#2F55BA' },
+  mono: { primary: '#111111', secondary: '#8A54B8', accent: '#2F55BA' },
+  midnight: { primary: '#189E7E', secondary: '#8A54B8', accent: '#8FA9F5' },
 };
 
 const EARLY_THEME_SCRIPT = `(function(){try{var s=JSON.parse(localStorage.getItem('zay-theme')||'null');if(!s)return;var d=document.documentElement;if(s.preset)d.dataset.theme=s.preset;if(s.font)d.dataset.font=s.font;if(s.colors){var lum=function(h){h=String(h).replace('#','');if(h.length===3)h=h.split('').map(function(c){return c+c;}).join('');var a=[0,2,4].map(function(i){var v=parseInt(h.substr(i,2),16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);});return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2];};['primary','secondary','accent'].forEach(function(k){var c=s.colors[k];if(!/^#[0-9a-fA-F]{6}$/.test(c||''))return;d.style.setProperty('--'+k,c);d.style.setProperty('--'+k+'-ink',lum(c)>0.4?'#0D120F':'#FFFFFF');});}}catch(e){}})();`;
@@ -1085,7 +1085,7 @@ function renderComposePage(archive) {
               <div class="compose-row">
                 <div class="compose-field">
                   <label class="compose-label" for="compose-oc-color">card colour <span class="compose-opt">(optional)</span></label>
-                  <input class="compose-input" id="compose-oc-color" type="text" maxlength="9" placeholder="#4EED8D" spellcheck="false">
+                  <input class="compose-input" id="compose-oc-color" type="text" maxlength="9" placeholder="#189E7E" spellcheck="false">
                 </div>
                 <div class="compose-field">
                   <label class="compose-label" for="compose-oc-story">story <span class="compose-opt">(optional)</span></label>
