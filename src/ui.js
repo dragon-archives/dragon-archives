@@ -128,7 +128,7 @@ function themePanel(theme) {
   </aside>`;
 }
 
-function layout(archive, { title = '', description = '', active = '', body = '' }) {
+function layout(archive, { title = '', description = '', active = '', body = '', scripts = [] }) {
   const { site, theme } = archive;
   const pageTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.tagline}`;
   const desc = description || site.description || '';
@@ -171,6 +171,9 @@ function layout(archive, { title = '', description = '', active = '', body = '' 
           )
           .join('\n        ')}
       </nav>
+      <a class="post-btn${active === 'post' ? ' is-active' : ''}" href="/compose/"${active === 'post' ? ' aria-current="page"' : ''}>
+        <span class="post-btn-icon" aria-hidden="true">+</span><span class="post-btn-text">post</span>
+      </a>
       <button type="button" class="theme-btn" id="theme-open" aria-haspopup="dialog" aria-controls="theme-panel" aria-expanded="false">
         <span class="theme-btn-icon" aria-hidden="true">◐</span><span class="theme-btn-text">theme</span>
       </button>
@@ -183,12 +186,15 @@ ${body}
     <div class="footer-inner">
       <p class="footer-note">${site.note ? `<span class="footer-star" aria-hidden="true">★</span> ${esc(site.note)}` : ''}</p>
       <p class="footer-meta">
-        <a href="/stories/">stories</a> · <a href="/fanart/">fanart</a> · <a href="/wiki/">wiki</a> · <button type="button" class="js-open-theme">change theme</button>
+        <a href="/stories/">stories</a> · <a href="/fanart/">fanart</a> · <a href="/wiki/">wiki</a> · <a href="/compose/">new post</a> · <button type="button" class="js-open-theme">change theme</button>
       </p>
     </div>
   </footer>
   ${themePanel(theme)}
   <script src="/assets/theme.js?v=${esc(archive.assetVersion || '1')}" defer></script>
+  ${scripts
+    .map((src) => `<script src="${esc(src)}?v=${esc(archive.assetVersion || '1')}" defer></script>`)
+    .join('\n  ')}
 </body>
 </html>`;
 }
@@ -878,6 +884,140 @@ function renderOcPage(archive, oc, ctx) {
   });
 }
 
+/* ---------- compose page ---------- */
+
+function renderComposePage(archive) {
+  const repo = archive.site.repo || 'Sepheru/dragon-archives';
+  const ficOptions = archive.fics
+    .map((fic) => `<option value="${esc(fic.slug)}">${esc(fic.title)}</option>`)
+    .join('');
+  const ficData = JSON.stringify(
+    archive.fics.map((fic) => ({
+      slug: fic.slug,
+      title: fic.title,
+      status: statusOf(fic).label,
+      cover: fic.cover,
+      summary: fic.summary,
+      chapters: fic.chapters.length,
+    }))
+  ).replace(/</g, '\\u003c');
+
+  const body = `
+    ${pageHead({
+      eyebrow: 'quick post',
+      title: 'new post',
+      lead: 'write a post and publish it right here. it shows up on the feed in about a minute.',
+    })}
+    <section class="compose" data-compose data-repo="${esc(repo)}" data-branch="main">
+      <div class="compose-gate" data-compose-gate>
+        <p class="eyebrow">one-time setup</p>
+        <h2 class="compose-gate-title">connect github</h2>
+        <p class="compose-gate-text">Posting saves your post to the shared archive folder for you, so you never edit files by hand. Do this setup once on each device.</p>
+        <ol class="compose-steps">
+          <li>Open <a class="text-link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">github.com/settings/personal-access-tokens/new</a>.</li>
+          <li>Give the token a name, like <code>archive poster</code>. Pick any expiration date.</li>
+          <li>Under <strong>Repository access</strong>, pick <strong>Only select repositories</strong>, then choose <code>${esc(repo)}</code>. Ask Sepheru to add you as a collaborator first if you cannot see it.</li>
+          <li>Under <strong>Permissions</strong> → <strong>Repository permissions</strong>, set <strong>Contents</strong> to <strong>Read and write</strong>.</li>
+          <li>Click <strong>Generate token</strong> and copy the token.</li>
+        </ol>
+        <div class="compose-field">
+          <label class="compose-label" for="compose-token">token</label>
+          <input class="compose-input" id="compose-token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
+        </div>
+        <button type="button" class="btn btn-primary" data-compose-connect>connect</button>
+        <p class="compose-msg" data-compose-msg role="status" aria-live="polite"></p>
+        <p class="compose-fineprint">The token stays in this browser only. It is never added to the site files. Click disconnect at any time to remove it.</p>
+      </div>
+
+      <div class="compose-editor" data-compose-editor hidden>
+        <div class="compose-col">
+          <div class="compose-bar">
+            <span class="compose-who">connected as <strong data-compose-user>…</strong></span>
+            <button type="button" class="link-btn" data-compose-disconnect>disconnect</button>
+          </div>
+          <form class="compose-form" data-compose-form novalidate>
+            <fieldset class="compose-block">
+              <legend class="compose-label">what kind of post?</legend>
+              <div class="seg compose-seg" role="radiogroup" aria-label="Post type">
+                <button type="button" class="seg-btn is-active" data-post-type="text" role="radio" aria-checked="true">text</button>
+                <button type="button" class="seg-btn" data-post-type="quote" role="radio" aria-checked="false">quote</button>
+                <button type="button" class="seg-btn" data-post-type="image" role="radio" aria-checked="false">image</button>
+                <button type="button" class="seg-btn" data-post-type="fic" role="radio" aria-checked="false">fic update</button>
+              </div>
+            </fieldset>
+            <div class="compose-row">
+              <div class="compose-field">
+                <label class="compose-label" for="compose-date">date</label>
+                <input class="compose-input" id="compose-date" name="date" type="date">
+              </div>
+              <div class="compose-field" data-for="text image">
+                <label class="compose-label" for="compose-title">title <span class="compose-opt">(optional)</span></label>
+                <input class="compose-input" id="compose-title" name="title" type="text" maxlength="120" placeholder="a short title">
+              </div>
+            </div>
+            <div class="compose-field" data-for="text quote">
+              <label class="compose-label" for="compose-text" data-compose-text-label>post text</label>
+              <textarea class="compose-input compose-textarea" id="compose-text" name="text" rows="7" placeholder="write your post…"></textarea>
+              <p class="compose-hint" data-for="text">You can use **bold**, *italic*, [links](https://example.com), lists, and quotes.</p>
+            </div>
+            <div class="compose-field" data-for="quote">
+              <label class="compose-label" for="compose-source">source <span class="compose-opt">(optional)</span></label>
+              <input class="compose-input" id="compose-source" name="source" type="text" placeholder="who said it, or where it is from">
+            </div>
+            <div class="compose-field" data-for="fic">
+              <label class="compose-label" for="compose-fic">story</label>
+              <select class="compose-input compose-select" id="compose-fic" name="fic">${ficOptions || '<option value="">no stories on the shelf yet</option>'}</select>
+            </div>
+            <div class="compose-field" data-for="fic">
+              <label class="compose-label" for="compose-note">note <span class="compose-opt">(optional)</span></label>
+              <textarea class="compose-input compose-textarea compose-textarea--short" id="compose-note" name="note" rows="3" placeholder="new chapter is up!"></textarea>
+            </div>
+            <div class="compose-field" data-for="image">
+              <label class="compose-label" for="compose-image">image</label>
+              <input class="compose-file" id="compose-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+              <p class="compose-hint">JPG, PNG, WebP, or GIF. Big images are shrunk to 1600 px before upload.</p>
+            </div>
+            <div class="compose-field" data-for="image">
+              <label class="compose-label" for="compose-alt">alt text <span class="compose-opt">(short description for screen readers)</span></label>
+              <input class="compose-input" id="compose-alt" type="text" maxlength="200" placeholder="what is in the picture">
+            </div>
+            <div class="compose-field" data-for="image">
+              <label class="compose-label" for="compose-caption">caption <span class="compose-opt">(optional)</span></label>
+              <textarea class="compose-input compose-textarea compose-textarea--short" id="compose-caption" rows="3" placeholder="a few words about the art"></textarea>
+            </div>
+            <label class="compose-check" data-for="image">
+              <input type="checkbox" id="compose-fanart" name="fanart">
+              <span>put this on the fanart wall too</span>
+            </label>
+            <div class="compose-field">
+              <label class="compose-label" for="compose-tags">tags <span class="compose-opt">(separate with commas)</span></label>
+              <input class="compose-input" id="compose-tags" name="tags" type="text" placeholder="fic update, announcement">
+              <p class="compose-hint">Tags become clickable filters on the feed. Start a tag with <code>fic:</code> or <code>oc:</code> to link a story or character.</p>
+            </div>
+            <div class="compose-actions">
+              <button type="submit" class="btn btn-primary" data-compose-publish>publish post</button>
+              <span class="compose-hint">Publishing adds the post to the site. The feed updates in about a minute.</span>
+            </div>
+            <p class="compose-msg" data-compose-form-msg role="status" aria-live="polite"></p>
+          </form>
+        </div>
+        <aside class="compose-preview-col" aria-label="Post preview">
+          <h2 class="section-title">live preview</h2>
+          <div class="feed" data-compose-preview></div>
+        </aside>
+      </div>
+    </section>
+    <script type="application/json" id="compose-fics">${ficData}</script>`;
+
+  return layout(archive, {
+    title: 'new post',
+    description: 'Write a new feed post for the archive.',
+    active: 'post',
+    body,
+    scripts: ['/assets/compose.js'],
+  });
+}
+
 /* ---------- all pages ---------- */
 
 export function renderArchive(archive) {
@@ -929,6 +1069,11 @@ export function renderArchive(archive) {
       html: renderOcPage(archive, oc, ctx),
     });
   }
+
+  pages.push({
+    path: 'compose/index.html',
+    html: renderComposePage(archive),
+  });
 
   return pages;
 }

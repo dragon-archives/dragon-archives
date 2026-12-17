@@ -27,7 +27,7 @@ content/
 assets/
   favicon.svg
   images/                real art, covers, portraits, etc.
-src/                     template, styles, browser script, markdown helpers
+src/                     template, styles, browser scripts (theme, compose), markdown helpers
 build.js                 turns content/ into dist/
 serve.js                 local preview server
 deploy.js                uploads dist/ to Nekoweb
@@ -54,6 +54,17 @@ Tips:
 - To remove a placeholder OC, open `content/ocs/` and delete its `.md` file. To remove placeholder art, delete its post in `content/posts/` (and the image in `assets/images/` if you want).
 
 You can also edit the same files on your computer with any text editor, then run `bun run dev` to preview. On Windows, open the project folder and double-click a file in `content/posts/` to open it in Notepad.
+
+## Post from the site (no file editing)
+
+The site has its own post form at https://drakonverse.nekoweb.org/compose/ — click the **+ post** button in the top bar, or **new post** in the footer. It works like a simple Tumblr post form: pick **text**, **quote**, **image**, or **fic update**, write the post, check the live preview, and press **publish post**.
+
+- Publishing saves `content/posts/<date>-<name>.json` in the GitHub repo through the GitHub API. An uploaded image is saved to `assets/images/` at the same time (big images are shrunk to 1600 px in the browser first). Then the normal GitHub Action rebuilds the site and uploads it to Nekoweb in about a minute.
+- The first time on a device, connect a GitHub token. The page shows the steps. In short: open https://github.com/settings/personal-access-tokens/new, give the token access to only `Sepheru/dragon-archives`, and set **Contents** under repository permissions to **Read and write**.
+- Zay needs collaborator access on the repo before their token can post. Invite them under **Settings → Collaborators**.
+- The token is kept in this browser's local storage only. It is never written into the site files. Use **disconnect** to remove it from the browser, or revoke the token on GitHub at any time.
+- The form needs JavaScript and internet access. It commits straight to `main`, so a post goes live without opening GitHub. Only new posts can be made on the page; to edit or delete a post, use GitHub.com or edit the file locally.
+- The repo name is in `content/site.json` under `repo`. Change it there if the repo is renamed. The branch is `main`.
 
 ## Add a feed post
 

@@ -1,0 +1,855 @@
+// Post composer on /compose/: writes a post to the GitHub repo with the
+// GitHub API, so the normal GitHub Action rebuilds and deploys the site.
+// The GitHub token stays in this browser's localStorage. No dependencies.
+
+(function () {
+  'use strict';
+
+  var root = document.querySelector('[data-compose]');
+  if (!root) return;
+
+  var REPO = root.getAttribute('data-repo') || '';
+  var BRANCH = root.getAttribute('data-branch') || 'main';
+  var TOKEN_KEY = 'zay-compose-token';
+  var USER_KEY = 'zay-compose-user';
+  var MONTHS = [
+    'jan', 'feb', 'mar', 'apr', 'may', 'jun',
+    'jul', 'aug', 'sep', 'oct', 'nov', 'dec',
+  ];
+
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  var gate = root.querySelector('[data-compose-gate]');
+  var editor = root.querySelector('[data-compose-editor]');
+  var tokenInput = byId('compose-token');
+  var connectBtn = root.querySelector('[data-compose-connect]');
+  var gateMsg = root.querySelector('[data-compose-msg]');
+  var userEl = root.querySelector('[data-compose-user]');
+  var disconnectBtn = root.querySelector('[data-compose-disconnect]');
+  var form = root.querySelector('[data-compose-form]');
+  var formMsg = root.querySelector('[data-compose-form-msg]');
+  var publishBtn = root.querySelector('[data-compose-publish]');
+  var preview = root.querySelector('[data-compose-preview]');
+  var dateInput = byId('compose-date');
+  var titleInput = byId('compose-title');
+  var textInput = byId('compose-text');
+  var textLabel = root.querySelector('[data-compose-text-label]');
+  var sourceInput = byId('compose-source');
+  var ficSelect = byId('compose-fic');
+  var noteInput = byId('compose-note');
+  var imageInput = byId('compose-image');
+  var altInput = byId('compose-alt');
+  var captionInput = byId('compose-caption');
+  var fanartCheck = byId('compose-fanart');
+  var tagsInput = byId('compose-tags');
+  var typeButtons = Array.prototype.slice.call(root.querySelectorAll('[data-post-type]'));
+  var forEls = Array.prototype.slice.call(root.querySelectorAll('[data-for]'));
+
+  var fics = [];
+  try {
+    fics = JSON.parse((byId('compose-fics') || {}).textContent || '[]');
+    if (!Array.isArray(fics)) fics = [];
+  } catch (error) {
+    fics = [];
+  }
+
+  var state = {
+    type: 'text',
+    token: '',
+    user: '',
+    image: null,
+    imageUrl: '',
+    imageBusy: false,
+    imageRun: 0,
+    publishing: false,
+  };
+
+  /* ---------- storage ---------- */
+
+  function getStored(key) {
+    try {
+      return localStorage.getItem(key) || '';
+    } catch (error) {
+      return '';
+    }
+  }
+
+  function setStored(key, value) {
+    try {
+      if (value) localStorage.setItem(key, value);
+      else localStorage.removeItem(key);
+    } catch (error) {
+      /* storage can be blocked; the post still works for this visit */
+    }
+  }
+
+  /* ---------- small helpers ---------- */
+
+  function esc(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function today() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1);
+    var day = String(d.getDate());
+    if (m.length < 2) m = '0' + m;
+    if (day.length < 2) day = '0' + day;
+    return d.getFullYear() + '-' + m + '-' + day;
+  }
+
+  function formatDate(iso) {
+    var match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+    if (!match) return String(iso || '');
+    return (MONTHS[Number(match[2]) - 1] || '') + ' ' + Number(match[3]) + ', ' + match[1];
+  }
+
+  function slugify(text) {
+    return String(text || '')
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 44)
+      .replace(/-+$/g, '');
+  }
+
+  function utf8ToBase64(text) {
+    var bytes = new TextEncoder().encode(text);
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function blobToBase64(blob) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var result = String(reader.result || '');
+        resolve(result.indexOf(',') !== -1 ? result.slice(result.indexOf(',') + 1) : result);
+      };
+      reader.onerror = function () {
+        reject(new Error('Could not read the image file.'));
+      };
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function setMessage(el, message, kind) {
+    if (!el) return;
+    el.textContent = message || '';
+    el.className = el.className.replace(/\s*is-(error|ok)\b/g, '');
+    if (message && kind === 'error') el.className += ' is-error';
+    if (message && kind === 'ok') el.className += ' is-ok';
+  }
+
+  function setGateMsg(message, kind) {
+    setMessage(gateMsg, message, kind);
+  }
+
+  function setFormMsg(message, kind) {
+    setMessage(formMsg, message, kind);
+  }
+
+  /* ---------- markdown preview (close to src/markdown.js) ---------- */
+
+  function mdInline(text) {
+    var s = esc(text);
+    s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (match, label, url) {
+      if (!/^(https?:\/\/|mailto:|\/|#)/.test(url)) return match;
+      var ext = /^https?:\/\//.test(url) ? ' target="_blank" rel="noopener noreferrer"' : '';
+      return '<a class="text-link" href="' + url + '"' + ext + '>' + label + '</a>';
+    });
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+    return s;
+  }
+
+  function mdBlock(raw) {
+    var lines = String(raw || '').replace(/\r\n/g, '\n').split('\n');
+    var html = [];
+    var i = 0;
+
+    function isStart(line) {
+      return (
+        /^(#{2,3})\s+/.test(line) ||
+        /^>\s?/.test(line) ||
+        /^\s*[-*]\s+/.test(line) ||
+        /^(-{3,}|\*{3,})\s*$/.test(line)
+      );
+    }
+
+    while (i < lines.length) {
+      var line = lines[i];
+      if (!line.trim()) {
+        i++;
+        continue;
+      }
+      var heading = line.match(/^(#{2,3})\s+(.*)$/);
+      if (heading) {
+        html.push(
+          '<h' + heading[1].length + '>' + mdInline(heading[2].trim()) + '</h' + heading[1].length + '>'
+        );
+        i++;
+        continue;
+      }
+      if (/^(-{3,}|\*{3,})\s*$/.test(line)) {
+        html.push('<hr>');
+        i++;
+        continue;
+      }
+      if (/^>\s?/.test(line)) {
+        var quoted = [];
+        while (i < lines.length && /^>\s?/.test(lines[i])) {
+          quoted.push(lines[i].replace(/^>\s?/, ''));
+          i++;
+        }
+        html.push('<blockquote>' + mdInline(quoted.join(' ')) + '</blockquote>');
+        continue;
+      }
+      if (/^\s*[-*]\s+/.test(line)) {
+        var items = [];
+        while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) {
+          items.push('<li>' + mdInline(lines[i].replace(/^\s*[-*]\s+/, '')) + '</li>');
+          i++;
+        }
+        html.push('<ul>' + items.join('') + '</ul>');
+        continue;
+      }
+      var buf = [];
+      while (i < lines.length && lines[i].trim() && !isStart(lines[i])) {
+        buf.push(lines[i].trim());
+        i++;
+      }
+      html.push('<p>' + mdInline(buf.join(' ')) + '</p>');
+    }
+
+    if (!html.length) html.push('<p><br></p>');
+    return html.join('\n');
+  }
+
+  /* ---------- GitHub API ---------- */
+
+  function api(path, options) {
+    options = options || {};
+    var headers = {
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+    };
+    if (state.token) headers.Authorization = 'Bearer ' + state.token;
+    if (options.body) headers['Content-Type'] = 'application/json';
+
+    return fetch('https://api.github.com' + path, {
+      method: options.method || 'GET',
+      headers: headers,
+      body: options.body ? JSON.stringify(options.body) : undefined,
+    }).then(function (res) {
+      return res.text().then(function (text) {
+        var data = null;
+        try {
+          data = text ? JSON.parse(text) : null;
+        } catch (error) {
+          data = null;
+        }
+        return { ok: res.ok, status: res.status, data: data };
+      });
+    });
+  }
+
+  function apiError(res) {
+    if (res.status === 401) {
+      return 'GitHub did not accept the token. Check that you copied all of it, or make a new token.';
+    }
+    if (res.status === 403) {
+      return 'GitHub refused the request. Check that the token has Contents read and write access, then try again.';
+    }
+    if (res.status === 404) {
+      return (
+        'Could not open ' +
+        REPO +
+        '. Check that you can see this repo on GitHub (ask Sepheru to add you as a collaborator), and that the token can access it.'
+      );
+    }
+    if (res.status === 422) {
+      return 'GitHub could not save this post. It may already exist, or the token needs Contents read and write access.';
+    }
+    if (res.status === 409) {
+      return 'GitHub reported a conflict. Try publishing again.';
+    }
+    var detail = res.data && res.data.message ? ' GitHub says: ' + res.data.message : '';
+    return 'GitHub request failed (' + res.status + ').' + detail;
+  }
+
+  function validateToken() {
+    return api('/repos/' + REPO)
+      .then(function (repoRes) {
+        if (!repoRes.ok) {
+          return { ok: false, status: repoRes.status, message: apiError(repoRes) };
+        }
+        return api('/user').then(function (userRes) {
+          var login =
+            userRes.ok && userRes.data && userRes.data.login
+              ? userRes.data.login
+              : state.user || '';
+          return { ok: true, status: 200, user: login };
+        });
+      })
+      .catch(function () {
+        return {
+          ok: false,
+          status: 0,
+          message: 'Could not reach GitHub. Check your internet connection and try again.',
+        };
+      });
+  }
+
+  function fileExists(path) {
+    return api('/repos/' + REPO + '/contents/' + encodeURI(path) + '?ref=' + encodeURIComponent(BRANCH)).then(
+      function (res) {
+        if (res.status === 404) return false;
+        if (res.ok) return true;
+        throw new Error(apiError(res));
+      }
+    );
+  }
+
+  /* ---------- connect / disconnect ---------- */
+
+  function showEditor() {
+    if (gate) gate.hidden = true;
+    if (editor) editor.hidden = false;
+    if (userEl) userEl.textContent = state.user || 'github user';
+    updatePreview();
+  }
+
+  function connect() {
+    var token = tokenInput ? tokenInput.value.trim() : '';
+    if (!token) {
+      setGateMsg('Paste your token first.', 'error');
+      return;
+    }
+    state.token = token;
+    setGateMsg('checking the token…', '');
+    if (connectBtn) connectBtn.disabled = true;
+
+    validateToken().then(function (result) {
+      if (connectBtn) connectBtn.disabled = false;
+      if (!result.ok) {
+        state.token = '';
+        setGateMsg(result.message, 'error');
+        return;
+      }
+      state.user = result.user || state.user || '';
+      setStored(TOKEN_KEY, token);
+      setStored(USER_KEY, state.user);
+      if (tokenInput) tokenInput.value = '';
+      setGateMsg('');
+      setFormMsg('');
+      showEditor();
+    });
+  }
+
+  function disconnect() {
+    state.token = '';
+    state.user = '';
+    setStored(TOKEN_KEY, '');
+    setStored(USER_KEY, '');
+    if (editor) editor.hidden = true;
+    if (gate) gate.hidden = false;
+    setFormMsg('');
+    setGateMsg('Disconnected. The token was removed from this browser.', '');
+  }
+
+  /* ---------- post type + form preview ---------- */
+
+  function setType(type) {
+    state.type = type;
+    typeButtons.forEach(function (button) {
+      var on = button.getAttribute('data-post-type') === type;
+      button.classList.toggle('is-active', on);
+      button.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    forEls.forEach(function (el) {
+      var allowed = el.getAttribute('data-for').split(' ');
+      el.hidden = allowed.indexOf(type) === -1;
+    });
+    if (textLabel) {
+      textLabel.textContent = type === 'quote' ? 'quote' : 'post text';
+    }
+    if (textInput) {
+      textInput.placeholder =
+        type === 'quote' ? 'a line worth keeping…' : 'write your post…';
+    }
+    updatePreview();
+  }
+
+  function readTags() {
+    var raw = tagsInput ? tagsInput.value : '';
+    var tags = raw
+      .split(',')
+      .map(function (tag) {
+        return tag.trim().replace(/^#+/, '').toLowerCase().replace(/\s+/g, ' ');
+      })
+      .filter(Boolean);
+    if (state.type === 'image' && fanartCheck && fanartCheck.checked) tags.push('fanart');
+    var seen = [];
+    tags.forEach(function (tag) {
+      if (seen.indexOf(tag) === -1) seen.push(tag);
+    });
+    return seen;
+  }
+
+  function findFic(slug) {
+    for (var i = 0; i < fics.length; i++) {
+      if (fics[i].slug === slug) return fics[i];
+    }
+    return null;
+  }
+
+  function plural(count, word) {
+    return count + ' ' + word + (count === 1 ? '' : 's');
+  }
+
+  function updatePreview() {
+    if (!preview) return;
+    var type = state.type;
+    var date = (dateInput && dateInput.value) || today();
+    var title = titleInput ? titleInput.value.trim() : '';
+    var text = textInput ? textInput.value : '';
+    var tags = readTags();
+    var isFanart = type === 'image' && fanartCheck && fanartCheck.checked;
+    var kindLabel =
+      type === 'image' ? (isFanart ? 'fanart' : 'image') : type === 'fic' ? 'fic update' : type;
+    var content = '';
+
+    if (type === 'text') {
+      content =
+        (title ? '<h2 class="post-title">' + esc(title) + '</h2>' : '') +
+        '<div class="prose prose--post">' +
+        mdBlock(text) +
+        '</div>';
+    } else if (type === 'quote') {
+      var source = sourceInput ? sourceInput.value.trim() : '';
+      content =
+        '<blockquote class="quote"><p class="quote-text">“' +
+        mdInline(text.trim() || 'your quote here') +
+        '”</p>' +
+        (source ? '<cite class="quote-source">— ' + esc(source) + '</cite>' : '') +
+        '</blockquote>';
+    } else if (type === 'image') {
+      var alt = altInput ? altInput.value.trim() : '';
+      var caption = captionInput ? captionInput.value : '';
+      content =
+        (state.imageUrl
+          ? '<figure class="post-art"><img src="' +
+            state.imageUrl +
+            '" alt="' +
+            esc(alt || title || 'artwork') +
+            '"></figure>'
+          : '<figure class="post-art"><div style="padding:38px 16px;text-align:center;color:var(--muted);font-size:0.85rem">choose an image to see it here</div></figure>') +
+        (title ? '<h2 class="post-title">' + esc(title) + '</h2>' : '') +
+        (caption.trim() ? '<div class="post-caption">' + mdBlock(caption) + '</div>' : '');
+    } else if (type === 'fic') {
+      var fic = findFic(ficSelect ? ficSelect.value : '');
+      if (fic) {
+        var note = noteInput ? noteInput.value.trim() : '';
+        var noteHtml = note ? mdInline(note) : esc(fic.summary || '');
+        content =
+          '<div class="fic-embed">' +
+          '<a class="fic-embed-cover" tabindex="-1" aria-hidden="true">' +
+          (fic.cover
+            ? '<img src="' + esc(fic.cover) + '" alt="">'
+            : '<span class="cover-fallback">' + esc(fic.title) + '</span>') +
+          '</a>' +
+          '<div class="fic-embed-body">' +
+          '<p class="eyebrow">' +
+          esc(fic.status) +
+          ' · ' +
+          esc(plural(fic.chapters, 'chapter')) +
+          '</p>' +
+          '<h2 class="fic-embed-title">' +
+          esc(fic.title) +
+          '</h2>' +
+          '<p class="fic-embed-note">' +
+          noteHtml +
+          '</p>' +
+          '<span class="btn btn-small btn-primary">read it <span aria-hidden="true">→</span></span>' +
+          '</div></div>';
+      } else {
+        content = '<p class="empty-note">pick a story to preview this post.</p>';
+      }
+    }
+
+    var tagsHtml = tags.length
+      ? '<footer class="post-foot"><div class="tags">' +
+        tags
+          .map(function (tag) {
+            return '<span class="tag tag-static">#' + esc(tag) + '</span>';
+          })
+          .join('') +
+        '</div></footer>'
+      : '';
+
+    preview.innerHTML =
+      '<article class="post post--' +
+      type +
+      '">' +
+      '<header class="post-head">' +
+      '<span class="post-kind kind-' +
+      type +
+      '">' +
+      kindLabel +
+      '</span>' +
+      '<time class="post-date">' +
+      esc(formatDate(date)) +
+      '</time>' +
+      '<span class="post-anchor" aria-hidden="true">#</span>' +
+      '</header>' +
+      content +
+      tagsHtml +
+      '</article>';
+  }
+
+  /* ---------- image handling ---------- */
+
+  function prepareImage(file) {
+    return new Promise(function (resolve, reject) {
+      if (file.type === 'image/gif') {
+        if (file.size > 4 * 1024 * 1024) {
+          reject(new Error('That GIF is over 4 MB. Pick a smaller one.'));
+          return;
+        }
+        resolve({ blob: file, ext: 'gif', note: '' });
+        return;
+      }
+
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var max = 1600;
+          var w = img.naturalWidth || img.width;
+          var h = img.naturalHeight || img.height;
+          if (!w || !h) throw new Error('Could not read that image. Try another file.');
+          var scale = Math.min(1, max / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * scale));
+          var ch = Math.max(1, Math.round(h * scale));
+          var canvas = document.createElement('canvas');
+          canvas.width = cw;
+          canvas.height = ch;
+          var ctx = canvas.getContext('2d');
+          if (file.type !== 'image/png' && file.type !== 'image/webp') {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, cw, ch);
+          }
+          ctx.drawImage(img, 0, 0, cw, ch);
+          URL.revokeObjectURL(url);
+
+          var outType =
+            file.type === 'image/png'
+              ? 'image/png'
+              : file.type === 'image/webp'
+                ? 'image/webp'
+                : 'image/jpeg';
+          var ext = outType === 'image/png' ? 'png' : outType === 'image/webp' ? 'webp' : 'jpg';
+
+          if (!canvas.toBlob) {
+            resolve({ blob: file, ext: 'jpg', note: '' });
+            return;
+          }
+
+          canvas.toBlob(
+            function (blob) {
+              if (!blob) {
+                reject(new Error('Could not process that image. Try another file.'));
+                return;
+              }
+              if (blob.size > 4.5 * 1024 * 1024) {
+                reject(new Error('That image is still large after resizing. Save it as a smaller JPG or WebP and try again.'));
+                return;
+              }
+              resolve({
+                blob: blob,
+                ext: ext,
+                note: scale < 1 ? 'Image resized to ' + cw + ' × ' + ch + ' px.' : '',
+              });
+            },
+            outType,
+            outType === 'image/png' ? undefined : 0.86
+          );
+        } catch (error) {
+          URL.revokeObjectURL(url);
+          reject(error);
+        }
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error('Could not read that image. Try another file.'));
+      };
+      img.src = url;
+    });
+  }
+
+  function clearImage() {
+    if (state.imageUrl) {
+      try {
+        URL.revokeObjectURL(state.imageUrl);
+      } catch (error) {}
+    }
+    state.image = null;
+    state.imageUrl = '';
+  }
+
+  /* ---------- publish ---------- */
+
+  function resetForm() {
+    [titleInput, textInput, sourceInput, noteInput, altInput, captionInput, tagsInput].forEach(
+      function (el) {
+        if (el) el.value = '';
+      }
+    );
+    if (imageInput) imageInput.value = '';
+    if (fanartCheck) fanartCheck.checked = false;
+    clearImage();
+    updatePreview();
+  }
+
+  function publish(event) {
+    if (event) event.preventDefault();
+    if (state.publishing) return;
+    if (state.imageBusy) {
+      setFormMsg('Wait for the image to finish preparing, then publish.', 'error');
+      return;
+    }
+
+    var type = state.type;
+    var date = dateInput ? dateInput.value : '';
+    var title = titleInput ? titleInput.value.trim() : '';
+    var text = textInput ? textInput.value.trim() : '';
+    var note = noteInput ? noteInput.value.trim() : '';
+    var source = sourceInput ? sourceInput.value.trim() : '';
+    var caption = captionInput ? captionInput.value.trim() : '';
+    var alt = altInput ? altInput.value.trim() : '';
+    var ficSlug = ficSelect ? ficSelect.value : '';
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      setFormMsg('Pick a date for this post.', 'error');
+      return;
+    }
+    if ((type === 'text' || type === 'quote') && !text) {
+      setFormMsg(type === 'quote' ? 'Write the quote first.' : 'Write something in the post text.', 'error');
+      return;
+    }
+    if (type === 'image' && !state.image) {
+      setFormMsg('Choose an image for this post.', 'error');
+      return;
+    }
+    if (type === 'fic' && !ficSlug) {
+      setFormMsg('Pick a story for this update.', 'error');
+      return;
+    }
+
+    var tags = readTags();
+    var post = { type: type, date: date, author: 'you' };
+
+    if (type === 'text') {
+      if (title) post.title = title;
+      post.text = text;
+    } else if (type === 'quote') {
+      post.text = text;
+      if (source) post.source = source;
+    } else if (type === 'image') {
+      if (title) post.title = title;
+      if (alt) post.alt = alt;
+      if (caption) post.caption = caption;
+    } else if (type === 'fic') {
+      post.fic = ficSlug;
+      if (note) post.note = note;
+    }
+    post.tags = tags;
+
+    var fic = type === 'fic' ? findFic(ficSlug) : null;
+    var seed = title || (type === 'quote' ? text : '') || (fic ? fic.title : '') || type;
+    var base = date + '-' + (slugify(seed) || type);
+
+    state.publishing = true;
+    if (publishBtn) {
+      publishBtn.disabled = true;
+      publishBtn.textContent = 'publishing…';
+    }
+    setFormMsg('', '');
+
+    var chosenBase = '';
+    var attempt = 1;
+
+    function chooseBase() {
+      var candidate = attempt === 1 ? base : base + '-' + attempt;
+      var checks = [fileExists('content/posts/' + candidate + '.json')];
+      if (type === 'image') {
+        checks.push(fileExists('assets/images/' + candidate + '.' + state.image.ext));
+      }
+      return Promise.all(checks).then(function (found) {
+        if (found[0] || found[1]) {
+          attempt++;
+          return chooseBase();
+        }
+        chosenBase = candidate;
+      });
+    }
+
+    chooseBase()
+      .then(function () {
+        if (type !== 'image') return null;
+        var imagePath = 'assets/images/' + chosenBase + '.' + state.image.ext;
+        post.image = '/' + imagePath;
+        return blobToBase64(state.image.blob).then(function (content) {
+          return api('/repos/' + REPO + '/contents/' + encodeURI(imagePath), {
+            method: 'PUT',
+            body: {
+              message: 'Add image for post ' + chosenBase,
+              content: content,
+              branch: BRANCH,
+            },
+          }).then(function (res) {
+            if (!res.ok) throw new Error(apiError(res));
+          });
+        });
+      })
+      .then(function () {
+        var postPath = 'content/posts/' + chosenBase + '.json';
+        return api('/repos/' + REPO + '/contents/' + encodeURI(postPath), {
+          method: 'PUT',
+          body: {
+            message: 'Add post: ' + (title || text.slice(0, 60) || chosenBase),
+            content: utf8ToBase64(JSON.stringify(post, null, 2) + '\n'),
+            branch: BRANCH,
+          },
+        }).then(function (res) {
+          if (!res.ok) throw new Error(apiError(res));
+        });
+      })
+      .then(function () {
+        state.publishing = false;
+        if (publishBtn) {
+          publishBtn.disabled = false;
+          publishBtn.textContent = 'publish post';
+        }
+        resetForm();
+        if (formMsg) {
+          formMsg.className = 'compose-msg is-ok';
+          formMsg.innerHTML =
+            'posted! the feed updates in about a minute. <a class="text-link" href="/">open the feed</a>';
+        }
+      })
+      .catch(function (error) {
+        state.publishing = false;
+        if (publishBtn) {
+          publishBtn.disabled = false;
+          publishBtn.textContent = 'publish post';
+        }
+        setFormMsg(
+          error && error.message ? error.message : 'Something went wrong. Try again.',
+          'error'
+        );
+      });
+  }
+
+  /* ---------- wire up ---------- */
+
+  typeButtons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      setType(button.getAttribute('data-post-type'));
+    });
+  });
+
+  if (form) {
+    form.addEventListener('submit', publish);
+    form.addEventListener('input', updatePreview);
+    form.addEventListener('change', updatePreview);
+  }
+
+  if (imageInput) {
+    imageInput.addEventListener('change', function () {
+      var run = ++state.imageRun;
+      clearImage();
+      var file = imageInput.files && imageInput.files[0];
+      if (!file) {
+        state.imageBusy = false;
+        setFormMsg('', '');
+        updatePreview();
+        return;
+      }
+      if (!/^image\//.test(file.type)) {
+        setFormMsg('That file is not an image. Pick a JPG, PNG, WebP, or GIF.', 'error');
+        imageInput.value = '';
+        updatePreview();
+        return;
+      }
+      state.imageBusy = true;
+      setFormMsg('preparing image…', '');
+      prepareImage(file)
+        .then(function (out) {
+          if (run !== state.imageRun) return;
+          state.imageBusy = false;
+          state.image = out;
+          state.imageUrl = URL.createObjectURL(out.blob);
+          setFormMsg(out.note || '', '');
+          updatePreview();
+        })
+        .catch(function (error) {
+          if (run !== state.imageRun) return;
+          state.imageBusy = false;
+          setFormMsg(error && error.message ? error.message : 'Could not read that image. Try another file.', 'error');
+          imageInput.value = '';
+          updatePreview();
+        });
+    });
+  }
+
+  if (connectBtn) connectBtn.addEventListener('click', connect);
+  if (tokenInput) {
+    tokenInput.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        connect();
+      }
+    });
+  }
+  if (disconnectBtn) disconnectBtn.addEventListener('click', disconnect);
+
+  if (dateInput && !dateInput.value) dateInput.value = today();
+  setType('text');
+
+  // Restore a saved connection.
+  state.token = getStored(TOKEN_KEY);
+  state.user = getStored(USER_KEY);
+  if (state.token) {
+    showEditor();
+    validateToken().then(function (result) {
+      if (result.ok) {
+        if (result.user && result.user !== state.user) {
+          state.user = result.user;
+          setStored(USER_KEY, state.user);
+          if (userEl) userEl.textContent = state.user;
+        }
+      } else if (result.status === 401) {
+        state.token = '';
+        state.user = '';
+        setStored(TOKEN_KEY, '');
+        setStored(USER_KEY, '');
+        if (editor) editor.hidden = true;
+        if (gate) gate.hidden = false;
+        setGateMsg('Your saved token no longer works. Paste a new token to connect again.', 'error');
+      }
+    });
+  }
+})();
