@@ -153,7 +153,7 @@ function layout(archive, { title = '', description = '', active = '', body = '' 
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
   <link rel="stylesheet" href="https://fonts.bunny.net/css?family=funnel-sans:400,500,600,700|lora:400,400i,600,600i|google-sans-code:400,600|gabarito:500,600,700|lexend:500,600,700&amp;display=swap">
-  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/styles.css?v=${esc(archive.assetVersion || '1')}">
   <script>${EARLY_THEME_SCRIPT}</script>
 </head>
 <body>
@@ -188,7 +188,7 @@ ${body}
     </div>
   </footer>
   ${themePanel(theme)}
-  <script src="/assets/theme.js" defer></script>
+  <script src="/assets/theme.js?v=${esc(archive.assetVersion || '1')}" defer></script>
 </body>
 </html>`;
 }
