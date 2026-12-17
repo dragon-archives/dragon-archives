@@ -171,7 +171,7 @@ function layout(archive, { title = '', description = '', active = '', body = '',
           )
           .join('\n        ')}
       </nav>
-      <a class="post-btn${active === 'post' ? ' is-active' : ''}" href="/compose/"${active === 'post' ? ' aria-current="page"' : ''}>
+      <a class="post-btn${active === 'post' ? ' is-active' : ''}" href="/compose/"${active === 'post' ? ' aria-current="page"' : ''} data-collab-link hidden>
         <span class="post-btn-icon" aria-hidden="true">+</span><span class="post-btn-text">post</span>
       </a>
       <button type="button" class="theme-btn" id="theme-open" aria-haspopup="dialog" aria-controls="theme-panel" aria-expanded="false">
@@ -186,12 +186,13 @@ ${body}
     <div class="footer-inner">
       <p class="footer-note">${site.note ? `<span class="footer-star" aria-hidden="true">★</span> ${esc(site.note)}` : ''}</p>
       <p class="footer-meta">
-        <a href="/stories/">stories</a> · <a href="/fanart/">fanart</a> · <a href="/wiki/">wiki</a> · <a href="/compose/">new post</a> · <button type="button" class="js-open-theme">change theme</button>
+        <a href="/stories/">stories</a> · <a href="/fanart/">fanart</a> · <a href="/wiki/">wiki</a> · <a href="/compose/" data-collab-link hidden>new post</a> · <button type="button" class="js-open-theme">change theme</button>
       </p>
     </div>
   </footer>
   ${themePanel(theme)}
   <script src="/assets/theme.js?v=${esc(archive.assetVersion || '1')}" defer></script>
+  <script src="/assets/collab.js?v=${esc(archive.assetVersion || '1')}" defer></script>
   ${scripts
     .map((src) => `<script src="${esc(src)}?v=${esc(archive.assetVersion || '1')}" defer></script>`)
     .join('\n  ')}
@@ -906,13 +907,13 @@ function renderComposePage(archive) {
     ${pageHead({
       eyebrow: 'quick post',
       title: 'new post',
-      lead: 'write a post or a new chapter and publish it right here. it shows up on the site in about a minute.',
+      lead: 'write a post, a story chapter, or a character page and publish it right here. it shows up on the site in about a minute.',
     })}
     <section class="compose" data-compose data-repo="${esc(repo)}" data-branch="main">
       <div class="compose-gate" data-compose-gate>
         <p class="eyebrow">one-time setup</p>
         <h2 class="compose-gate-title">connect github</h2>
-        <p class="compose-gate-text">Posting saves your post or chapter to the shared archive folder for you, so you never edit files by hand. Do this setup once on each device.</p>
+        <p class="compose-gate-text">Posting saves your post, chapter, or character to the shared archive folder for you, so you never edit files by hand. Do this setup once on each device.</p>
         <ol class="compose-steps">
           <li>Open <a class="text-link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">github.com/settings/personal-access-tokens/new</a>.</li>
           <li>Give the token a name, like <code>archive poster</code>. Pick any expiration date.</li>
@@ -938,9 +939,10 @@ function renderComposePage(archive) {
           <form class="compose-form" data-compose-form novalidate>
             <fieldset class="compose-block" data-compose-modes>
               <legend class="compose-label">what do you want to do?</legend>
-              <div class="seg compose-seg" role="radiogroup" aria-label="Post, story, or edit">
+              <div class="seg compose-seg" role="radiogroup" aria-label="Post, story, character, or edit">
                 <button type="button" class="seg-btn is-active" data-post-mode="post" role="radio" aria-checked="true">feed post</button>
                 <button type="button" class="seg-btn" data-post-mode="story" role="radio" aria-checked="false">story chapter</button>
+                <button type="button" class="seg-btn" data-post-mode="oc" role="radio" aria-checked="false">character</button>
                 <button type="button" class="seg-btn" data-post-mode="manage" role="radio" aria-checked="false">edit or delete</button>
               </div>
             </fieldset>
@@ -1057,12 +1059,61 @@ function renderComposePage(archive) {
                 <p class="compose-hint">You can use **bold**, *italic*, [links](https://example.com), lists, quotes, and ## headings. Leave a blank line between paragraphs.</p>
               </div>
             </div>
+            <div data-mode-body="oc" hidden>
+              <div class="compose-field">
+                <label class="compose-label" for="compose-oc-name">character name</label>
+                <input class="compose-input" id="compose-oc-name" type="text" maxlength="80" placeholder="nyx arden">
+              </div>
+              <div class="compose-row">
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-oc-pronouns">pronouns <span class="compose-opt">(optional)</span></label>
+                  <input class="compose-input" id="compose-oc-pronouns" type="text" maxlength="40" placeholder="she/her">
+                </div>
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-oc-age">age <span class="compose-opt">(optional)</span></label>
+                  <input class="compose-input" id="compose-oc-age" type="text" maxlength="30" placeholder="19">
+                </div>
+              </div>
+              <div class="compose-field">
+                <label class="compose-label" for="compose-oc-role">role <span class="compose-opt">(optional)</span></label>
+                <input class="compose-input" id="compose-oc-role" type="text" maxlength="80" placeholder="the reluctant heir">
+              </div>
+              <div class="compose-row">
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-oc-color">card colour <span class="compose-opt">(optional)</span></label>
+                  <input class="compose-input" id="compose-oc-color" type="text" maxlength="9" placeholder="#4EED8D" spellcheck="false">
+                </div>
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-oc-story">story <span class="compose-opt">(optional)</span></label>
+                  <select class="compose-input compose-select" id="compose-oc-story"><option value="">not in a story</option>${ficOptions}</select>
+                </div>
+              </div>
+              <div class="compose-field">
+                <label class="compose-label" for="compose-oc-short">one-line summary <span class="compose-opt">(optional)</span></label>
+                <input class="compose-input" id="compose-oc-short" type="text" maxlength="160" placeholder="one line for the wiki card">
+              </div>
+              <div class="compose-field">
+                <label class="compose-label" for="compose-oc-tags">tags <span class="compose-opt">(separate with commas)</span></label>
+                <input class="compose-input" id="compose-oc-tags" type="text" placeholder="protagonist, insomniac">
+              </div>
+              <div class="compose-field">
+                <label class="compose-label" for="compose-oc-portrait">portrait <span class="compose-opt">(optional)</span></label>
+                <input class="compose-file" id="compose-oc-portrait" type="file" accept="image/png,image/jpeg,image/webp">
+                <p class="compose-hint">JPG, PNG, or WebP. Shrunk to 1600 px before upload.</p>
+              </div>
+              <div class="compose-field">
+                <label class="compose-label" for="compose-oc-text">character text</label>
+                <textarea class="compose-input compose-textarea compose-textarea--tall" id="compose-oc-text" rows="12" placeholder="## appearance&#10;text here…&#10;&#10;## relationships&#10;- [[rowan-vale|Rowan Vale]] — rival."></textarea>
+                <p class="compose-hint">Use ## headings like <code>appearance</code> and <code>relationships</code>. Link other characters with <code>[[slug|Name]]</code> or <code>[[Name]]</code>. You can also use **bold**, *italic*, lists, and quotes. Leave a blank line between paragraphs.</p>
+              </div>
+            </div>
             <div data-mode-body="manage" hidden>
               <fieldset class="compose-block">
                 <legend class="compose-label">edit or delete</legend>
-                <div class="seg compose-seg" role="radiogroup" aria-label="Post or chapter">
+                <div class="seg compose-seg" role="radiogroup" aria-label="Feed post, chapter, or character">
                   <button type="button" class="seg-btn is-active" data-manage-kind="post" role="radio" aria-checked="true">feed post</button>
                   <button type="button" class="seg-btn" data-manage-kind="chapter" role="radio" aria-checked="false">chapter</button>
+                  <button type="button" class="seg-btn" data-manage-kind="oc" role="radio" aria-checked="false">character</button>
                 </div>
               </fieldset>
               <div data-manage-body="post">
@@ -1089,6 +1140,16 @@ function renderComposePage(archive) {
                   <button type="button" class="btn btn-ghost compose-danger" data-manage-delete-chapter>delete chapter</button>
                 </div>
               </div>
+              <div data-manage-body="oc" hidden>
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-manage-oc">character</label>
+                  <select class="compose-input compose-select" id="compose-manage-oc"><option value="">choose a character…</option></select>
+                </div>
+                <div class="compose-actions">
+                  <button type="button" class="btn btn-primary" data-manage-edit-oc>edit character</button>
+                  <button type="button" class="btn btn-ghost compose-danger" data-manage-delete-oc>delete character</button>
+                </div>
+              </div>
               <p class="compose-hint compose-delete-note">editing opens the item in the editor. deleting asks you to confirm first: click the delete button twice. after deleting, the site updates in about a minute.</p>
             </div>
             <div class="compose-actions" data-compose-publish-row>
@@ -1108,7 +1169,7 @@ function renderComposePage(archive) {
 
   return layout(archive, {
     title: 'new post',
-    description: 'Write a new feed post, story chapter, or story for the archive.',
+    description: 'Write a new feed post, story chapter, character, or story for the archive.',
     active: 'post',
     body,
     scripts: ['/assets/compose.js'],

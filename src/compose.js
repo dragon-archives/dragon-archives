@@ -72,6 +72,19 @@
   var deletePostBtn = root.querySelector('[data-manage-delete-post]');
   var editChapterBtn = root.querySelector('[data-manage-edit-chapter]');
   var deleteChapterBtn = root.querySelector('[data-manage-delete-chapter]');
+  var ocNameInput = byId('compose-oc-name');
+  var ocPronounsInput = byId('compose-oc-pronouns');
+  var ocAgeInput = byId('compose-oc-age');
+  var ocRoleInput = byId('compose-oc-role');
+  var ocStorySelect = byId('compose-oc-story');
+  var ocColorInput = byId('compose-oc-color');
+  var ocShortInput = byId('compose-oc-short');
+  var ocTagsInput = byId('compose-oc-tags');
+  var ocPortraitInput = byId('compose-oc-portrait');
+  var ocTextInput = byId('compose-oc-text');
+  var manageOcSelect = byId('compose-manage-oc');
+  var editOcBtn = root.querySelector('[data-manage-edit-oc]');
+  var deleteOcBtn = root.querySelector('[data-manage-delete-oc]');
 
   var fics = [];
   try {
@@ -94,11 +107,16 @@
     coverUrl: '',
     coverBusy: false,
     coverRun: 0,
+    portrait: null,
+    portraitUrl: '',
+    portraitBusy: false,
+    portraitRun: 0,
     publishing: false,
     loadingEdit: false,
     manageKind: 'post',
     managePosts: null,
     manageChapters: null,
+    manageOcs: null,
     pendingDelete: '',
     editing: null,
   };
@@ -237,6 +255,63 @@
       }
     }
     return { title: '', body: String(text || '') };
+  }
+
+  function yamlScalar(value) {
+    var clean = String(value || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return '';
+    if (/[:#\[\]{},"']/.test(clean) || /^[-?*!&|>%@`]/.test(clean)) {
+      return '"' + clean.replace(/"/g, "'") + '"';
+    }
+    return clean;
+  }
+
+  function ocMarkdown(fields) {
+    var lines = ['---'];
+    lines.push('name: ' + yamlScalar(fields.name));
+    if (fields.pronouns) lines.push('pronouns: ' + yamlScalar(fields.pronouns));
+    if (fields.age) lines.push('age: ' + yamlScalar(fields.age));
+    if (fields.role) lines.push('role: ' + yamlScalar(fields.role));
+    if (fields.story) lines.push('story: ' + yamlScalar(fields.story));
+    if (fields.portrait) lines.push('portrait: ' + fields.portrait);
+    if (fields.color) lines.push('color: "' + fields.color + '"');
+    if (fields.short) lines.push('short: ' + yamlScalar(fields.short));
+    if (fields.tags && fields.tags.length) lines.push('tags: [' + fields.tags.join(', ') + ']');
+    lines.push('---');
+    return lines.join('\n') + '\n\n' + String(fields.body || '').replace(/\r\n/g, '\n').trim() + '\n';
+  }
+
+  function parseOc(text) {
+    var data = {};
+    var body = String(text || '').replace(/\r\n/g, '\n');
+    if (body.indexOf('---\n') === 0) {
+      var close = body.indexOf('\n---', 4);
+      if (close !== -1) {
+        var lines = body.slice(4, close).split('\n');
+        for (var i = 0; i < lines.length; i++) {
+          var pair = /^([A-Za-z0-9_-]+):\s*(.*)$/.exec(lines[i]);
+          if (!pair) continue;
+          var key = pair[1];
+          var value = String(pair[2] || '').trim();
+          if (value.charAt(0) === '[' && value.charAt(value.length - 1) === ']') {
+            data[key] = value
+              .slice(1, -1)
+              .split(',')
+              .map(function (part) {
+                var item = part.trim();
+                if (/^".*"$/.test(item) || /^'.*'$/.test(item)) item = item.slice(1, -1);
+                return item;
+              })
+              .filter(Boolean);
+          } else {
+            if (/^".*"$/.test(value) || /^'.*'$/.test(value)) value = value.slice(1, -1);
+            data[key] = value;
+          }
+        }
+        body = body.slice(close + 4).replace(/^\n+/, '');
+      }
+    }
+    return { data: data, body: body };
   }
 
   function setGateMsg(message, kind) {
@@ -523,6 +598,7 @@
       setGateMsg('');
       setFormMsg('');
       showEditor();
+      if (window.zayShowPostLinks) window.zayShowPostLinks(true);
     });
   }
 
@@ -533,6 +609,7 @@
     setStored(USER_KEY, '');
     if (editor) editor.hidden = true;
     if (gate) gate.hidden = false;
+    if (window.zayShowPostLinks) window.zayShowPostLinks(false);
     setFormMsg('');
     setGateMsg('Disconnected. The token was removed from this browser.', '');
   }
@@ -572,6 +649,8 @@
       publishBtn.textContent = 'publish post';
     } else if (state.mode === 'story') {
       publishBtn.textContent = isNewStory() ? 'create story' : 'publish chapter';
+    } else if (state.mode === 'oc') {
+      publishBtn.textContent = 'publish character';
     }
   }
 
@@ -628,6 +707,25 @@
     tags.forEach(function (tag) {
       if (seen.indexOf(tag) === -1) seen.push(tag);
     });
+    return seen;
+  }
+
+  function readOcTags() {
+    var raw = ocTagsInput ? ocTagsInput.value : '';
+    var seen = [];
+    raw
+      .split(',')
+      .map(function (tag) {
+        return tag
+          .trim()
+          .replace(/^#+/, '')
+          .toLowerCase()
+          .replace(/\s+/g, ' ')
+          .replace(/[\[\],]/g, '');
+      })
+      .forEach(function (tag) {
+        if (tag && seen.indexOf(tag) === -1) seen.push(tag);
+      });
     return seen;
   }
 
@@ -709,10 +807,68 @@
       '</article>';
   }
 
+  function updateOcPreview() {
+    if (!preview) return;
+    var name = ocNameInput ? ocNameInput.value.trim() : '';
+    var pronouns = ocPronounsInput ? ocPronounsInput.value.trim() : '';
+    var age = ocAgeInput ? ocAgeInput.value.trim() : '';
+    var role = ocRoleInput ? ocRoleInput.value.trim() : '';
+    var short = ocShortInput ? ocShortInput.value.trim() : '';
+    var story = ocStorySelect ? ocStorySelect.value : '';
+    var fic = story ? findFic(story) : null;
+    var tags = readOcTags();
+    var text = ocTextInput ? ocTextInput.value : '';
+    var portrait =
+      state.portraitUrl ||
+      (state.editing && state.editing.kind === 'oc' ? state.editing.existingPortrait : '');
+    var facts = [];
+    if (pronouns) facts.push(pronouns);
+    if (age) facts.push('age ' + age);
+    if (role) facts.push(role);
+
+    preview.innerHTML =
+      '<article class="post post--chapter">' +
+      '<header class="post-head">' +
+      '<span class="post-kind">character</span>' +
+      '<time class="post-date">' +
+      esc(fic ? fic.title : 'wiki entry') +
+      '</time>' +
+      '</header>' +
+      (portrait
+        ? '<figure class="post-art"><img src="' +
+          esc(portrait) +
+          '" alt="portrait of ' +
+          esc(name || 'character') +
+          '"></figure>'
+        : '') +
+      '<h2 class="post-title">' +
+      esc(name || 'character name') +
+      '</h2>' +
+      (facts.length ? '<p class="compose-hint">' + esc(facts.join(' · ')) + '</p>' : '') +
+      (short ? '<p class="oc-short">' + esc(short) + '</p>' : '') +
+      '<div class="prose prose--post">' +
+      mdBlock(text) +
+      '</div>' +
+      (tags.length
+        ? '<footer class="post-foot"><div class="tags">' +
+          tags
+            .map(function (tag) {
+              return '<span class="tag tag-static">#' + esc(tag) + '</span>';
+            })
+            .join('') +
+          '</div></footer>'
+        : '') +
+      '</article>';
+  }
+
   function updatePreview() {
     if (!preview) return;
     if (state.mode === 'manage') {
       updateManagePreview();
+      return;
+    }
+    if (state.mode === 'oc') {
+      updateOcPreview();
       return;
     }
     if (state.mode === 'story') {
@@ -920,6 +1076,16 @@
     state.coverUrl = '';
   }
 
+  function clearPortrait() {
+    if (state.portraitUrl) {
+      try {
+        URL.revokeObjectURL(state.portraitUrl);
+      } catch (error) {}
+    }
+    state.portrait = null;
+    state.portraitUrl = '';
+  }
+
   /* ---------- edit and delete ---------- */
 
   function postKindLabel(data) {
@@ -1101,6 +1267,82 @@
       });
   }
 
+    function selectedManageOc() {
+    var items = state.manageOcs || [];
+    var value = manageOcSelect ? manageOcSelect.value : '';
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].name === value) return items[i];
+    }
+    return null;
+  }
+
+  function ocLabelFromFile(name) {
+    return String(name || '')
+      .replace(/\.md$/i, '')
+      .replace(/-/g, ' ')
+      .replace(/\b\w/g, function (c) {
+        return c.toUpperCase();
+      });
+  }
+
+  function fillManageOcs() {
+    if (!manageOcSelect) return;
+    var items = state.manageOcs || [];
+    if (!items.length) {
+      manageOcSelect.innerHTML = '<option value="">no characters yet</option>';
+      return;
+    }
+    var current = manageOcSelect.value;
+    manageOcSelect.innerHTML = items
+      .map(function (item) {
+        return (
+          '<option value="' +
+          esc(item.name) +
+          '">' +
+          esc(ocLabelFromFile(item.name)) +
+          '</option>'
+        );
+      })
+      .join('');
+    if (current && items.some(function (item) { return item.name === current; })) {
+      manageOcSelect.value = current;
+    }
+  }
+
+  function loadManageOcs() {
+    if (!manageOcSelect) return;
+    if (state.manageOcs && state.manageOcs.length) {
+      fillManageOcs();
+      updatePreview();
+      return;
+    }
+    manageOcSelect.innerHTML = '<option value="">loading characters…</option>';
+    api('/repos/' + REPO + '/contents/content/ocs?ref=' + encodeURIComponent(BRANCH))
+      .then(function (res) {
+        if (res.status === 404) return [];
+        if (!res.ok) throw new Error(apiError(res));
+        return (res.data || [])
+          .filter(function (entry) {
+            return entry && entry.type === 'file' && /\.md$/i.test(entry.name);
+          })
+          .sort(function (a, b) {
+            return a.name.localeCompare(b.name);
+          });
+      })
+      .then(function (files) {
+        state.manageOcs = files.map(function (entry) {
+          return { name: entry.name, path: entry.path, sha: entry.sha };
+        });
+        fillManageOcs();
+        updatePreview();
+      })
+      .catch(function (error) {
+        state.manageOcs = null;
+        manageOcSelect.innerHTML = '<option value="">could not load characters</option>';
+        setFormMsg(error && error.message ? error.message : 'Could not load characters from GitHub.', 'error');
+      });
+  }
+
   function resetDeleteConfirm() {
     state.pendingDelete = '';
     if (deletePostBtn) {
@@ -1111,11 +1353,16 @@
       deleteChapterBtn.textContent = 'delete chapter';
       deleteChapterBtn.classList.remove('is-armed');
     }
+    if (deleteOcBtn) {
+      deleteOcBtn.textContent = 'delete character';
+      deleteOcBtn.classList.remove('is-armed');
+    }
   }
 
   function onEnterManage() {
     setFormMsg('', '');
     if (state.manageKind === 'chapter') loadManageChapters();
+    else if (state.manageKind === 'oc') loadManageOcs();
     else loadManagePosts();
   }
 
@@ -1133,6 +1380,7 @@
     setFormMsg('', '');
     if (!skipReload) {
       if (kind === 'chapter') loadManageChapters();
+      else if (kind === 'oc') loadManageOcs();
       else loadManagePosts();
     }
     updatePreview();
@@ -1141,10 +1389,13 @@
   function updateManagePreview() {
     if (!preview) return;
     var kind = state.manageKind;
-    var text = 'choose a post or chapter to edit or delete.';
+    var text = 'choose a post, chapter, or character to edit or delete.';
     if (kind === 'post') {
       var item = selectedManagePost();
       if (item) text = postSummary(item.data, item.name);
+    } else if (kind === 'oc') {
+      var ocItem = selectedManageOc();
+      if (ocItem) text = ocLabelFromFile(ocItem.name) + ' · wiki character';
     } else {
       var slug = manageStorySelect ? manageStorySelect.value : '';
       var fic = slug ? findFic(slug) : null;
@@ -1157,7 +1408,7 @@
       '<header class="post-head">' +
       '<span class="post-kind">manage</span>' +
       '<time class="post-date">' +
-      (kind === 'chapter' ? 'chapter' : 'post') +
+      (kind === 'chapter' ? 'chapter' : kind === 'oc' ? 'character' : 'post') +
       '</time>' +
       '</header>' +
       '<div class="prose prose--post"><p>' +
@@ -1263,6 +1514,59 @@
       });
   }
 
+  function enterEditOc() {
+    if (state.loadingEdit) return;
+    var item = selectedManageOc();
+    if (!item) {
+      setFormMsg('Pick a character first.', 'error');
+      return;
+    }
+    state.loadingEdit = true;
+    setFormMsg('loading character…', '');
+    getFile(item.path)
+      .then(function (fileData) {
+        state.loadingEdit = false;
+        if (!fileData) throw new Error('Could not find that character file.');
+        var parsed = parseOc(fileData.text);
+        var data = parsed.data || {};
+        state.editing = {
+          kind: 'oc',
+          path: item.path,
+          sha: fileData.sha,
+          existingPortrait: data.portrait || '',
+        };
+        resetDeleteConfirm();
+        setMode('oc');
+        if (ocNameInput) ocNameInput.value = data.name || ocLabelFromFile(item.name);
+        if (ocPronounsInput) ocPronounsInput.value = data.pronouns || '';
+        if (ocAgeInput) ocAgeInput.value = data.age || '';
+        if (ocRoleInput) ocRoleInput.value = data.role || '';
+        if (ocStorySelect) {
+          ocStorySelect.value = data.story || '';
+          if (data.story && ocStorySelect.value !== data.story) {
+            var opt = document.createElement('option');
+            opt.value = data.story;
+            opt.textContent = data.story;
+            ocStorySelect.appendChild(opt);
+            ocStorySelect.value = data.story;
+          }
+        }
+        if (ocColorInput) ocColorInput.value = data.color || '';
+        if (ocShortInput) ocShortInput.value = data.short || '';
+        if (ocTagsInput) ocTagsInput.value = Array.isArray(data.tags) ? data.tags.join(', ') : '';
+        if (ocTextInput) ocTextInput.value = parsed.body || '';
+        if (ocPortraitInput) ocPortraitInput.value = '';
+        clearPortrait();
+        setFormMsg('', '');
+        showEditingBanner('editing character: ' + (data.name || ocLabelFromFile(item.name)));
+        updatePreview();
+      })
+      .catch(function (error) {
+        state.loadingEdit = false;
+        setFormMsg(error && error.message ? error.message : 'Could not load that character.', 'error');
+      });
+  }
+
   function cancelEdit() {
     if (!state.editing) return;
     state.editing = null;
@@ -1278,7 +1582,7 @@
     if (storySelect) storySelect.disabled = false;
     hideEditingBanner();
     resetForm();
-    if (returnTo === 'post' || returnTo === 'chapter') {
+    if (returnTo === 'post' || returnTo === 'chapter' || returnTo === 'oc') {
       state.manageKind = returnTo;
       setMode('manage');
       setManageKind(returnTo, true);
@@ -1422,6 +1726,53 @@
       });
   }
 
+  function handleDeleteOc() {
+    if (!deleteOcBtn) return;
+    var item = selectedManageOc();
+    if (!item) {
+      setFormMsg('Pick a character to delete first.', 'error');
+      return;
+    }
+    var key = 'oc:' + item.path;
+    if (state.pendingDelete !== key) {
+      resetDeleteConfirm();
+      state.pendingDelete = key;
+      deleteOcBtn.textContent = 'confirm delete character';
+      deleteOcBtn.classList.add('is-armed');
+      setFormMsg('Press "confirm delete character" again to remove this character. This cannot be undone from this page.', '');
+      return;
+    }
+    state.pendingDelete = '';
+    deleteOcBtn.disabled = true;
+    if (editOcBtn) editOcBtn.disabled = true;
+    deleteOcBtn.textContent = 'deleting…';
+    api('/repos/' + REPO + '/contents/' + encodeURI(item.path), {
+      method: 'DELETE',
+      body: {
+        message: 'Delete character: ' + item.name.replace(/\.md$/i, ''),
+        sha: item.sha,
+        branch: BRANCH,
+      },
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error(apiError(res));
+        resetDeleteConfirm();
+        deleteOcBtn.disabled = false;
+        if (editOcBtn) editOcBtn.disabled = false;
+        state.manageOcs = null;
+        loadManageOcs();
+        setOkHtml(
+          'character deleted! the wiki updates in about a minute. <a class="text-link" href="/wiki/">open the wiki</a>'
+        );
+      })
+      .catch(function (error) {
+        deleteOcBtn.disabled = false;
+        if (editOcBtn) editOcBtn.disabled = false;
+        resetDeleteConfirm();
+        setFormMsg(error && error.message ? error.message : 'Could not delete that character. Try again.', 'error');
+      });
+  }
+
   /* ---------- publish ---------- */
 
   function resetForm() {
@@ -1439,15 +1790,26 @@
       storyWattpadInput,
       chapterTitleInput,
       chapterTextInput,
+      ocNameInput,
+      ocPronounsInput,
+      ocAgeInput,
+      ocRoleInput,
+      ocColorInput,
+      ocShortInput,
+      ocTagsInput,
+      ocTextInput,
     ].forEach(function (el) {
       if (el) el.value = '';
     });
+    if (ocStorySelect) ocStorySelect.value = '';
+    if (ocPortraitInput) ocPortraitInput.value = '';
     if (imageInput) imageInput.value = '';
     if (fanartCheck) fanartCheck.checked = false;
     if (storyStatusSelect) storyStatusSelect.value = 'ongoing';
     if (storyCoverInput) storyCoverInput.value = '';
     clearImage();
     clearCover();
+    clearPortrait();
     updatePublishLabel();
     updatePreview();
   }
@@ -1484,12 +1846,14 @@
     if (event) event.preventDefault();
     if (state.publishing) return;
     if (state.mode === 'manage') return;
-    if (state.imageBusy || state.coverBusy) {
+    if (state.imageBusy || state.coverBusy || state.portraitBusy) {
       setFormMsg('Wait for the image to finish preparing, then publish.', 'error');
       return;
     }
     if (state.mode === 'story') {
       publishStory();
+    } else if (state.mode === 'oc') {
+      publishOc();
     } else {
       publishPost();
     }
@@ -1902,6 +2266,151 @@
       });
   }
 
+  function ocSeedName() {
+    var name = ocNameInput ? ocNameInput.value.trim() : '';
+    return slugify(name) || 'character';
+  }
+
+  function uploadPortrait(label) {
+    if (!state.portrait) return Promise.resolve('');
+    var seed = ocSeedName();
+    var attempt = 1;
+
+    function chooseName() {
+      var name = (attempt === 1 ? seed : seed + '-' + attempt) + '.' + state.portrait.ext;
+      return fileExists('assets/images/' + name).then(function (found) {
+        if (found) {
+          attempt++;
+          return chooseName();
+        }
+        return name;
+      });
+    }
+
+    return chooseName().then(function (name) {
+      var path = 'assets/images/' + name;
+      return blobToBase64(state.portrait.blob).then(function (content) {
+        return api('/repos/' + REPO + '/contents/' + encodeURI(path), {
+          method: 'PUT',
+          body: {
+            message: 'Add portrait for ' + label,
+            content: content,
+            branch: BRANCH,
+          },
+        }).then(function (res) {
+          if (!res.ok) throw new Error(apiError(res));
+          return '/' + path;
+        });
+      });
+    });
+  }
+
+  function publishOc() {
+    var name = ocNameInput ? ocNameInput.value.trim() : '';
+    if (!name) {
+      setFormMsg('Give the character a name.', 'error');
+      return;
+    }
+    var color = ocColorInput ? ocColorInput.value.trim() : '';
+    if (color && !/^#[0-9a-fA-F]{3,8}$/.test(color)) {
+      setFormMsg('The card colour should look like #4EED8D, or leave it blank.', 'error');
+      return;
+    }
+    var fields = {
+      name: name,
+      pronouns: ocPronounsInput ? ocPronounsInput.value.trim() : '',
+      age: ocAgeInput ? ocAgeInput.value.trim() : '',
+      role: ocRoleInput ? ocRoleInput.value.trim() : '',
+      story: ocStorySelect ? ocStorySelect.value : '',
+      color: color,
+      short: ocShortInput ? ocShortInput.value.trim() : '',
+      tags: readOcTags(),
+      body: ocTextInput ? ocTextInput.value : '',
+      portrait: '',
+    };
+    var editingOc = state.editing && state.editing.kind === 'oc' ? state.editing : null;
+
+    if (editingOc) {
+      var editedName = editingOc.path.split('/').pop().replace(/\.md$/i, '');
+      startBusy();
+      uploadPortrait(name)
+        .then(function (portraitPath) {
+          fields.portrait = state.portrait ? portraitPath : editingOc.existingPortrait || '';
+          return putFile(
+            editingOc.path,
+            ocMarkdown(fields),
+            'Update character: ' + name,
+            editingOc.sha
+          );
+        })
+        .then(function () {
+          stopBusy();
+          state.manageOcs = null;
+          exitEdit('oc');
+          setOkHtml(
+            'changes saved! the wiki updates in about a minute. <a class="text-link" href="/wiki/' +
+              esc(encodeURIComponent(editedName)) +
+              '/">open the character page</a>'
+          );
+        })
+        .catch(function (error) {
+          stopBusy();
+          setFormMsg(
+            error && error.message ? error.message : 'Something went wrong. Try again.',
+            'error'
+          );
+        });
+      return;
+    }
+
+    startBusy();
+    var base = slugify(name) || 'character';
+    var chosen = '';
+    var attempt = 1;
+
+    function chooseFile() {
+      var candidate = attempt === 1 ? base : base + '-' + attempt;
+      return fileExists('content/ocs/' + candidate + '.md').then(function (found) {
+        if (found) {
+          attempt++;
+          return chooseFile();
+        }
+        chosen = candidate;
+      });
+    }
+
+    chooseFile()
+      .then(function () {
+        return uploadPortrait(name);
+      })
+      .then(function (portraitPath) {
+        if (portraitPath) fields.portrait = portraitPath;
+        return putFile(
+          'content/ocs/' + chosen + '.md',
+          ocMarkdown(fields),
+          'Add character: ' + name
+        );
+      })
+      .then(function () {
+        stopBusy();
+        resetForm();
+        if (formMsg) {
+          formMsg.className = 'compose-msg is-ok';
+          formMsg.innerHTML =
+            'character added! the wiki updates in about a minute. <a class="text-link" href="/wiki/' +
+            esc(encodeURIComponent(chosen)) +
+            '/">open the character page</a>';
+        }
+      })
+      .catch(function (error) {
+        stopBusy();
+        setFormMsg(
+          error && error.message ? error.message : 'Something went wrong. Try again.',
+          'error'
+        );
+      });
+  }
+
   /* ---------- wire up ---------- */
 
   typeButtons.forEach(function (button) {
@@ -1950,10 +2459,20 @@
     });
   }
 
+  if (manageOcSelect) {
+    manageOcSelect.addEventListener('change', function () {
+      resetDeleteConfirm();
+      setFormMsg('', '');
+      updatePreview();
+    });
+  }
+
   if (editPostBtn) editPostBtn.addEventListener('click', enterEditPost);
   if (deletePostBtn) deletePostBtn.addEventListener('click', handleDeletePost);
   if (editChapterBtn) editChapterBtn.addEventListener('click', enterEditChapter);
   if (deleteChapterBtn) deleteChapterBtn.addEventListener('click', handleDeleteChapter);
+  if (editOcBtn) editOcBtn.addEventListener('click', enterEditOc);
+  if (deleteOcBtn) deleteOcBtn.addEventListener('click', handleDeleteOc);
   if (cancelEditBtn) cancelEditBtn.addEventListener('click', cancelEdit);
 
   if (form) {
@@ -2036,6 +2555,47 @@
             'error'
           );
           storyCoverInput.value = '';
+          updatePreview();
+        });
+    });
+  }
+
+  if (ocPortraitInput) {
+    ocPortraitInput.addEventListener('change', function () {
+      var run = ++state.portraitRun;
+      clearPortrait();
+      var file = ocPortraitInput.files && ocPortraitInput.files[0];
+      if (!file) {
+        state.portraitBusy = false;
+        setFormMsg('', '');
+        updatePreview();
+        return;
+      }
+      if (!/^image\//.test(file.type)) {
+        setFormMsg('That file is not an image. Pick a JPG, PNG, or WebP.', 'error');
+        ocPortraitInput.value = '';
+        updatePreview();
+        return;
+      }
+      state.portraitBusy = true;
+      setFormMsg('preparing portrait…', '');
+      prepareImage(file)
+        .then(function (out) {
+          if (run !== state.portraitRun) return;
+          state.portraitBusy = false;
+          state.portrait = out;
+          state.portraitUrl = URL.createObjectURL(out.blob);
+          setFormMsg(out.note || '', '');
+          updatePreview();
+        })
+        .catch(function (error) {
+          if (run !== state.portraitRun) return;
+          state.portraitBusy = false;
+          setFormMsg(
+            error && error.message ? error.message : 'Could not read that image. Try another file.',
+            'error'
+          );
+          ocPortraitInput.value = '';
           updatePreview();
         });
     });

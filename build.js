@@ -279,6 +279,7 @@ export function build({ quiet = false } = {}) {
   cpSync(join(ROOT, 'src', 'styles.css'), join(DIST, 'assets', 'styles.css'));
   cpSync(join(ROOT, 'src', 'theme.js'), join(DIST, 'assets', 'theme.js'));
   cpSync(join(ROOT, 'src', 'compose.js'), join(DIST, 'assets', 'compose.js'));
+  cpSync(join(ROOT, 'src', 'collab.js'), join(DIST, 'assets', 'collab.js'));
 
   // Change the asset URL whenever styles.css or theme.js changes, so browsers
   // pick up new files without waiting for the long Nekoweb cache to expire.
@@ -286,6 +287,7 @@ export function build({ quiet = false } = {}) {
     .update(readFileSync(join(ROOT, 'src', 'styles.css')))
     .update(readFileSync(join(ROOT, 'src', 'theme.js')))
     .update(readFileSync(join(ROOT, 'src', 'compose.js')))
+    .update(readFileSync(join(ROOT, 'src', 'collab.js')))
     .digest('hex')
     .slice(0, 8);
 
