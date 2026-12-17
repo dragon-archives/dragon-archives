@@ -31,6 +31,7 @@ function plural(count, word) {
 }
 
 const PRESET_META = [
+  { id: 'guardian', name: 'guardian deity', hint: 'warm & golden', swatch: ['#FEF5EF', '#EB9E57', '#EBDECF', '#C76A43'] },
   { id: 'mint', name: 'mint & lilac', hint: 'the original', swatch: ['#F1F5ED', '#4EED8D', '#DFC2F2', '#2F55BA'] },
   { id: 'lilac', name: 'lilac haze', hint: 'soft & sweet', swatch: ['#F5ECFC', '#DFC2F2', '#4EED8D', '#2F55BA'] },
   { id: 'blue', name: 'blue hour', hint: 'bold & bright', swatch: ['#2F55BA', '#4EED8D', '#DFC2F2', '#FFFFFF'] },
@@ -40,6 +41,7 @@ const PRESET_META = [
 
 // Keep in sync with src/theme.js.
 const PRESET_COLORS = {
+  guardian: { primary: '#EB9E57', secondary: '#EBDECF', accent: '#C76A43' },
   mint: { primary: '#4EED8D', secondary: '#DFC2F2', accent: '#2F55BA' },
   lilac: { primary: '#DFC2F2', secondary: '#4EED8D', accent: '#2F55BA' },
   blue: { primary: '#4EED8D', secondary: '#DFC2F2', accent: '#2F55BA' },
@@ -149,6 +151,8 @@ function layout(archive, { title = '', description = '', active = '', body = '' 
   <title>${esc(pageTitle)}</title>
   <meta name="description" content="${esc(desc)}">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
+  <link rel="stylesheet" href="https://fonts.bunny.net/css?family=funnel-sans:400,500,600,700|lora:400,400i,600,600i|google-sans-code:400,600|gabarito:500,600,700|lexend:500,600,700&amp;display=swap">
   <link rel="stylesheet" href="/assets/styles.css">
   <script>${EARLY_THEME_SCRIPT}</script>
 </head>
@@ -234,8 +238,6 @@ function renderPost(post, archive, ctx) {
       : post.type === 'fic'
         ? 'fic update'
         : post.type;
-  const authorCls = post.author === 'zay' ? 'author-zay' : 'author-you';
-
   let content = '';
 
   if (post.type === 'image') {
@@ -300,7 +302,6 @@ function renderPost(post, archive, ctx) {
   )}">
     <header class="post-head">
       <span class="post-kind kind-${post.type}">${kindLabel}</span>
-      <span class="post-author ${authorCls}">by ${esc(post.author)}</span>
       <time class="post-date" datetime="${esc(post.date)}">${esc(formatDate(post.date))}</time>
       <a class="post-anchor" href="#post-${esc(post.slug)}" aria-label="Link to this post">#</a>
     </header>

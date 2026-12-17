@@ -64,7 +64,7 @@ Create `content/posts/YYYY-MM-DD-name.json`. Post types:
 - **image**: `type`, `date`, `title`, `image` (`/assets/images/name.jpg`), `alt`, `caption`, `author`, `tags`
 - **fic**: `type`, `date`, `fic` (story slug), `note` (optional text), `author`, `tags`
 
-`author` is `"you"` or `"zay"`. It shows as a chip on the post.
+`author` is optional (`"you"` or `"zay"`) and is not shown on the site.
 
 Fanart: use an `image` post and put `"fanart"` in `tags`. It shows on the feed and on the fanart wall. Add `"oc:nyx-arden"` to connect it to an OC page, or `"fic:the-hollow-crown"` to connect it to a story.
 
@@ -143,7 +143,9 @@ The site-wide default is in `content/site.json`:
 "theme": { "preset": "mint", "font": "default" }
 ```
 
-Presets: `mint`, `lilac`, `blue`, `mono`, `midnight`. Fonts: `default`, `serif`, `mono`.
+Presets: `guardian` (default), `mint`, `lilac`, `blue`, `mono`, `midnight`. Fonts: `default`, `serif`, `mono`.
+
+The default look copies the warm orange and cream style of the Guardian Deity Tumblr theme by glenthemes: orange top bar and post headers, cream header with a faint grid, white cards with light borders, and warm link colors. Fonts (Funnel Sans, Gabarito, Lexend, Lora, Google Sans Code) load from Bunny Fonts, so the exact fonts need an internet connection; offline, the browser uses system fonts.
 
 Visitors can change the theme with the **theme** button in the top bar (presets, three custom colors, font). That choice is saved in their own browser only and does not change the site for others.
 
@@ -213,4 +215,4 @@ Notes:
 - The deploy packs `dist/` into one zip, uploads it, clears the old files in the site folder, then unpacks the zip. Deleted or renamed files are removed from Nekoweb at the same time. The site can be offline for a few seconds during a deploy.
 - If Nekoweb rate limits a deploy (error `429`), the deploy waits and tries again by itself. A large upload can take a few minutes.
 
-For now the default theme is set to `mint` with the site-wide palette: mint `#4EED8D` as main, lilac `#DFC2F2` as second, blue `#2F55BA` as accent, plus white and black.
+The default theme is `guardian` with the Guardian Deity palette: orange `#EB9E57` as main, cream `#EBDECF` as second, warm brown-orange `#C76A43` as accent, on white and cream backgrounds. The mint, lilac, and blue colors are still available as presets in the theme picker.

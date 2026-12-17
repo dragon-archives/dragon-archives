@@ -10,6 +10,7 @@
 
   // Keep in sync with src/ui.js and src/styles.css.
   var PRESETS = {
+    guardian: { primary: '#EB9E57', secondary: '#EBDECF', accent: '#C76A43' },
     mint: { primary: '#4EED8D', secondary: '#DFC2F2', accent: '#2F55BA' },
     lilac: { primary: '#DFC2F2', secondary: '#4EED8D', accent: '#2F55BA' },
     blue: { primary: '#4EED8D', secondary: '#DFC2F2', accent: '#2F55BA' },
@@ -19,7 +20,7 @@
 
   var root = document.documentElement;
   var defaults = {
-    preset: PRESETS[root.dataset.theme] ? root.dataset.theme : 'mint',
+    preset: PRESETS[root.dataset.theme] ? root.dataset.theme : 'guardian',
     font: FONTS.indexOf(root.dataset.font) !== -1 ? root.dataset.font : 'default',
   };
 
