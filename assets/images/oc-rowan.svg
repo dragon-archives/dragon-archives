@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 750" role="img" aria-label="Portrait of Rowan Vale: dark silhouette with a mint scarf on lilac and blue">
+  <rect width="600" height="750" fill="#DFC2F2"/>
+  <circle cx="300" cy="292" r="200" fill="#2F55BA" stroke="#0D120F" stroke-width="9"/>
+  <g fill="#0D120F">
+    <path d="M64 750 C 78 618, 178 556, 300 538 C 422 556, 522 618, 536 750 Z"/>
+    <rect x="264" y="432" width="72" height="122" rx="24"/>
+    <ellipse cx="300" cy="326" rx="104" ry="122"/>
+    <path d="M206 296 C 190 226, 258 180, 320 198 C 276 212, 250 244, 246 300 Z"/>
+  </g>
+  <path d="M198 556 C 248 606, 352 606, 402 556 L 424 624 C 364 674, 236 674, 176 624 Z" fill="#4EED8D" stroke="#0D120F" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M268 650 L 276 700 L 326 700 L 334 650" fill="#4EED8D" stroke="#0D120F" stroke-width="8" stroke-linejoin="round"/>
+  <g fill="#FFFFFF">
+    <path d="M486 120 l8 22 22 8 -22 8 -8 22 -8 -22 -22 -8 22 -8z"/>
+    <circle cx="104" cy="140" r="9"/>
+  </g>
+  <path d="M120 590 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#0D120F"/>
+  <rect x="22" y="22" width="556" height="706" rx="6" fill="none" stroke="#0D120F" stroke-width="6"/>
+</svg>

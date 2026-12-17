@@ -1,0 +1,12 @@
+{
+  "name": "zay-archive",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A little archive for Zay's stories, fanart, and OCs. Static site for Nekoweb.",
+  "scripts": {
+    "build": "bun build.js",
+    "dev": "bun serve.js",
+    "deploy": "bun build.js && bun deploy.js"
+  }
+}

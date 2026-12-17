@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Stylized dark portrait with a mint scarf on a lilac background, with a bold blue circle behind">
+  <rect width="800" height="1000" fill="#DFC2F2"/>
+  <circle cx="400" cy="400" r="262" fill="#2F55BA" stroke="#0D120F" stroke-width="10"/>
+  <g fill="#0D120F">
+    <path d="M110 1000 C 126 830, 244 742, 400 716 C 556 742, 674 830, 690 1000 Z"/>
+    <rect x="352" y="570" width="96" height="166" rx="30"/>
+    <ellipse cx="400" cy="430" rx="134" ry="160"/>
+    <path d="M270 372 C 250 282, 336 220, 420 246 C 372 262, 336 306, 330 376 Z"/>
+  </g>
+  <path d="M270 706 C 330 760, 470 760, 530 706 L 560 800 C 490 856, 310 856, 240 800 Z" fill="#4EED8D" stroke="#0D120F" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M352 792 L 368 906 L 440 906 L 452 792" fill="#4EED8D" stroke="#0D120F" stroke-width="9" stroke-linejoin="round"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round">
+    <path d="M120 180 h90 M120 180 v60"/>
+    <path d="M680 820 h-80 M680 820 v-60"/>
+    <path d="M560 150 q30 -40 60 0 q30 40 60 0" opacity=".85"/>
+  </g>
+  <g fill="#FFFFFF">
+    <path d="M150 320 l9 24 24 9 -24 9 -9 24 -9 -24 -24 -9 24 -9z"/>
+    <path d="M648 236 l7 18 18 7 -18 7 -7 18 -7 -18 -18 -7 18 -7z"/>
+  </g>
+  <path d="M170 760 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#0D120F"/>
+  <rect x="34" y="34" width="732" height="932" rx="6" fill="none" stroke="#0D120F" stroke-width="6"/>
+</svg>

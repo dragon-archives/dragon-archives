@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Stylized dark silhouette of a girl with a white star earring in front of a lilac circle on a mint green background">
+  <rect width="800" height="1000" fill="#4EED8D"/>
+  <circle cx="400" cy="420" r="272" fill="#DFC2F2" stroke="#0D120F" stroke-width="10"/>
+  <g fill="#0D120F">
+    <path d="M120 1000 C 130 820, 250 730, 400 706 C 550 730, 670 820, 680 1000 Z"/>
+    <rect x="352" y="560" width="96" height="170" rx="30"/>
+    <ellipse cx="400" cy="420" rx="136" ry="164"/>
+    <path d="M276 360 C 256 272, 330 212, 410 236 C 360 252, 326 300, 322 364 Z"/>
+  </g>
+  <path d="M300 762 C 340 804, 460 804, 500 762" fill="none" stroke="#4EED8D" stroke-width="7" stroke-linecap="round"/>
+  <path d="M514 500 l10 26 26 10 -26 10 -10 26 -10 -26 -26 -10 26 -10z" fill="#FFFFFF" stroke="#0D120F" stroke-width="6" stroke-linejoin="round"/>
+  <g fill="#0D120F">
+    <path d="M120 170 l9 24 24 9 -24 9 -9 24 -9 -24 -24 -9 24 -9z"/>
+    <path d="M654 138 l7 18 18 7 -18 7 -7 18 -7 -18 -18 -7 18 -7z"/>
+  </g>
+  <g fill="#FFFFFF">
+    <circle cx="640" cy="760" r="10"/>
+    <circle cx="150" cy="820" r="8"/>
+    <circle cx="200" cy="300" r="7"/>
+  </g>
+  <rect x="34" y="34" width="732" height="932" rx="6" fill="none" stroke="#0D120F" stroke-width="6"/>
+</svg>

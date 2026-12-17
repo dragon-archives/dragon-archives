@@ -1,0 +1,13 @@
+{
+  "title": "paper moons",
+  "summary": "Vesper Lune folds dreams into paper moons and hangs them over the city. When one of them falls, she meets the only person who saw it land.",
+  "status": "complete",
+  "tags": ["soft fantasy", "romance", "dreams", "oc:vesper-lune"],
+  "cover": "/assets/images/cover-paper-moons.svg",
+  "wattpad": "https://www.wattpad.com/",
+  "order": 2,
+  "chapters": [
+    { "file": "chapters/01-the-falling-moon.md" },
+    { "file": "chapters/02-the-girl-who-kept-it.md" }
+  ]
+}

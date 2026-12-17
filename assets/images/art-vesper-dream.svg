@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Night illustration: a small cloaked figure on a black hill under a huge pale moon on a blue background">
+  <rect width="800" height="1000" fill="#2F55BA"/>
+  <circle cx="540" cy="310" r="196" fill="#F3F0FA" stroke="#0D120F" stroke-width="10"/>
+  <g fill="#DFC2F2">
+    <circle cx="480" cy="250" r="34"/>
+    <circle cx="600" cy="360" r="26"/>
+    <circle cx="520" cy="390" r="16"/>
+  </g>
+  <ellipse cx="400" cy="470" rx="350" ry="130" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-dasharray="3 16" stroke-linecap="round" opacity=".8" transform="rotate(-14 400 470)"/>
+  <path d="M150 280 l50 -32 l50 32 l-50 32 z" fill="#4EED8D" stroke="#0D120F" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M150 280 l100 0 M200 248 l0 64" fill="none" stroke="#0D120F" stroke-width="4" opacity=".55"/>
+  <g fill="#FFFFFF">
+    <path d="M140 160 l8 22 22 8 -22 8 -8 22 -8 -22 -22 -8 22 -8z"/>
+    <path d="M310 140 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z"/>
+    <circle cx="230" cy="370" r="7"/>
+    <circle cx="690" cy="150" r="8"/>
+  </g>
+  <g fill="#4EED8D">
+    <circle cx="110" cy="470" r="7"/>
+    <circle cx="710" cy="500" r="6"/>
+    <circle cx="250" cy="560" r="5"/>
+  </g>
+  <path d="M0 840 C 180 760, 330 800, 470 850 C 600 896, 700 870, 800 830 L 800 1000 L 0 1000 Z" fill="#0D120F"/>
+  <path d="M352 800 C 352 720, 390 660, 420 640 C 450 660, 486 720, 486 800 Z" fill="#DFC2F2" stroke="#0D120F" stroke-width="8" stroke-linejoin="round"/>
+  <circle cx="420" cy="612" r="42" fill="#DFC2F2" stroke="#0D120F" stroke-width="8"/>
+  <path d="M380 604 C 384 552, 456 552, 460 604 C 440 580, 400 580, 380 604 Z" fill="#0D120F"/>
+  <path d="M486 716 C 500 756, 524 756, 538 716" fill="none" stroke="#F3F0FA" stroke-width="5"/>
+  <circle cx="512" cy="742" r="9" fill="#4EED8D"/>
+  <rect x="34" y="34" width="732" height="932" rx="6" fill="none" stroke="#F3F0FA" stroke-width="6" opacity=".9"/>
+</svg>

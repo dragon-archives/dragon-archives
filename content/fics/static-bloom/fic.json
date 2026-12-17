@@ -1,0 +1,12 @@
+{
+  "title": "static bloom",
+  "summary": "June Harlow hosts a radio show that only airs at 3 a.m. When a voice starts calling in to predict the next morning's impossible flowers, June begins to wonder if she's the one being broadcast.",
+  "status": "ongoing",
+  "tags": ["modern fantasy", "mystery", "radio", "oc:june-harlow"],
+  "cover": "/assets/images/cover-static-bloom.svg",
+  "wattpad": "https://www.wattpad.com/",
+  "order": 3,
+  "chapters": [
+    { "file": "chapters/01-dead-air.md" }
+  ]
+}

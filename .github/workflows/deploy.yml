@@ -1,0 +1,36 @@
+name: Build and deploy to Nekoweb
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Run deploys one at a time so two quick pushes cannot race each other.
+concurrency:
+  group: nekoweb-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.2"
+
+      - name: Build site
+        run: bun run build
+
+      - name: Upload to Nekoweb
+        run: bun deploy.js
+        env:
+          NEKOWEB_API_KEY: ${{ secrets.NEKOWEB_API_KEY }}
+          NEKOWEB_PATH: ${{ vars.NEKOWEB_PATH }}
+          NEKOWEB_SITE: ${{ vars.NEKOWEB_SITE }}

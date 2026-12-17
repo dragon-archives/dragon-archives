@@ -1,0 +1,311 @@
+// Builds the static site from content/ into dist/.
+// Run: bun build.js
+
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import {
+  countWords,
+  extractWikiLinks,
+  parseFrontmatter,
+  renderMarkdown,
+  slugify,
+} from './src/markdown.js';
+import { renderArchive } from './src/ui.js';
+
+export const ROOT = dirname(fileURLToPath(import.meta.url));
+const CONTENT = join(ROOT, 'content');
+const DIST = join(ROOT, 'dist');
+
+function readJson(path, label) {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch (error) {
+    throw new Error(`${label}: invalid JSON (${error.message})`);
+  }
+}
+
+function listFiles(dir, extension) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((name) => name.endsWith(extension))
+    .sort();
+}
+
+function humanize(slug) {
+  return String(slug)
+    .replace(/^\d+[-_]?/, '')
+    .replace(/[-_]+/g, ' ')
+    .trim()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function loadSite() {
+  const site = readJson(join(CONTENT, 'site.json'), 'content/site.json');
+  site.name = site.name || "zay's archive";
+  site.wordmark = site.wordmark || site.name;
+  site.tagline = site.tagline || '';
+  site.description = site.description || '';
+  site.note = site.note || '';
+  site.links = Array.isArray(site.links) ? site.links : [];
+  site.theme = {
+    preset: site.theme?.preset || 'mint',
+    font: site.theme?.font || 'default',
+  };
+  return site;
+}
+
+function loadPosts() {
+  const dir = join(CONTENT, 'posts');
+  const types = ['text', 'quote', 'image', 'fic'];
+
+  return listFiles(dir, '.json')
+    .map((file) => {
+      const slug = file.replace(/\.json$/, '');
+      const data = readJson(join(dir, file), `content/posts/${file}`);
+      const type = data.type || 'text';
+      if (!types.includes(type)) {
+        throw new Error(
+          `content/posts/${file}: "type" must be one of ${types.join(', ')}`
+        );
+      }
+      return {
+        ...data,
+        slug,
+        type,
+        date: data.date || '2026-01-01',
+        tags: Array.isArray(data.tags) ? data.tags : [],
+        author: data.author || 'you',
+        title: data.title || '',
+        text: data.text || '',
+        caption: data.caption || '',
+        note: data.note || '',
+      };
+    })
+    .sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
+}
+
+function loadFics() {
+  const base = join(CONTENT, 'fics');
+  if (!existsSync(base)) return [];
+
+  const dirs = readdirSync(base)
+    .filter((name) => statSync(join(base, name)).isDirectory())
+    .sort();
+
+  return dirs.map((dir) => {
+    const ficDir = join(base, dir);
+    const meta = readJson(join(ficDir, 'fic.json'), `content/fics/${dir}/fic.json`);
+
+    let chapterFiles;
+    if (Array.isArray(meta.chapters) && meta.chapters.length) {
+      chapterFiles = meta.chapters.map((entry) =>
+        typeof entry === 'string' ? entry : entry.file
+      );
+    } else {
+      const chapterDir = join(ficDir, 'chapters');
+      chapterFiles = existsSync(chapterDir)
+        ? readdirSync(chapterDir)
+            .filter((name) => name.endsWith('.md'))
+            .sort()
+            .map((name) => `chapters/${name}`)
+        : [];
+    }
+
+    const chapters = chapterFiles.map((file, index) => {
+      const full = join(ficDir, file);
+      if (!existsSync(full)) {
+        throw new Error(`content/fics/${dir}: chapter not found: ${file}`);
+      }
+      const raw = readFileSync(full, 'utf8');
+      const { data, body } = parseFrontmatter(raw);
+      const slug = file.split('/').pop().replace(/\.md$/, '');
+      const words = countWords(body);
+      return {
+        slug,
+        number: index + 1,
+        title: data.title || humanize(slug),
+        body,
+        words,
+        minutes: Math.max(1, Math.round(words / 220)),
+        href: `/stories/${dir}/${slug}/`,
+      };
+    });
+
+    const words = chapters.reduce((sum, chapter) => sum + chapter.words, 0);
+
+    return {
+      slug: dir,
+      title: meta.title || humanize(dir),
+      summary: meta.summary || '',
+      status: String(meta.status || 'ongoing').toLowerCase(),
+      tags: Array.isArray(meta.tags) ? meta.tags : [],
+      cover: meta.cover || '',
+      wattpad: meta.wattpad || '',
+      order: typeof meta.order === 'number' ? meta.order : 999,
+      chapters,
+      words,
+      minutes: Math.max(1, Math.round(words / 220)),
+      href: `/stories/${dir}/`,
+    };
+  });
+}
+
+function loadOcs() {
+  const dir = join(CONTENT, 'ocs');
+
+  return listFiles(dir, '.md')
+    .map((file) => {
+      const slug = file.replace(/\.md$/, '');
+      const raw = readFileSync(join(dir, file), 'utf8');
+      const { data, body } = parseFrontmatter(raw);
+      return {
+        slug,
+        name: data.name || humanize(slug),
+        pronouns: data.pronouns || '',
+        age: data.age || '',
+        role: data.role || '',
+        story: data.story || '',
+        portrait: data.portrait || '',
+        color: /^#[0-9a-fA-F]{3,8}$/.test(String(data.color || ''))
+          ? String(data.color)
+          : '',
+        short: data.short || '',
+        tags: Array.isArray(data.tags) ? data.tags : [],
+        body,
+        wikiTargets: extractWikiLinks(body),
+        href: `/wiki/${slug}/`,
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function build({ quiet = false } = {}) {
+  const site = loadSite();
+  const posts = loadPosts();
+  const fics = loadFics();
+  const ocs = loadOcs();
+
+  // --- wiki link resolution ---
+  const wikiBySlug = new Map(ocs.map((oc) => [oc.slug, oc]));
+  const wikiByName = new Map(ocs.map((oc) => [oc.name.toLowerCase(), oc]));
+
+  const findOc = (target) => {
+    const t = String(target ?? '').trim();
+    return (
+      wikiBySlug.get(t) ||
+      wikiBySlug.get(slugify(t)) ||
+      wikiByName.get(t.toLowerCase()) ||
+      null
+    );
+  };
+
+  const resolveWiki = (target) => {
+    const oc = findOc(target);
+    return oc ? { name: oc.name, href: oc.href } : null;
+  };
+
+  const mdCtx = { resolveWiki };
+
+  // --- OCs: render body, compute related + backlinks ---
+  for (const oc of ocs) {
+    const rendered = renderMarkdown(oc.body, mdCtx);
+    oc.html = rendered.html;
+    oc.headings = rendered.headings;
+    oc.related = [];
+    for (const target of oc.wikiTargets) {
+      const other = findOc(target);
+      if (other && other.slug !== oc.slug && !oc.related.includes(other.slug)) {
+        oc.related.push(other.slug);
+      }
+    }
+  }
+
+  const backlinks = new Map(ocs.map((oc) => [oc.slug, []]));
+  for (const oc of ocs) {
+    for (const slug of oc.related) backlinks.get(slug).push(oc.slug);
+  }
+  for (const oc of ocs) {
+    oc.backlinks = backlinks.get(oc.slug).map((slug) => wikiBySlug.get(slug));
+  }
+
+  // --- fics: render chapters ---
+  for (const fic of fics) {
+    for (const chapter of fic.chapters) {
+      chapter.html = renderMarkdown(chapter.body, mdCtx).html;
+    }
+  }
+
+  fics.sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
+
+  const ficBySlug = new Map(fics.map((fic) => [fic.slug, fic]));
+
+  // --- posts: resolve fic links, render text ---
+  for (const post of posts) {
+    post.ficDoc = post.fic ? ficBySlug.get(post.fic) || null : null;
+    if (post.type === 'text') {
+      post.html = renderMarkdown(post.text, mdCtx).html;
+    }
+    if (post.caption) post.captionHtml = renderMarkdown(post.caption, mdCtx).html;
+  }
+
+  const art = posts.filter(
+    (post) => post.type === 'image' && post.tags.includes('fanart')
+  );
+
+  for (const oc of ocs) {
+    oc.art = art.filter((post) => post.tags.includes(`oc:${oc.slug}`));
+  }
+
+  // --- output ---
+  rmSync(DIST, { recursive: true, force: true });
+  mkdirSync(join(DIST, 'assets'), { recursive: true });
+
+  const assetsSource = join(ROOT, 'assets');
+  if (existsSync(assetsSource)) {
+    cpSync(assetsSource, join(DIST, 'assets'), { recursive: true });
+  }
+  cpSync(join(ROOT, 'src', 'styles.css'), join(DIST, 'assets', 'styles.css'));
+  cpSync(join(ROOT, 'src', 'theme.js'), join(DIST, 'assets', 'theme.js'));
+
+  const archive = {
+    site,
+    theme: site.theme,
+    posts,
+    fics,
+    ocs,
+    art,
+    wikiBySlug,
+    backlinks,
+  };
+
+  const pages = renderArchive(archive);
+  for (const page of pages) {
+    const full = join(DIST, page.path);
+    mkdirSync(dirname(full), { recursive: true });
+    writeFileSync(full, page.html);
+  }
+
+  if (!quiet) {
+    console.log(`built ${pages.length} pages into dist/`);
+    console.log(
+      `  ${fics.length} fics · ${ocs.length} ocs · ${posts.length} posts · ${art.length} fanart`
+    );
+  }
+
+  return archive;
+}
+
+if (import.meta.main) {
+  build();
+}

@@ -1,0 +1,933 @@
+// Renders every page of the archive as plain HTML.
+
+import { escapeHtml as esc, renderInline } from './markdown.js';
+
+const MONTHS = [
+  'jan', 'feb', 'mar', 'apr', 'may', 'jun',
+  'jul', 'aug', 'sep', 'oct', 'nov', 'dec',
+];
+
+function formatDate(iso) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+  if (!match) return String(iso || '');
+  const month = MONTHS[Number(match[2]) - 1] || '';
+  return `${month} ${Number(match[3])}, ${match[1]}`;
+}
+
+const STATUS = {
+  ongoing: { label: 'ongoing', cls: 'status-ongoing' },
+  complete: { label: 'complete', cls: 'status-complete' },
+  completed: { label: 'complete', cls: 'status-complete' },
+  done: { label: 'complete', cls: 'status-complete' },
+  hiatus: { label: 'on hold', cls: 'status-hiatus' },
+};
+
+function statusOf(fic) {
+  return STATUS[fic.status] || { label: fic.status || 'story', cls: 'chip-plain' };
+}
+
+function plural(count, word) {
+  return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
+
+const PRESET_META = [
+  { id: 'mint', name: 'mint & lilac', hint: 'the original', swatch: ['#F1F5ED', '#4EED8D', '#DFC2F2', '#2F55BA'] },
+  { id: 'lilac', name: 'lilac haze', hint: 'soft & sweet', swatch: ['#F5ECFC', '#DFC2F2', '#4EED8D', '#2F55BA'] },
+  { id: 'blue', name: 'blue hour', hint: 'bold & bright', swatch: ['#2F55BA', '#4EED8D', '#DFC2F2', '#FFFFFF'] },
+  { id: 'mono', name: 'newsprint', hint: 'black & white', swatch: ['#F4F4EF', '#111111', '#DFC2F2', '#2F55BA'] },
+  { id: 'midnight', name: 'midnight', hint: 'lights off', swatch: ['#0B0F0D', '#4EED8D', '#DFC2F2', '#8FA9F5'] },
+];
+
+// Keep in sync with src/theme.js.
+const PRESET_COLORS = {
+  mint: { primary: '#4EED8D', secondary: '#DFC2F2', accent: '#2F55BA' },
+  lilac: { primary: '#DFC2F2', secondary: '#4EED8D', accent: '#2F55BA' },
+  blue: { primary: '#4EED8D', secondary: '#DFC2F2', accent: '#2F55BA' },
+  mono: { primary: '#111111', secondary: '#DFC2F2', accent: '#2F55BA' },
+  midnight: { primary: '#4EED8D', secondary: '#DFC2F2', accent: '#8FA9F5' },
+};
+
+const EARLY_THEME_SCRIPT = `(function(){try{var s=JSON.parse(localStorage.getItem('zay-theme')||'null');if(!s)return;var d=document.documentElement;if(s.preset)d.dataset.theme=s.preset;if(s.font)d.dataset.font=s.font;if(s.colors){var lum=function(h){h=String(h).replace('#','');if(h.length===3)h=h.split('').map(function(c){return c+c;}).join('');var a=[0,2,4].map(function(i){var v=parseInt(h.substr(i,2),16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);});return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2];};['primary','secondary','accent'].forEach(function(k){var c=s.colors[k];if(!/^#[0-9a-fA-F]{6}$/.test(c||''))return;d.style.setProperty('--'+k,c);d.style.setProperty('--'+k+'-ink',lum(c)>0.4?'#0D120F':'#FFFFFF');});}}catch(e){}})();`;
+
+function makeWikiResolver(wikiBySlug) {
+  return (target) => {
+    const t = String(target ?? '').trim();
+    const slug = t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    let oc = wikiBySlug.get(t) || wikiBySlug.get(slug);
+    if (!oc) {
+      for (const candidate of wikiBySlug.values()) {
+        if (candidate.name.toLowerCase() === t.toLowerCase()) {
+          oc = candidate;
+          break;
+        }
+      }
+    }
+    return oc ? { name: oc.name, href: oc.href } : null;
+  };
+}
+
+function themePanel(theme) {
+  const colors = PRESET_COLORS[theme.preset] || PRESET_COLORS.mint;
+
+  return `
+  <div class="theme-overlay" id="theme-overlay" hidden></div>
+  <aside class="theme-panel" id="theme-panel" role="dialog" aria-modal="true" aria-label="Theme picker" aria-hidden="true">
+    <div class="theme-head">
+      <h2>make it yours</h2>
+      <button type="button" class="icon-btn" id="theme-close" aria-label="Close theme picker">✕</button>
+    </div>
+    <p class="theme-help">Saved in this browser only. To change the default for everyone, edit <code>content/site.json</code>.</p>
+
+    <fieldset class="theme-group">
+      <legend>presets</legend>
+      <div class="preset-grid">
+        ${PRESET_META.map(
+          (preset) => `
+          <button type="button" class="preset-btn${preset.id === theme.preset ? ' is-active' : ''}" data-preset="${preset.id}" aria-pressed="${preset.id === theme.preset}">
+            <span class="preset-dots" aria-hidden="true">${preset.swatch
+              .map((color) => `<span style="background:${color}"></span>`)
+              .join('')}</span>
+            <span class="preset-name">${esc(preset.name)}</span>
+            <span class="preset-hint">${esc(preset.hint)}</span>
+          </button>`
+        ).join('')}
+      </div>
+    </fieldset>
+
+    <fieldset class="theme-group">
+      <legend>colors</legend>
+      <div class="color-row">
+        <label for="color-primary">main <small>buttons &amp; highlights</small></label>
+        <input class="color-input" id="color-primary" type="color" data-color="primary" value="${colors.primary}">
+      </div>
+      <div class="color-row">
+        <label for="color-secondary">second <small>tags &amp; soft shapes</small></label>
+        <input class="color-input" id="color-secondary" type="color" data-color="secondary" value="${colors.secondary}">
+      </div>
+      <div class="color-row">
+        <label for="color-accent">accent <small>links &amp; pop bits</small></label>
+        <input class="color-input" id="color-accent" type="color" data-color="accent" value="${colors.accent}">
+      </div>
+      <button type="button" class="link-btn" id="reset-colors">reset colors to preset</button>
+    </fieldset>
+
+    <fieldset class="theme-group">
+      <legend>font</legend>
+      <div class="seg" role="group" aria-label="Font style">
+        <button type="button" class="seg-btn${theme.font === 'default' ? ' is-active' : ''}" data-font-option="default" aria-pressed="${theme.font === 'default'}">default</button>
+        <button type="button" class="seg-btn${theme.font === 'serif' ? ' is-active' : ''}" data-font-option="serif" aria-pressed="${theme.font === 'serif'}">serif</button>
+        <button type="button" class="seg-btn${theme.font === 'mono' ? ' is-active' : ''}" data-font-option="mono" aria-pressed="${theme.font === 'mono'}">mono</button>
+      </div>
+    </fieldset>
+
+    <div class="theme-foot">
+      <button type="button" class="btn btn-ghost" id="theme-reset">reset everything</button>
+    </div>
+  </aside>`;
+}
+
+function layout(archive, { title = '', description = '', active = '', body = '' }) {
+  const { site, theme } = archive;
+  const pageTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.tagline}`;
+  const desc = description || site.description || '';
+  const navItems = [
+    ['feed', '/', 'feed'],
+    ['stories', '/stories/', 'stories'],
+    ['fanart', '/fanart/', 'fanart'],
+    ['wiki', '/wiki/', 'wiki'],
+  ];
+  const wordmark = esc(site.wordmark).replace(
+    '★',
+    '<span class="wm-star" aria-hidden="true">★</span>'
+  );
+
+  return `<!doctype html>
+<html lang="en" data-theme="${esc(theme.preset)}" data-font="${esc(theme.font)}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${esc(pageTitle)}</title>
+  <meta name="description" content="${esc(desc)}">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script>${EARLY_THEME_SCRIPT}</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="wordmark" href="/" aria-label="${esc(site.name)} — home">${wordmark}</a>
+      <nav class="mainnav" aria-label="Main">
+        ${navItems
+          .map(
+            ([key, href, label]) =>
+              `<a class="nav-link${active === key ? ' is-active' : ''}" href="${href}"${
+                active === key ? ' aria-current="page"' : ''
+              }>${label}</a>`
+          )
+          .join('\n        ')}
+      </nav>
+      <button type="button" class="theme-btn" id="theme-open" aria-haspopup="dialog" aria-controls="theme-panel" aria-expanded="false">
+        <span class="theme-btn-icon" aria-hidden="true">◐</span><span class="theme-btn-text">theme</span>
+      </button>
+    </div>
+  </header>
+  <main id="main" class="shell">
+${body}
+  </main>
+  <footer class="footer">
+    <div class="footer-inner">
+      <p class="footer-note">${site.note ? `<span class="footer-star" aria-hidden="true">★</span> ${esc(site.note)}` : ''}</p>
+      <p class="footer-meta">
+        <a href="/stories/">stories</a> · <a href="/fanart/">fanart</a> · <a href="/wiki/">wiki</a> · <button type="button" class="js-open-theme">change theme</button>
+      </p>
+    </div>
+  </footer>
+  ${themePanel(theme)}
+  <script src="/assets/theme.js" defer></script>
+</body>
+</html>`;
+}
+
+function tagButtons(tags) {
+  return tags
+    .map(
+      (tag) =>
+        `<button type="button" class="tag js-tag" data-tag="${esc(tag)}" aria-pressed="false">#${esc(tag)}</button>`
+    )
+    .join('');
+}
+
+function staticTags(tags, ctx, { linked = true } = {}) {
+  return tags
+    .map((tag) => {
+      if (linked && tag.startsWith('oc:')) {
+        const oc = ctx.wikiBySlug.get(tag.slice(3));
+        if (oc) return `<a class="tag tag-link" href="${oc.href}">#${esc(tag)}</a>`;
+      }
+      if (linked && tag.startsWith('fic:')) {
+        const fic = ctx.ficBySlug.get(tag.slice(4));
+        if (fic) return `<a class="tag tag-link" href="${fic.href}">#${esc(tag)}</a>`;
+      }
+      return `<span class="tag tag-static">#${esc(tag)}</span>`;
+    })
+    .join('');
+}
+
+function pageHead({ eyebrow, title, lead }) {
+  return `<header class="page-head">
+    ${eyebrow ? `<p class="eyebrow">${esc(eyebrow)}</p>` : ''}
+    <h1 class="page-title">${esc(title)}</h1>
+    ${lead ? `<p class="page-lead">${lead}</p>` : ''}
+  </header>`;
+}
+
+/* ---------- home / feed ---------- */
+
+function renderPost(post, archive, ctx) {
+  const isFanart = post.type === 'image' && post.tags.includes('fanart');
+  const kindLabel =
+    post.type === 'image'
+      ? isFanart
+        ? 'fanart'
+        : 'image'
+      : post.type === 'fic'
+        ? 'fic update'
+        : post.type;
+  const authorCls = post.author === 'zay' ? 'author-zay' : 'author-you';
+
+  let content = '';
+
+  if (post.type === 'image') {
+    content = `
+      ${
+        post.image
+          ? `<figure class="post-art"><img src="${esc(post.image)}" alt="${esc(
+              post.alt || post.title || 'artwork'
+            )}" loading="lazy"></figure>`
+          : ''
+      }
+      ${post.title ? `<h2 class="post-title">${esc(post.title)}</h2>` : ''}
+      ${post.captionHtml ? `<div class="post-caption">${post.captionHtml}</div>` : ''}`;
+  } else if (post.type === 'quote') {
+    const sourceName = post.source || (post.ficDoc ? post.ficDoc.title : '');
+    const cite = sourceName
+      ? post.ficDoc
+        ? `<a href="${post.ficDoc.href}">${esc(sourceName)}</a>`
+        : esc(sourceName)
+      : '';
+    content = `
+      <blockquote class="quote">
+        <p class="quote-text">“${renderInline(post.text, ctx)}”</p>
+        ${cite ? `<cite class="quote-source">— ${cite}</cite>` : ''}
+      </blockquote>`;
+  } else if (post.type === 'text') {
+    content = `
+      ${post.title ? `<h2 class="post-title">${esc(post.title)}</h2>` : ''}
+      <div class="prose prose--post">${post.html || ''}</div>`;
+  } else if (post.type === 'fic') {
+    const fic = post.ficDoc;
+    if (fic) {
+      const status = statusOf(fic);
+      const note = post.note
+        ? renderInline(post.note, ctx)
+        : esc(fic.summary || '');
+      content = `
+      <div class="fic-embed">
+        <a class="fic-embed-cover" href="${fic.href}" tabindex="-1" aria-hidden="true">
+          ${
+            fic.cover
+              ? `<img src="${esc(fic.cover)}" alt="" loading="lazy">`
+              : `<span class="cover-fallback">${esc(fic.title)}</span>`
+          }
+        </a>
+        <div class="fic-embed-body">
+          <p class="eyebrow">${status.label} · ${plural(fic.chapters.length, 'chapter')}</p>
+          <h2 class="fic-embed-title"><a href="${fic.href}">${esc(fic.title)}</a></h2>
+          <p class="fic-embed-note">${note}</p>
+          <a class="btn btn-small btn-primary" href="${fic.href}">read it <span aria-hidden="true">→</span></a>
+        </div>
+      </div>`;
+    } else {
+      content = `<p class="empty-note">This post points to a story that is not on the shelf yet: <code>${esc(
+        post.fic || ''
+      )}</code></p>`;
+    }
+  }
+
+  return `<article class="post post--${post.type}" id="post-${esc(post.slug)}" data-post data-tags="${esc(
+    JSON.stringify(post.tags)
+  )}">
+    <header class="post-head">
+      <span class="post-kind kind-${post.type}">${kindLabel}</span>
+      <span class="post-author ${authorCls}">by ${esc(post.author)}</span>
+      <time class="post-date" datetime="${esc(post.date)}">${esc(formatDate(post.date))}</time>
+      <a class="post-anchor" href="#post-${esc(post.slug)}" aria-label="Link to this post">#</a>
+    </header>
+    ${content}
+    ${
+      post.tags.length
+        ? `<footer class="post-foot"><div class="tags">${tagButtons(post.tags)}</div></footer>`
+        : ''
+    }
+  </article>`;
+}
+
+function renderHome(archive, ctx) {
+  const { site, posts, ocs, fics, art } = archive;
+
+  const tagCounts = new Map();
+  for (const post of posts) {
+    for (const tag of post.tags) tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+  }
+  const tagList = [...tagCounts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 14);
+
+  const stats = [
+    { num: fics.length, label: 'stories', cls: 'stat-mint' },
+    { num: ocs.length, label: 'ocs', cls: 'stat-lilac' },
+    { num: art.length, label: 'fanart', cls: 'stat-blue' },
+  ];
+
+  const links = site.links
+    .map((link, index) => {
+      const external = /^https?:\/\//.test(link.url || '');
+      const cls = index === 0 ? 'btn-accent' : 'btn-ghost';
+      return `<a class="btn btn-small ${cls}" href="${esc(link.url || '#')}"${
+        external ? ' target="_blank" rel="noopener noreferrer"' : ''
+      }>${esc(link.label || 'link')}${external ? ' <span aria-hidden="true">↗</span>' : ''}</a>`;
+    })
+    .join('');
+
+  const body = `
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">a story archive ★ est. ${new Date().getFullYear()}</p>
+        <h1 class="hero-title">${esc(site.name)}</h1>
+        <p class="hero-tagline">${esc(site.tagline)}</p>
+        <p class="hero-desc">${esc(site.description)}</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="/stories/">browse the shelf <span aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost" href="/wiki/">meet the ocs</a>
+        </div>
+      </div>
+      <div class="hero-stats" role="group" aria-label="Archive numbers">
+        ${stats
+          .map(
+            (stat) => `<div class="stat-card ${stat.cls}">
+          <strong class="stat-num">${stat.num}</strong>
+          <span class="stat-label">${stat.label}</span>
+        </div>`
+          )
+          .join('')}
+        <span class="hero-sticker" aria-hidden="true">★</span>
+      </div>
+    </section>
+
+    <div class="home-grid">
+      <div class="feed-col">
+        <div class="feed-toolbar">
+          <h2 class="section-title">the feed <span class="section-count">${plural(posts.length, 'post')}</span></h2>
+          <div class="filter-bar" data-filter-bar hidden>
+            <span>showing <span class="tag tag-active">#<span data-filter-label></span></span></span>
+            <span class="filter-count" data-filter-count></span>
+            <button type="button" class="filter-clear" data-filter-clear>clear filter ✕</button>
+          </div>
+        </div>
+        <div class="feed" data-feed>
+          ${posts.map((post) => renderPost(post, archive, ctx)).join('\n')}
+        </div>
+        <p class="empty-note" data-feed-empty hidden>no posts with that tag yet.</p>
+      </div>
+
+      <aside class="sidebar" aria-label="About this archive">
+        <section class="side-card profile-card">
+          <div class="avatar" aria-hidden="true">★</div>
+          <h2 class="side-title">${esc(site.name)}</h2>
+          <p class="side-text">${esc(site.bio || site.description)}</p>
+          ${site.note ? `<p class="side-note">${esc(site.note)}</p>` : ''}
+          <div class="side-links">
+            ${links}
+            <a class="btn btn-small btn-ghost" href="/wiki/">oc wiki</a>
+            <a class="btn btn-small btn-ghost" href="/fanart/">fanart wall</a>
+          </div>
+        </section>
+
+        ${
+          tagList.length
+            ? `<section class="side-card">
+          <h2 class="side-title">tags</h2>
+          <div class="tag-cloud">
+            ${tagList
+              .map(
+                ([tag, count]) =>
+                  `<button type="button" class="tag js-tag" data-tag="${esc(tag)}" aria-pressed="false">#${esc(tag)} <span class="tag-count">${count}</span></button>`
+              )
+              .join('')}
+          </div>
+        </section>`
+            : ''
+        }
+
+        ${
+          ocs.length
+            ? `<section class="side-card">
+          <h2 class="side-title">from the wiki</h2>
+          <ul class="mini-ocs">
+            ${ocs
+              .slice(0, 5)
+              .map(
+                (oc) => `<li><a href="${oc.href}">
+              <span class="oc-dot" style="background:${oc.color || 'var(--primary)'}"></span>
+              <span class="mini-oc-name">${esc(oc.name)}</span>
+              <span class="mini-oc-role">${esc(oc.role)}</span>
+            </a></li>`
+              )
+              .join('')}
+          </ul>
+          <a class="side-more" href="/wiki/">open the wiki <span aria-hidden="true">→</span></a>
+        </section>`
+            : ''
+        }
+      </aside>
+    </div>`;
+
+  return layout(archive, {
+    title: '',
+    description: site.description,
+    active: 'feed',
+    body,
+  });
+}
+
+/* ---------- stories ---------- */
+
+function renderStoriesPage(archive, ctx) {
+  const { fics } = archive;
+
+  const cards = fics
+    .map((fic) => {
+      const status = statusOf(fic);
+      return `<article class="fic-card">
+        <a class="fic-cover" href="${fic.href}" tabindex="-1" aria-hidden="true">
+          ${
+            fic.cover
+              ? `<img src="${esc(fic.cover)}" alt="" loading="lazy">`
+              : `<span class="cover-fallback">${esc(fic.title)}</span>`
+          }
+        </a>
+        <div class="fic-card-body">
+          <div class="fic-badges">
+            <span class="chip ${status.cls}">${status.label}</span>
+            <span class="chip chip-plain">${plural(fic.chapters.length, 'chapter')}</span>
+          </div>
+          <h2 class="fic-title"><a href="${fic.href}">${esc(fic.title)}</a></h2>
+          ${fic.summary ? `<p class="fic-summary">${esc(fic.summary)}</p>` : ''}
+          ${fic.tags.length ? `<div class="fic-tags">${staticTags(fic.tags, ctx)}</div>` : ''}
+          <a class="fic-open" href="${fic.href}">open story <span aria-hidden="true">→</span></a>
+        </div>
+      </article>`;
+    })
+    .join('\n');
+
+  const body = `
+    ${pageHead({
+      eyebrow: 'the archive',
+      title: 'story shelf',
+      lead: 'every fic in one place — summaries, chapters, and links to the original on Wattpad.',
+    })}
+    ${
+      fics.length
+        ? `<div class="shelf">${cards}</div>`
+        : `<p class="empty-note">no stories yet. add one in <code>content/fics/</code>.</p>`
+    }`;
+
+  return layout(archive, {
+    title: 'story shelf',
+    description: 'All of the fics in the archive.',
+    active: 'stories',
+    body,
+  });
+}
+
+function crumb(items) {
+  const parts = items.map((item, index) => {
+    const isLast = index === items.length - 1;
+    if (!isLast && item.href) {
+      return `<a href="${item.href}">${esc(item.label)}</a>`;
+    }
+    return `<span${isLast ? ' aria-current="page"' : ''}>${esc(item.label)}</span>`;
+  });
+  return `<nav class="crumbs" aria-label="Breadcrumb">${parts.join(
+    '<span class="crumb-sep" aria-hidden="true">/</span>'
+  )}</nav>`;
+}
+
+function renderFicPage(archive, fic, ctx) {
+  const status = statusOf(fic);
+  const first = fic.chapters[0];
+  const storyAuthor = archive.site.storyAuthor || 'zay';
+
+  const chapterRows = fic.chapters
+    .map(
+      (chapter) => `<li>
+        <a class="chapter-row" href="${chapter.href}">
+          <span class="chapter-num">${String(chapter.number).padStart(2, '0')}</span>
+          <span class="chapter-name">${esc(chapter.title)}</span>
+          <span class="chapter-meta">${chapter.minutes} min</span>
+          <span class="chapter-arrow" aria-hidden="true">→</span>
+        </a>
+      </li>`
+    )
+    .join('');
+
+  const body = `
+    ${crumb([{ label: 'stories', href: '/stories/' }, { label: fic.title }])}
+    <header class="fic-hero">
+      <div class="fic-hero-cover">
+        ${
+          fic.cover
+            ? `<img src="${esc(fic.cover)}" alt="cover of ${esc(fic.title)}">`
+            : `<span class="cover-fallback">${esc(fic.title)}</span>`
+        }
+      </div>
+      <div class="fic-hero-info">
+        <p class="eyebrow">a story by ${esc(storyAuthor)}</p>
+        <h1 class="page-title page-title--fic">${esc(fic.title)}</h1>
+        ${fic.summary ? `<p class="fic-summary fic-summary--lg">${esc(fic.summary)}</p>` : ''}
+        <div class="fic-badges">
+          <span class="chip ${status.cls}">${status.label}</span>
+          <span class="chip chip-plain">${plural(fic.chapters.length, 'chapter')}</span>
+          <span class="chip chip-plain">${fic.words.toLocaleString('en-US')} words</span>
+          <span class="chip chip-plain">~${fic.minutes} min read</span>
+        </div>
+        ${fic.tags.length ? `<div class="fic-tags">${staticTags(fic.tags, ctx)}</div>` : ''}
+        <div class="fic-actions">
+          ${first ? `<a class="btn btn-primary" href="${first.href}">start reading <span aria-hidden="true">→</span></a>` : ''}
+          ${
+            fic.wattpad
+              ? `<a class="btn btn-dark" href="${esc(fic.wattpad)}" target="_blank" rel="noopener noreferrer">read on wattpad <span aria-hidden="true">↗</span></a>`
+              : ''
+          }
+        </div>
+      </div>
+    </header>
+
+    <section class="chapters" aria-labelledby="chapters-title">
+      <h2 class="section-title section-title--onpaper" id="chapters-title">chapters <span class="section-count">${fic.chapters.length}</span></h2>
+      ${
+        fic.chapters.length
+          ? `<ol class="chapter-list">${chapterRows}</ol>`
+          : `<p class="empty-note">no chapters posted yet — check back soon.</p>`
+      }
+    </section>`;
+
+  return layout(archive, {
+    title: fic.title,
+    description: fic.summary,
+    active: 'stories',
+    body,
+  });
+}
+
+function renderChapterPage(archive, fic, chapter) {
+  const prev = fic.chapters[chapter.number - 2] || null;
+  const next = fic.chapters[chapter.number] || null;
+  const total = fic.chapters.length;
+
+  const body = `
+    ${crumb([
+      { label: 'stories', href: '/stories/' },
+      { label: fic.title, href: fic.href },
+      { label: `chapter ${String(chapter.number).padStart(2, '0')}` },
+    ])}
+    <article class="reader">
+      <header class="reader-head">
+        <p class="eyebrow"><a href="${fic.href}">${esc(fic.title)}</a> · chapter ${String(chapter.number).padStart(2, '0')} of ${String(total).padStart(2, '0')}</p>
+        <h1 class="reader-title">${esc(chapter.title)}</h1>
+        <p class="reader-meta">${chapter.minutes} min read · ${chapter.words.toLocaleString('en-US')} words</p>
+      </header>
+      <div class="prose prose--reader">${chapter.html}</div>
+      <nav class="reader-nav" aria-label="Chapter navigation">
+        ${
+          prev
+            ? `<a class="reader-nav-btn reader-nav-prev" href="${prev.href}">
+          <span class="nav-dir">← previous</span>
+          <span class="nav-name">${esc(prev.title)}</span>
+        </a>`
+            : `<span class="reader-nav-btn is-empty" aria-hidden="true"></span>`
+        }
+        ${
+          next
+            ? `<a class="reader-nav-btn reader-nav-next" href="${next.href}">
+          <span class="nav-dir">next →</span>
+          <span class="nav-name">${esc(next.title)}</span>
+        </a>`
+            : `<span class="reader-nav-btn reader-nav-done">
+          <span class="nav-dir">end of posted chapters</span>
+          <span class="nav-name">★</span>
+        </span>`
+        }
+      </nav>
+      <p class="reader-back"><a class="text-link" href="${fic.href}">← all chapters of ${esc(fic.title)}</a></p>
+    </article>`;
+
+  return layout(archive, {
+    title: `${chapter.title} — ${fic.title}`,
+    description: `Chapter ${chapter.number} of ${fic.title}.`,
+    active: 'stories',
+    body,
+  });
+}
+
+/* ---------- fanart ---------- */
+
+function renderFanartPage(archive) {
+  const { art } = archive;
+
+  const tagCounts = new Map();
+  for (const post of art) {
+    for (const tag of post.tags) {
+      if (tag === 'fanart') continue;
+      tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+    }
+  }
+  const filterTags = [...tagCounts.keys()].sort(
+    (a, b) => tagCounts.get(b) - tagCounts.get(a) || a.localeCompare(b)
+  );
+
+  const cards = art
+    .map(
+      (post) => `<figure class="art-card" data-art-card data-tags="${esc(JSON.stringify(post.tags))}">
+        ${
+          post.image
+            ? `<button class="art-open" type="button" data-full="${esc(post.image)}" data-title="${esc(
+                post.title || 'untitled'
+              )}" data-caption="${esc(post.caption || '')}" aria-label="view ${esc(
+                post.title || 'artwork'
+              )} full size">
+            <img src="${esc(post.image)}" alt="${esc(post.alt || post.title || 'fanart')}" loading="lazy">
+            <span class="art-zoom" aria-hidden="true">↗</span>
+          </button>`
+            : ''
+        }
+        <figcaption class="art-cap">
+          ${post.title ? `<h2 class="art-title">${esc(post.title)}</h2>` : ''}
+          ${post.caption ? `<p class="art-desc">${esc(post.caption)}</p>` : ''}
+          <div class="art-tags">${post.tags
+            .map((tag) => `<span class="tag tag-static">#${esc(tag)}</span>`)
+            .join('')}</div>
+        </figcaption>
+      </figure>`
+    )
+    .join('\n');
+
+  const filterBar = filterTags.length
+    ? `<div class="art-filters" role="group" aria-label="Filter fanart">
+        <button type="button" class="filter-chip is-active" data-art-filter="all" aria-pressed="true">all <span class="tag-count">${art.length}</span></button>
+        ${filterTags
+          .map(
+            (tag) =>
+              `<button type="button" class="filter-chip" data-art-filter="${esc(tag)}" aria-pressed="false">#${esc(tag)} <span class="tag-count">${tagCounts.get(tag)}</span></button>`
+          )
+          .join('')}
+      </div>`
+    : '';
+
+  const body = `
+    ${pageHead({
+      eyebrow: 'made for the stories',
+      title: 'fanart wall',
+      lead: 'art made for zay\'s stories and ocs. click any piece to see it full size.',
+    })}
+    ${filterBar}
+    ${
+      art.length
+        ? `<div class="art-wall" data-art-wall>${cards}</div>
+    <p class="empty-note" data-art-empty hidden>no art with that tag yet.</p>`
+        : `<p class="empty-note">no fanart yet. post an image with the <code>fanart</code> tag and it lands here.</p>`
+    }
+    <dialog class="lightbox" id="lightbox" aria-label="Artwork viewer">
+      <div class="lightbox-inner">
+        <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close viewer">✕</button>
+        <figure class="lightbox-figure">
+          <img id="lightbox-img" alt="">
+          <figcaption class="lightbox-cap">
+            <strong id="lightbox-title"></strong>
+            <span id="lightbox-desc"></span>
+          </figcaption>
+        </figure>
+      </div>
+    </dialog>`;
+
+  return layout(archive, {
+    title: 'fanart wall',
+    description: 'Fanart made for the stories and OCs in the archive.',
+    active: 'fanart',
+    body,
+  });
+}
+
+/* ---------- wiki ---------- */
+
+function renderWikiPage(archive, ctx) {
+  const { ocs } = archive;
+
+  const cards = ocs
+    .map((oc) => {
+      const fic = oc.story ? ctx.ficBySlug.get(oc.story) : null;
+      return `<a class="oc-card" href="${oc.href}"${oc.color ? ` style="--oc-color:${oc.color}"` : ''}>
+        <span class="oc-card-stripe" aria-hidden="true"></span>
+        <span class="oc-card-portrait">${
+          oc.portrait
+            ? `<img src="${esc(oc.portrait)}" alt="portrait of ${esc(oc.name)}" loading="lazy">`
+            : `<span class="cover-fallback">${esc(oc.name.slice(0, 1))}</span>`
+        }</span>
+        <span class="oc-card-body">
+          ${oc.role ? `<span class="chip chip-role">${esc(oc.role)}</span>` : ''}
+          <h2 class="oc-card-name">${esc(oc.name)}</h2>
+          ${oc.short ? `<p class="oc-card-short">${esc(oc.short)}</p>` : ''}
+          <span class="oc-card-meta">${
+            fic
+              ? `appears in <em>${esc(fic.title)}</em>`
+              : oc.story
+                ? `story: ${esc(oc.story)}`
+                : 'wiki entry'
+          } <span class="oc-card-go" aria-hidden="true">→</span></span>
+        </span>
+      </a>`;
+    })
+    .join('\n');
+
+  const body = `
+    ${pageHead({
+      eyebrow: 'the oc wiki',
+      title: 'characters & lore',
+      lead: 'original characters from zay\'s stories. open a card to read the full entry.',
+    })}
+    ${
+      ocs.length
+        ? `<div class="oc-grid">${cards}</div>`
+        : `<p class="empty-note">no characters yet. add a <code>.md</code> file in <code>content/ocs/</code>.</p>`
+    }`;
+
+  return layout(archive, {
+    title: 'oc wiki',
+    description: 'Original characters and lore from the stories.',
+    active: 'wiki',
+    body,
+  });
+}
+
+function renderOcPage(archive, oc, ctx) {
+  const fic = oc.story ? ctx.ficBySlug.get(oc.story) : null;
+
+  const facts = [];
+  if (oc.pronouns) facts.push(['pronouns', esc(oc.pronouns)]);
+  if (oc.age) facts.push(['age', esc(oc.age)]);
+  if (oc.role) facts.push(['role', esc(oc.role)]);
+  facts.push([
+    'story',
+    fic
+      ? `<a class="text-link" href="${fic.href}">${esc(fic.title)}</a>`
+      : oc.story
+        ? esc(oc.story)
+        : '—',
+  ]);
+
+  const toc =
+    oc.headings.length >= 2
+      ? `<nav class="toc" aria-label="Contents">
+      <p class="toc-title">contents</p>
+      <ol>${oc.headings
+        .map(
+          (heading) =>
+            `<li class="toc-l${heading.level}"><a href="#${heading.id}">${esc(heading.text)}</a></li>`
+        )
+        .join('')}</ol>
+    </nav>`
+      : '';
+
+  const related = (oc.related || [])
+    .map((slug) => ctx.wikiBySlug.get(slug))
+    .filter(Boolean);
+
+  const artThumbs = (oc.art || [])
+    .filter((post) => post.image)
+    .map(
+      (post) =>
+        `<a class="infobox-art" href="/fanart/" title="${esc(post.title || 'fanart')}"><img src="${esc(
+          post.image
+        )}" alt="${esc(post.alt || post.title || `fanart of ${oc.name}`)}" loading="lazy"></a>`
+    )
+    .join('');
+
+  const body = `
+    ${crumb([{ label: 'wiki', href: '/wiki/' }, { label: oc.name }])}
+    <div class="oc-layout">
+      <article class="oc-article">
+        <header class="oc-head">
+          <p class="eyebrow">wiki entry</p>
+          <h1 class="page-title oc-name">${esc(oc.name)}</h1>
+          ${oc.short ? `<p class="oc-short">${esc(oc.short)}</p>` : ''}
+          ${
+            oc.tags.length
+              ? `<div class="tags">${oc.tags
+                  .map((tag) => `<span class="tag tag-static">#${esc(tag)}</span>`)
+                  .join('')}</div>`
+              : ''
+          }
+        </header>
+        ${toc}
+        <div class="prose prose--wiki">${oc.html}</div>
+        ${
+          oc.backlinks && oc.backlinks.length
+            ? `<footer class="backlinks">
+          <h2 class="backlinks-title">linked from</h2>
+          <div class="chip-row">${oc.backlinks
+            .map((other) => `<a class="chip chip-link" href="${other.href}">${esc(other.name)}</a>`)
+            .join('')}</div>
+        </footer>`
+            : ''
+        }
+      </article>
+
+      <aside class="infobox"${oc.color ? ` style="--oc-color:${oc.color}"` : ''} aria-label="Quick facts">
+        <div class="infobox-portrait">${
+          oc.portrait
+            ? `<img src="${esc(oc.portrait)}" alt="portrait of ${esc(oc.name)}">`
+            : `<span class="cover-fallback">${esc(oc.name)}</span>`
+        }</div>
+        <div class="infobox-body">
+          <h2 class="infobox-name">${esc(oc.name)}</h2>
+          ${oc.role ? `<p class="infobox-role">${esc(oc.role)}</p>` : ''}
+          <dl class="facts">
+            ${facts
+              .map(([key, value]) => `<div class="fact"><dt>${key}</dt><dd>${value}</dd></div>`)
+              .join('')}
+          </dl>
+          ${
+            related.length
+              ? `<div class="infobox-block">
+            <h3 class="infobox-label">see also</h3>
+            <div class="chip-row">${related
+              .map((other) => `<a class="chip chip-link" href="${other.href}">${esc(other.name)}</a>`)
+              .join('')}</div>
+          </div>`
+              : ''
+          }
+          ${
+            artThumbs
+              ? `<div class="infobox-block">
+            <h3 class="infobox-label">fanart</h3>
+            <div class="infobox-art-grid">${artThumbs}</div>
+          </div>`
+              : ''
+          }
+        </div>
+      </aside>
+    </div>`;
+
+  return layout(archive, {
+    title: oc.name,
+    description: oc.short || `${oc.name} — OC wiki entry.`,
+    active: 'wiki',
+    body,
+  });
+}
+
+/* ---------- all pages ---------- */
+
+export function renderArchive(archive) {
+  const resolveWiki = makeWikiResolver(archive.wikiBySlug);
+  const ctx = {
+    wikiBySlug: archive.wikiBySlug,
+    ficBySlug: new Map(archive.fics.map((fic) => [fic.slug, fic])),
+    resolveWiki,
+  };
+
+  const pages = [];
+
+  pages.push({
+    path: 'index.html',
+    html: renderHome(archive, ctx),
+  });
+
+  pages.push({
+    path: 'stories/index.html',
+    html: renderStoriesPage(archive, ctx),
+  });
+
+  for (const fic of archive.fics) {
+    pages.push({
+      path: `stories/${fic.slug}/index.html`,
+      html: renderFicPage(archive, fic, ctx),
+    });
+    for (const chapter of fic.chapters) {
+      pages.push({
+        path: `stories/${fic.slug}/${chapter.slug}/index.html`,
+        html: renderChapterPage(archive, fic, chapter),
+      });
+    }
+  }
+
+  pages.push({
+    path: 'fanart/index.html',
+    html: renderFanartPage(archive),
+  });
+
+  pages.push({
+    path: 'wiki/index.html',
+    html: renderWikiPage(archive, ctx),
+  });
+
+  for (const oc of archive.ocs) {
+    pages.push({
+      path: `wiki/${oc.slug}/index.html`,
+      html: renderOcPage(archive, oc, ctx),
+    });
+  }
+
+  return pages;
+}

@@ -1,0 +1,16 @@
+{
+  "name": "zay's archive",
+  "wordmark": "zay★archive",
+  "tagline": "stories, art & the people in them",
+  "description": "A little home for Zay's stories and the art made for them. Fanart, quotes, and an OC wiki, all in one place.",
+  "bio": "stories, fanart, and the original characters who live in them. kept by zay & their favorite artist.",
+  "note": "made with love (and a lot of mint green) for zay.",
+  "storyAuthor": "zay",
+  "theme": {
+    "preset": "mint",
+    "font": "default"
+  },
+  "links": [
+    { "label": "wattpad", "url": "https://www.wattpad.com/" }
+  ]
+}

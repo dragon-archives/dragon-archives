@@ -1,0 +1,369 @@
+// Theme picker, feed tag filter, fanart filters, and lightbox.
+// No dependencies. Loaded with defer on every page.
+
+(function () {
+  'use strict';
+
+  var KEY = 'zay-theme';
+  var FONTS = ['default', 'serif', 'mono'];
+  var KEYS = ['primary', 'secondary', 'accent'];
+
+  // Keep in sync with src/ui.js and src/styles.css.
+  var PRESETS = {
+    mint: { primary: '#4EED8D', secondary: '#DFC2F2', accent: '#2F55BA' },
+    lilac: { primary: '#DFC2F2', secondary: '#4EED8D', accent: '#2F55BA' },
+    blue: { primary: '#4EED8D', secondary: '#DFC2F2', accent: '#2F55BA' },
+    mono: { primary: '#111111', secondary: '#DFC2F2', accent: '#2F55BA' },
+    midnight: { primary: '#4EED8D', secondary: '#DFC2F2', accent: '#8FA9F5' },
+  };
+
+  var root = document.documentElement;
+  var defaults = {
+    preset: PRESETS[root.dataset.theme] ? root.dataset.theme : 'mint',
+    font: FONTS.indexOf(root.dataset.font) !== -1 ? root.dataset.font : 'default',
+  };
+
+  function normalize(input) {
+    var state = { preset: defaults.preset, font: defaults.font, colors: null };
+    if (!input || typeof input !== 'object') return state;
+    if (PRESETS[input.preset]) state.preset = input.preset;
+    if (FONTS.indexOf(input.font) !== -1) state.font = input.font;
+    if (
+      input.colors &&
+      typeof input.colors === 'object' &&
+      KEYS.every(function (key) {
+        return /^#[0-9a-fA-F]{6}$/.test(input.colors[key] || '');
+      })
+    ) {
+      state.colors = {};
+      KEYS.forEach(function (key) {
+        state.colors[key] = input.colors[key].toLowerCase();
+      });
+    }
+    return state;
+  }
+
+  function load() {
+    try {
+      return normalize(JSON.parse(localStorage.getItem(KEY) || 'null'));
+    } catch (error) {
+      return normalize(null);
+    }
+  }
+
+  var state = load();
+
+  function luminance(hex) {
+    var h = hex.replace('#', '');
+    if (h.length === 3) {
+      h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    }
+    var rgb = [0, 2, 4].map(function (i) {
+      var value = parseInt(h.substr(i, 2), 16) / 255;
+      return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  }
+
+  function inkFor(hex) {
+    return luminance(hex) > 0.4 ? '#0D120F' : '#FFFFFF';
+  }
+
+  function currentColors() {
+    return state.colors || PRESETS[state.preset];
+  }
+
+  function syncUI() {
+    var colors = currentColors();
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-preset]'), function (button) {
+      var active = button.getAttribute('data-preset') === state.preset;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-font-option]'), function (button) {
+      var active = button.getAttribute('data-font-option') === state.font;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-color]'), function (input) {
+      var key = input.getAttribute('data-color');
+      if (colors[key]) input.value = colors[key];
+    });
+  }
+
+  function apply() {
+    root.dataset.theme = state.preset;
+    root.dataset.font = state.font;
+    var colors = currentColors();
+    KEYS.forEach(function (key) {
+      root.style.setProperty('--' + key, colors[key]);
+      root.style.setProperty('--' + key + '-ink', inkFor(colors[key]));
+    });
+    syncUI();
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    } catch (error) {
+      /* storage can be blocked; the theme still applies for this visit */
+    }
+  }
+
+  function commit() {
+    apply();
+    save();
+  }
+
+  /* ---------- theme panel ---------- */
+
+  var panel = document.getElementById('theme-panel');
+  var overlay = document.getElementById('theme-overlay');
+  var openBtn = document.getElementById('theme-open');
+  var closeBtn = document.getElementById('theme-close');
+  var lastFocus = null;
+
+  function openPanel() {
+    if (!panel) return;
+    lastFocus = document.activeElement;
+    panel.classList.add('is-open');
+    panel.setAttribute('aria-hidden', 'false');
+    if (overlay) overlay.hidden = false;
+    document.body.classList.add('theme-open');
+    if (openBtn) openBtn.setAttribute('aria-expanded', 'true');
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function closePanel() {
+    if (!panel) return;
+    panel.classList.remove('is-open');
+    panel.setAttribute('aria-hidden', 'true');
+    if (overlay) overlay.hidden = true;
+    document.body.classList.remove('theme-open');
+    if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+    if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
+  }
+
+  if (openBtn) openBtn.addEventListener('click', openPanel);
+  Array.prototype.forEach.call(document.querySelectorAll('.js-open-theme'), function (button) {
+    button.addEventListener('click', openPanel);
+  });
+  if (closeBtn) closeBtn.addEventListener('click', closePanel);
+  if (overlay) overlay.addEventListener('click', closePanel);
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && panel && panel.classList.contains('is-open')) {
+      closePanel();
+    }
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-preset]'), function (button) {
+    button.addEventListener('click', function () {
+      var preset = button.getAttribute('data-preset');
+      if (!PRESETS[preset]) return;
+      state.preset = preset;
+      state.colors = null; // back to the preset's own colors
+      commit();
+    });
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-font-option]'), function (button) {
+    button.addEventListener('click', function () {
+      var font = button.getAttribute('data-font-option');
+      if (FONTS.indexOf(font) === -1) return;
+      state.font = font;
+      commit();
+    });
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-color]'), function (input) {
+    input.addEventListener('input', function () {
+      var key = input.getAttribute('data-color');
+      if (KEYS.indexOf(key) === -1) return;
+      var value = String(input.value || '').toLowerCase();
+      if (!/^#[0-9a-f]{6}$/.test(value)) return;
+      state.colors = Object.assign({}, currentColors());
+      state.colors[key] = value;
+      commit();
+    });
+  });
+
+  var resetColorsBtn = document.getElementById('reset-colors');
+  if (resetColorsBtn) {
+    resetColorsBtn.addEventListener('click', function () {
+      state.colors = null;
+      commit();
+    });
+  }
+
+  var resetAllBtn = document.getElementById('theme-reset');
+  if (resetAllBtn) {
+    resetAllBtn.addEventListener('click', function () {
+      state = normalize(null);
+      try {
+        localStorage.removeItem(KEY);
+      } catch (error) {}
+      apply();
+    });
+  }
+
+  /* ---------- feed tag filter ---------- */
+
+  var feed = document.querySelector('[data-feed]');
+  if (feed) {
+    var posts = Array.prototype.slice.call(feed.querySelectorAll('[data-post]'));
+    var bar = document.querySelector('[data-filter-bar]');
+    var filterLabel = document.querySelector('[data-filter-label]');
+    var filterCount = document.querySelector('[data-filter-count]');
+    var clearFilter = document.querySelector('[data-filter-clear]');
+    var feedEmpty = document.querySelector('[data-feed-empty]');
+    var tagButtons = Array.prototype.slice.call(document.querySelectorAll('.js-tag'));
+    var activeTag = null;
+
+    var readTags = function (element) {
+      try {
+        return JSON.parse(element.getAttribute('data-tags') || '[]');
+      } catch (error) {
+        return [];
+      }
+    };
+
+    var applyFilter = function (tag, updateUrl) {
+      activeTag = tag || null;
+      var shown = 0;
+
+      posts.forEach(function (post) {
+        var visible = !activeTag || readTags(post).indexOf(activeTag) !== -1;
+        post.hidden = !visible;
+        if (visible) shown++;
+      });
+
+      tagButtons.forEach(function (button) {
+        var on = button.getAttribute('data-tag') === activeTag;
+        button.classList.toggle('is-active', on);
+        button.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+
+      if (bar) bar.hidden = !activeTag;
+      if (filterLabel) filterLabel.textContent = activeTag || '';
+      if (filterCount) {
+        filterCount.textContent = activeTag ? shown + ' of ' + posts.length + ' posts' : '';
+      }
+      if (feedEmpty) feedEmpty.hidden = !(activeTag && shown === 0);
+
+      if (updateUrl) {
+        var base = location.pathname + location.search;
+        try {
+          history.replaceState(
+            null,
+            '',
+            activeTag ? base + '#tag=' + encodeURIComponent(activeTag) : base
+          );
+        } catch (error) {}
+      }
+    };
+
+    tagButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        var tag = button.getAttribute('data-tag');
+        applyFilter(activeTag === tag ? null : tag, true);
+      });
+    });
+
+    if (clearFilter) {
+      clearFilter.addEventListener('click', function () {
+        applyFilter(null, true);
+      });
+    }
+
+    var readHash = function () {
+      var match = /(?:^|[#&])tag=([^&]+)/.exec(location.hash || '');
+      if (!match) return null;
+      try {
+        return decodeURIComponent(match[1]);
+      } catch (error) {
+        return null;
+      }
+    };
+
+    window.addEventListener('hashchange', function () {
+      applyFilter(readHash(), false);
+    });
+
+    applyFilter(readHash(), false);
+  }
+
+  /* ---------- fanart wall ---------- */
+
+  var wall = document.querySelector('[data-art-wall]');
+  if (wall) {
+    var artCards = Array.prototype.slice.call(wall.querySelectorAll('[data-art-card]'));
+    var artFilters = Array.prototype.slice.call(document.querySelectorAll('[data-art-filter]'));
+    var artEmpty = document.querySelector('[data-art-empty]');
+
+    var readArtTags = function (card) {
+      try {
+        return JSON.parse(card.getAttribute('data-tags') || '[]');
+      } catch (error) {
+        return [];
+      }
+    };
+
+    artFilters.forEach(function (button) {
+      button.addEventListener('click', function () {
+        var tag = button.getAttribute('data-art-filter');
+        var shown = 0;
+
+        artCards.forEach(function (card) {
+          var visible = tag === 'all' || readArtTags(card).indexOf(tag) !== -1;
+          card.hidden = !visible;
+          if (visible) shown++;
+        });
+
+        artFilters.forEach(function (other) {
+          var on = other === button;
+          other.classList.toggle('is-active', on);
+          other.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+
+        if (artEmpty) artEmpty.hidden = shown !== 0;
+      });
+    });
+
+    var dialog = document.getElementById('lightbox');
+    if (dialog) {
+      var lightboxImg = document.getElementById('lightbox-img');
+      var lightboxTitle = document.getElementById('lightbox-title');
+      var lightboxDesc = document.getElementById('lightbox-desc');
+      var lightboxClose = document.getElementById('lightbox-close');
+
+      var closeLightbox = function () {
+        if (typeof dialog.close === 'function') dialog.close();
+        else dialog.removeAttribute('open');
+      };
+
+      wall.addEventListener('click', function (event) {
+        var trigger = event.target.closest ? event.target.closest('.art-open') : null;
+        if (!trigger) return;
+        var full = trigger.getAttribute('data-full');
+        if (!full) return;
+
+        lightboxImg.src = full;
+        lightboxImg.alt = trigger.getAttribute('aria-label') || 'artwork';
+        if (lightboxTitle) lightboxTitle.textContent = trigger.getAttribute('data-title') || '';
+        if (lightboxDesc) lightboxDesc.textContent = trigger.getAttribute('data-caption') || '';
+        if (typeof dialog.showModal === 'function') dialog.showModal();
+        else dialog.setAttribute('open', '');
+      });
+
+      if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
+      dialog.addEventListener('click', function (event) {
+        if (event.target === dialog) closeLightbox();
+      });
+    }
+  }
+
+  apply();
+})();

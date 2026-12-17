@@ -1,0 +1,13 @@
+{
+  "title": "the hollow crown",
+  "summary": "Nyx Arden was never supposed to wear the crown. Now her kingdom is missing, her rival is insufferable, and the dead keep sending letters.",
+  "status": "ongoing",
+  "tags": ["fantasy", "rivals to ???", "court intrigue", "oc:nyx-arden", "oc:rowan-vale"],
+  "cover": "/assets/images/cover-hollow-crown.svg",
+  "wattpad": "https://www.wattpad.com/",
+  "order": 1,
+  "chapters": [
+    { "file": "chapters/01-the-empty-throne.md" },
+    { "file": "chapters/02-the-door-under-the-stairs.md" }
+  ]
+}

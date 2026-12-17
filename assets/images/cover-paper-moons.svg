@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1100" role="img" aria-label="Cover of paper moons: a big white moon, moon phases, and a folded paper mountain on lilac">
+  <rect width="800" height="1100" fill="#DFC2F2"/>
+  <circle cx="400" cy="400" r="212" fill="#FFFFFF" stroke="#0D120F" stroke-width="10"/>
+  <g fill="#DFC2F2">
+    <circle cx="330" cy="330" r="36"/>
+    <circle cx="470" cy="290" r="22"/>
+    <circle cx="450" cy="470" r="46"/>
+    <circle cx="300" cy="470" r="16"/>
+  </g>
+  <g fill="none" stroke="#2F55BA" stroke-width="8" stroke-linecap="round">
+    <path d="M90 300 q40 -60 80 0 q40 60 80 0"/>
+    <path d="M550 560 q40 -60 80 0 q40 60 80 0"/>
+  </g>
+  <g fill="#0D120F">
+    <path d="M138 140 l8 22 22 8 -22 8 -8 22 -8 -22 -22 -8 22 -8z"/>
+    <path d="M652 186 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z"/>
+    <path d="M666 640 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z"/>
+  </g>
+  <g stroke="#0D120F" stroke-width="8">
+    <circle cx="170" cy="716" r="44" fill="#FFFFFF"/>
+    <circle cx="292" cy="716" r="44" fill="#FFFFFF"/>
+    <circle cx="322" cy="716" r="35" fill="#DFC2F2" stroke="none"/>
+    <circle cx="412" cy="716" r="44" fill="#2F55BA"/>
+    <circle cx="532" cy="716" r="44" fill="#FFFFFF"/>
+    <circle cx="502" cy="716" r="35" fill="#DFC2F2" stroke="none"/>
+  </g>
+  <path d="M110 620 H690" fill="none" stroke="#0D120F" stroke-width="4" stroke-dasharray="2 18" stroke-linecap="round" opacity=".5"/>
+  <path d="M140 1010 L300 886 L400 974 L522 876 L672 1010 Z" fill="#FFFFFF" stroke="#0D120F" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M300 886 L330 962 L400 974 M522 876 L500 954 L590 994" fill="none" stroke="#2F55BA" stroke-width="7" stroke-linejoin="round"/>
+  <g fill="#2F55BA">
+    <circle cx="180" cy="1010" r="6"/>
+    <circle cx="620" cy="960" r="7"/>
+  </g>
+</svg>
