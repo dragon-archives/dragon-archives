@@ -129,7 +129,7 @@ function themePanel(theme) {
   </aside>`;
 }
 
-function layout(archive, { title = '', description = '', active = '', body = '', banner = '', scripts = [] }) {
+function layout(archive, { title = '', description = '', active = '', body = '', hero = '', scripts = [] }) {
   const { site, theme } = archive;
   const pageTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.tagline}`;
   const desc = description || site.description || '';
@@ -180,7 +180,7 @@ function layout(archive, { title = '', description = '', active = '', body = '',
       </button>
     </div>
   </header>
-  ${banner}
+  ${hero}
   <main id="main" class="shell">
 ${body}
   </main>
@@ -350,38 +350,58 @@ function renderHome(archive, ctx) {
     })
     .join('');
 
-  const banner = site.headerImage
-    ? `
-    <figure class="home-banner">
-      <img class="home-banner-img" src="${esc(site.headerImage)}" alt="${esc(site.headerAlt)}">
-      <figcaption class="home-banner-title">${esc(site.name)}</figcaption>
-    </figure>`
-    : '';
-
-  const body = `
-    <section class="hero">
-      <div class="hero-copy">
-        <p class="eyebrow">a story archive ★ est. ${new Date().getFullYear()}</p>
-        <h1 class="hero-title">${esc(site.name)}</h1>
-        <p class="hero-tagline">${esc(site.tagline)}</p>
-        <p class="hero-desc">${esc(site.description)}</p>
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="/stories/">browse the shelf <span aria-hidden="true">→</span></a>
-          <a class="btn btn-ghost" href="/wiki/">meet the ocs</a>
+  const hero = `
+    <section class="home-hero">
+      ${
+        site.headerImage
+          ? `<img class="home-hero-img" src="${esc(site.headerImage)}" alt="${esc(site.headerAlt)}">`
+          : ''
+      }
+      <div class="home-hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow">a story archive ★ est. ${new Date().getFullYear()}</p>
+          <h1 class="hero-title">${esc(site.name)}</h1>
+          <p class="hero-tagline">${esc(site.tagline)}</p>
+          <p class="hero-desc">${esc(site.description)}</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="/stories/">browse the shelf <span aria-hidden="true">→</span></a>
+            <a class="btn btn-ghost" href="/wiki/">meet the ocs</a>
+          </div>
+        </div>
+        <div class="hero-stats" role="group" aria-label="Archive numbers">
+          ${stats
+            .map(
+              (stat) => `<div class="stat-card ${stat.cls}">
+            <strong class="stat-num">${stat.num}</strong>
+            <span class="stat-label">${stat.label}</span>
+          </div>`
+            )
+            .join('')}
+          <span class="hero-sticker" aria-hidden="true">★</span>
         </div>
       </div>
-      <div class="hero-stats" role="group" aria-label="Archive numbers">
-        ${stats
-          .map(
-            (stat) => `<div class="stat-card ${stat.cls}">
-          <strong class="stat-num">${stat.num}</strong>
-          <span class="stat-label">${stat.label}</span>
-        </div>`
-          )
-          .join('')}
-        <span class="hero-sticker" aria-hidden="true">★</span>
-      </div>
-    </section>
+    </section>`;
+
+  const storyShortcuts = [
+    { slug: 'inabikari-storm', label: 'storm', cls: 'story-btn-mint' },
+    { slug: 'altered-season-1', label: 'altered', cls: 'story-btn-lilac' },
+    { slug: 'inazuma-eleven-journey-of-atlas', label: 'atlas', cls: 'story-btn-blue' },
+  ]
+    .map(({ slug, label, cls }) => {
+      const fic = fics.find((item) => item.slug === slug);
+      if (!fic) return '';
+      return `<a class="story-btn ${cls}" href="${fic.href}" title="${esc(fic.title)}" aria-label="open ${esc(fic.title)}">${label} <span aria-hidden="true">→</span></a>`;
+    })
+    .join('');
+
+  const body = `
+    ${
+      storyShortcuts
+        ? `<nav class="story-divider" aria-label="Jump to a story">
+      <div class="story-divider-links">${storyShortcuts}</div>
+    </nav>`
+        : ''
+    }
 
     <div class="home-grid">
       <div class="feed-col">
@@ -455,7 +475,7 @@ function renderHome(archive, ctx) {
     title: '',
     description: site.description,
     active: 'feed',
-    banner,
+    hero,
     body,
   });
 }
