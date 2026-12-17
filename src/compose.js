@@ -290,17 +290,32 @@
   }
 
   function validateToken() {
-    return api('/repos/' + REPO)
-      .then(function (repoRes) {
-        if (!repoRes.ok) {
-          return { ok: false, status: repoRes.status, message: apiError(repoRes) };
-        }
-        return api('/user').then(function (userRes) {
-          var login =
-            userRes.ok && userRes.data && userRes.data.login
-              ? userRes.data.login
-              : state.user || '';
-          return { ok: true, status: 200, user: login };
+    return api('/user')
+      .then(function (userRes) {
+        var login =
+          userRes.ok && userRes.data && userRes.data.login ? userRes.data.login : '';
+        return api('/repos/' + REPO).then(function (repoRes) {
+          if (!repoRes.ok) {
+            var message = apiError(repoRes);
+            if (repoRes.status === 404 && login) {
+              message =
+                'The token belongs to the GitHub account "' +
+                login +
+                '", but that account cannot open ' +
+                REPO +
+                '. Open https://github.com/' +
+                REPO +
+                ' in your browser while signed in as "' +
+                login +
+                '". If it does not open, ask Sepheru to add "' +
+                login +
+                '" as a collaborator on the repo (Settings → Collaborators), then accept the invite. If it does open, make a new token with Repository access set to Only select repositories → ' +
+                REPO +
+                ', and Contents set to Read and write.';
+            }
+            return { ok: false, status: repoRes.status, message: message, login: login };
+          }
+          return { ok: true, status: 200, user: login || state.user || '' };
         });
       })
       .catch(function () {
