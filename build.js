@@ -21,7 +21,9 @@ import {
   parseFrontmatter,
   renderMarkdown,
   slugify,
+  stripEmptyHeadings,
 } from './src/markdown.js';
+import { OC_FIELDS } from './src/oc-fields.js';
 import { renderArchive } from './src/ui.js';
 
 export const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -170,6 +172,14 @@ function loadOcs() {
       const slug = file.replace(/\.md$/, '');
       const raw = readFileSync(join(dir, file), 'utf8');
       const { data, body } = parseFrontmatter(raw);
+      const fields = {};
+      for (const field of OC_FIELDS) {
+        const value = data[field.key];
+        if (value === undefined || value === null || typeof value === 'object') continue;
+        const clean = String(value).trim();
+        if (clean) fields[field.key] = clean;
+      }
+      const cleanBody = stripEmptyHeadings(body);
       return {
         slug,
         name: data.name || humanize(slug),
@@ -183,8 +193,9 @@ function loadOcs() {
           : '',
         short: data.short || '',
         tags: Array.isArray(data.tags) ? data.tags : [],
-        body,
-        wikiTargets: extractWikiLinks(body),
+        fields,
+        body: cleanBody,
+        wikiTargets: extractWikiLinks(cleanBody),
         href: `/wiki/${slug}/`,
       };
     })

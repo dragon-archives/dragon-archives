@@ -1,6 +1,7 @@
 // Renders every page of the archive as plain HTML.
 
 import { escapeHtml as esc, renderInline } from './markdown.js';
+import { OC_FIELD_GROUPS, OC_FIELDS } from './oc-fields.js';
 
 const MONTHS = [
   'jan', 'feb', 'mar', 'apr', 'may', 'jun',
@@ -775,14 +776,17 @@ function renderOcPage(archive, oc, ctx) {
   if (oc.pronouns) facts.push(['pronouns', esc(oc.pronouns)]);
   if (oc.age) facts.push(['age', esc(oc.age)]);
   if (oc.role) facts.push(['role', esc(oc.role)]);
-  facts.push([
-    'story',
-    fic
-      ? `<a class="text-link" href="${fic.href}">${esc(fic.title)}</a>`
-      : oc.story
-        ? esc(oc.story)
-        : '—',
-  ]);
+  if (oc.story) {
+    facts.push([
+      'story',
+      fic
+        ? `<a class="text-link" href="${fic.href}">${esc(fic.title)}</a>`
+        : esc(oc.story),
+    ]);
+  }
+  for (const field of OC_FIELDS) {
+    if (oc.fields && oc.fields[field.key]) facts.push([field.label, esc(oc.fields[field.key])]);
+  }
 
   const toc =
     oc.headings.length >= 2
@@ -1071,16 +1075,16 @@ function renderComposePage(archive) {
               <div class="compose-row">
                 <div class="compose-field">
                   <label class="compose-label" for="compose-oc-pronouns">pronouns <span class="compose-opt">(optional)</span></label>
-                  <input class="compose-input" id="compose-oc-pronouns" type="text" maxlength="40" placeholder="she/her">
+                  <input class="compose-input" id="compose-oc-pronouns" type="text" maxlength="40" data-oc-field="pronouns" data-oc-label="pronouns" placeholder="she/her">
                 </div>
                 <div class="compose-field">
                   <label class="compose-label" for="compose-oc-age">age <span class="compose-opt">(optional)</span></label>
-                  <input class="compose-input" id="compose-oc-age" type="text" maxlength="30" placeholder="19">
+                  <input class="compose-input" id="compose-oc-age" type="text" maxlength="30" data-oc-field="age" data-oc-label="age" placeholder="19">
                 </div>
               </div>
               <div class="compose-field">
                 <label class="compose-label" for="compose-oc-role">role <span class="compose-opt">(optional)</span></label>
-                <input class="compose-input" id="compose-oc-role" type="text" maxlength="80" placeholder="the reluctant heir">
+                <input class="compose-input" id="compose-oc-role" type="text" maxlength="80" data-oc-field="role" data-oc-label="role" placeholder="the reluctant heir">
               </div>
               <div class="compose-row">
                 <div class="compose-field">
@@ -1100,6 +1104,28 @@ function renderComposePage(archive) {
                 <label class="compose-label" for="compose-oc-tags">tags <span class="compose-opt">(separate with commas)</span></label>
                 <input class="compose-input" id="compose-oc-tags" type="text" placeholder="protagonist, insomniac">
               </div>
+              <details class="compose-more">
+                <summary class="compose-more-summary">more character details <span class="compose-opt">(all optional)</span></summary>
+                <div class="compose-more-body">
+                  <p class="compose-hint">Fill in only what you want. Empty fields do not show on the wiki page.</p>
+                  ${OC_FIELD_GROUPS.map(
+                    (group) => `
+                  <div class="compose-oc-group">
+                    <p class="compose-group-title">${esc(group.title)}</p>
+                    <div class="compose-grid">
+                      ${group.fields
+                        .map(
+                          (field) => `<div class="compose-field">
+                        <label class="compose-label" for="compose-oc-${field.key}">${esc(field.label)} <span class="compose-opt">(optional)</span></label>
+                        <input class="compose-input" id="compose-oc-${field.key}" type="text" maxlength="160" data-oc-field="${field.key}" data-oc-label="${esc(field.label)}" placeholder="${esc(field.placeholder || '')}">
+                      </div>`
+                        )
+                        .join('')}
+                    </div>
+                  </div>`
+                  ).join('')}
+                </div>
+              </details>
               <div class="compose-field">
                 <label class="compose-label" for="compose-oc-portrait">portrait <span class="compose-opt">(optional)</span></label>
                 <input class="compose-file" id="compose-oc-portrait" type="file" accept="image/png,image/jpeg,image/webp">
@@ -1108,7 +1134,7 @@ function renderComposePage(archive) {
               <div class="compose-field">
                 <label class="compose-label" for="compose-oc-text">character text</label>
                 <textarea class="compose-input compose-textarea compose-textarea--tall" id="compose-oc-text" rows="12" placeholder="## appearance&#10;text here…&#10;&#10;## relationships&#10;- [[rowan-vale|Rowan Vale]] — rival."></textarea>
-                <p class="compose-hint">Use ## headings like <code>appearance</code> and <code>relationships</code>. Link other characters with <code>[[slug|Name]]</code> or <code>[[Name]]</code>. You can also use **bold**, *italic*, lists, and quotes. Leave a blank line between paragraphs.</p>
+                <p class="compose-hint">The text starts with <code>## appearance</code>, <code>## personality</code>, <code>## history</code>, <code>## relationships</code>, and <code>## trivia</code>. Fill only the parts you want; empty sections do not show on the wiki page. Add or remove headings as you like. Link other characters with <code>[[slug|Name]]</code> or <code>[[Name]]</code>. You can also use **bold**, *italic*, lists, and quotes.</p>
               </div>
             </div>
             <div data-mode-body="manage" hidden>

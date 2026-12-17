@@ -62,7 +62,7 @@ The site has its own post form at https://drakonverse.nekoweb.org/compose/ — c
 - **feed post**: pick **text**, **quote**, **image**, or **fic update**, write the post, check the live preview, and press **publish post**.
 - **story chapter**: pick an existing story and add the next chapter, or choose **start a new story** to make a new story with its title, summary, status, tags, optional cover and Wattpad link, plus its first chapter. Press **publish chapter** or **create story**.
 - **edit or delete → story**: choose a story and press **edit story details** to change its title, summary, status, tags, Wattpad link, or cover. Press **save changes**. Deleting a whole story still needs GitHub.
-- **character**: add an OC wiki entry with name, pronouns, age, role, optional story link, card colour, one-line summary, tags, optional portrait, and the character text (with `##` headings and `[[wiki links]]`). Press **publish character**. The form saves `content/ocs/<name>.md` in the same format as the OC section below.
+- **character**: add an OC wiki entry with name, pronouns, age, role, optional story link, card colour, one-line summary, tags, optional portrait, and the character text. Open **more character details** for optional fields: date of birth, gender, height, weight, build, hair colour, eye colour, skin tone, distinguishing marks, accent, residence, relationship status, social status, languages, hometown, education, social class, significant other, children, friends, enemies, parents, other, hobbies, habits, religion, goals, fears, flaws, strengths, and sexual orientation. The character text starts pre-filled with `## appearance`, `## personality`, `## history`, `## relationships`, and `## trivia` headings. Fill only what you want: empty fields and empty sections do not show on the wiki page. Press **publish character**. The form saves `content/ocs/<name>.md` in the same format as the OC section below.
 - **edit or delete**: choose **feed post**, **chapter**, **character**, or **story**, pick the item from the list, then press **edit** or **delete**. Editing opens the item in the form; change it and press **save changes**. Deleting asks for a second click on the same button to confirm. Deleting a chapter also removes it from the story's chapter list in `fic.json`. Deleting an image post leaves its image file in `assets/images/`. Deleting a character leaves its portrait file in `assets/images/`.
 
 Publishing saves `content/posts/<date>-<name>.json` for feed posts, `content/fics/<story>/chapters/NN-name.md` for chapters, `content/ocs/<name>.md` for characters, or updates `content/fics/<story>/fic.json` for story details, in the GitHub repo through the GitHub API. For a story with an explicit chapter list in `fic.json`, the form adds the new chapter to that list too. A new story is saved without a chapter list, so later chapters are picked up by filename. An uploaded image, cover, or portrait is saved to `assets/images/` at the same time (big images are shrunk to 1600 px in the browser first). Then the normal GitHub Action rebuilds the site and uploads it to Nekoweb in about a minute.
@@ -133,6 +133,11 @@ name: Nyx Arden
 pronouns: she/her
 age: 19
 role: the reluctant heir
+height: 172 cm
+hair: silver
+residence: the hollow crown
+friends: Rowan Vale
+goals: to break the crown
 story: the-hollow-crown
 portrait: /assets/images/nyx.jpg
 color: "#189E7E"
@@ -143,9 +148,17 @@ tags: [protagonist, insomniac]
 ## appearance
 Text here.
 
+## personality
+
+## history
+
 ## relationships
 - [[rowan-vale|Rowan Vale]] — rival, technically.
+
+## trivia
 ```
+
+The profile fields are optional: `height`, `weight`, `build`, `date_of_birth`, `gender`, `hair`, `eyes`, `skin`, `marks`, `accent`, `residence`, `relationship_status`, `social_status`, `languages`, `hometown`, `education`, `social_class`, `significant_other`, `children`, `friends`, `enemies`, `parents`, `other`, `hobbies`, `habits`, `religion`, `goals`, `fears`, `flaws`, `strengths`, and `orientation`. Blank fields do not show on the wiki page. Headings in the character text with no text under them (like an empty `## history`) also do not show.
 
 Link to other OCs with `[[slug|Label]]` or `[[Name]]` inside any chapter, post, or OC text. The OC page lists related characters ("see also") and pages that link back to it ("linked from"). The `color` field tints the card stripe and infobox accent.
 

@@ -203,6 +203,42 @@ export function renderMarkdown(raw, ctx = {}) {
   return { html: html.join('\n'), headings };
 }
 
+// Removes headings (##, ###, ...) that have no text and no filled sub-headings.
+// This keeps pre-filled character templates from showing empty headings.
+export function stripEmptyHeadings(markdown) {
+  const lines = String(markdown ?? '')
+    .replace(/\r\n/g, '\n')
+    .split('\n');
+  const root = { level: 0, heading: null, content: [], children: [] };
+  const stack = [root];
+
+  for (const line of lines) {
+    const match = /^(#{2,6})\s+.*$/.exec(line);
+    if (match) {
+      const node = { level: match[1].length, heading: line, content: [], children: [] };
+      while (stack.length > 1 && stack[stack.length - 1].level >= node.level) stack.pop();
+      stack[stack.length - 1].children.push(node);
+      stack.push(node);
+    } else {
+      stack[stack.length - 1].content.push(line);
+    }
+  }
+
+  function render(node) {
+    const blocks = [];
+    const bodyText = node.content.join('\n').trim();
+    if (bodyText) blocks.push(bodyText);
+    for (const child of node.children) {
+      const rendered = render(child);
+      if (rendered) blocks.push(rendered);
+    }
+    if (!node.heading) return blocks.join('\n\n');
+    if (!blocks.length) return '';
+    return node.heading + '\n' + blocks.join('\n\n');
+  }
+  return render(root);
+}
+
 export function countWords(markdown) {
   const plain = String(markdown ?? '')
     .replace(/<!--[\s\S]*?-->/g, ' ')

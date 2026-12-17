@@ -79,9 +79,9 @@
   var editChapterBtn = root.querySelector('[data-manage-edit-chapter]');
   var deleteChapterBtn = root.querySelector('[data-manage-delete-chapter]');
   var ocNameInput = byId('compose-oc-name');
-  var ocPronounsInput = byId('compose-oc-pronouns');
-  var ocAgeInput = byId('compose-oc-age');
-  var ocRoleInput = byId('compose-oc-role');
+  var ocFieldInputs = Array.prototype.slice.call(root.querySelectorAll('[data-oc-field]'));
+  var OC_TEXT_TEMPLATE =
+    '## appearance\n\n## personality\n\n## history\n\n## relationships\n\n## trivia\n';
   var ocStorySelect = byId('compose-oc-story');
   var ocColorInput = byId('compose-oc-color');
   var ocShortInput = byId('compose-oc-short');
@@ -275,9 +275,11 @@
   function ocMarkdown(fields) {
     var lines = ['---'];
     lines.push('name: ' + yamlScalar(fields.name));
-    if (fields.pronouns) lines.push('pronouns: ' + yamlScalar(fields.pronouns));
-    if (fields.age) lines.push('age: ' + yamlScalar(fields.age));
-    if (fields.role) lines.push('role: ' + yamlScalar(fields.role));
+    var profile = fields.profile || {};
+    ocFieldInputs.forEach(function (el) {
+      var key = el.getAttribute('data-oc-field');
+      if (key && profile[key]) lines.push(key + ': ' + yamlScalar(profile[key]));
+    });
     if (fields.story) lines.push('story: ' + yamlScalar(fields.story));
     if (fields.portrait) lines.push('portrait: ' + fields.portrait);
     if (fields.color) lines.push('color: "' + fields.color + '"');
@@ -318,6 +320,54 @@
       }
     }
     return { data: data, body: body };
+  }
+
+  function readOcFields() {
+    var out = {};
+    ocFieldInputs.forEach(function (el) {
+      var key = el.getAttribute('data-oc-field');
+      var value = String(el.value || '').replace(/\s+/g, ' ').trim();
+      if (key && value) out[key] = value;
+    });
+    return out;
+  }
+
+  function fillOcFields(data) {
+    ocFieldInputs.forEach(function (el) {
+      var key = el.getAttribute('data-oc-field');
+      el.value = data && typeof data[key] === 'string' ? data[key] : '';
+    });
+  }
+
+  // Mirror of stripEmptyHeadings in src/markdown.js, for the live preview.
+  function stripEmptyOcSections(markdown) {
+    var lines = String(markdown || '').replace(/\r\n/g, '\n').split('\n');
+    var root = { level: 0, heading: null, content: [], children: [] };
+    var stack = [root];
+    lines.forEach(function (line) {
+      var match = /^(#{2,6})\s+.*$/.exec(line);
+      if (match) {
+        var node = { level: match[1].length, heading: line, content: [], children: [] };
+        while (stack.length > 1 && stack[stack.length - 1].level >= node.level) stack.pop();
+        stack[stack.length - 1].children.push(node);
+        stack.push(node);
+      } else {
+        stack[stack.length - 1].content.push(line);
+      }
+    });
+    function render(node) {
+      var blocks = [];
+      var bodyText = node.content.join('\n').trim();
+      if (bodyText) blocks.push(bodyText);
+      node.children.forEach(function (child) {
+        var rendered = render(child);
+        if (rendered) blocks.push(rendered);
+      });
+      if (!node.heading) return blocks.join('\n\n');
+      if (!blocks.length) return '';
+      return node.heading + '\n' + blocks.join('\n\n');
+    }
+    return render(root);
   }
 
   function setGateMsg(message, kind) {
@@ -832,9 +882,6 @@
   function updateOcPreview() {
     if (!preview) return;
     var name = ocNameInput ? ocNameInput.value.trim() : '';
-    var pronouns = ocPronounsInput ? ocPronounsInput.value.trim() : '';
-    var age = ocAgeInput ? ocAgeInput.value.trim() : '';
-    var role = ocRoleInput ? ocRoleInput.value.trim() : '';
     var short = ocShortInput ? ocShortInput.value.trim() : '';
     var story = ocStorySelect ? ocStorySelect.value : '';
     var fic = story ? findFic(story) : null;
@@ -844,9 +891,12 @@
       state.portraitUrl ||
       (state.editing && state.editing.kind === 'oc' ? state.editing.existingPortrait : '');
     var facts = [];
-    if (pronouns) facts.push(pronouns);
-    if (age) facts.push('age ' + age);
-    if (role) facts.push(role);
+    ocFieldInputs.forEach(function (el) {
+      var value = String(el.value || '').trim();
+      if (!value) return;
+      var label = el.getAttribute('data-oc-label') || el.getAttribute('data-oc-field');
+      facts.push(label + ': ' + value);
+    });
 
     preview.innerHTML =
       '<article class="post post--chapter">' +
@@ -866,10 +916,18 @@
       '<h2 class="post-title">' +
       esc(name || 'character name') +
       '</h2>' +
-      (facts.length ? '<p class="compose-hint">' + esc(facts.join(' · ')) + '</p>' : '') +
+      (facts.length
+        ? '<div class="compose-hint">' +
+          facts
+            .map(function (fact) {
+              return '<div>' + esc(fact) + '</div>';
+            })
+            .join('') +
+          '</div>'
+        : '') +
       (short ? '<p class="oc-short">' + esc(short) + '</p>' : '') +
       '<div class="prose prose--post">' +
-      mdBlock(text) +
+      mdBlock(stripEmptyOcSections(text)) +
       '</div>' +
       (tags.length
         ? '<footer class="post-foot"><div class="tags">' +
@@ -1627,9 +1685,7 @@
         resetDeleteConfirm();
         setMode('oc');
         if (ocNameInput) ocNameInput.value = data.name || ocLabelFromFile(item.name);
-        if (ocPronounsInput) ocPronounsInput.value = data.pronouns || '';
-        if (ocAgeInput) ocAgeInput.value = data.age || '';
-        if (ocRoleInput) ocRoleInput.value = data.role || '';
+        fillOcFields(data);
         if (ocStorySelect) {
           ocStorySelect.value = data.story || '';
           if (data.story && ocStorySelect.value !== data.story) {
@@ -1880,9 +1936,6 @@
       chapterTitleInput,
       chapterTextInput,
       ocNameInput,
-      ocPronounsInput,
-      ocAgeInput,
-      ocRoleInput,
       ocColorInput,
       ocShortInput,
       ocTagsInput,
@@ -1890,6 +1943,10 @@
     ].forEach(function (el) {
       if (el) el.value = '';
     });
+    ocFieldInputs.forEach(function (el) {
+      el.value = '';
+    });
+    if (ocTextInput) ocTextInput.value = OC_TEXT_TEMPLATE;
     if (ocStorySelect) ocStorySelect.value = '';
     if (ocPortraitInput) ocPortraitInput.value = '';
     if (imageInput) imageInput.value = '';
@@ -2514,9 +2571,7 @@
     }
     var fields = {
       name: name,
-      pronouns: ocPronounsInput ? ocPronounsInput.value.trim() : '',
-      age: ocAgeInput ? ocAgeInput.value.trim() : '',
-      role: ocRoleInput ? ocRoleInput.value.trim() : '',
+      profile: readOcFields(),
       story: ocStorySelect ? ocStorySelect.value : '',
       color: color,
       short: ocShortInput ? ocShortInput.value.trim() : '',
@@ -2819,6 +2874,7 @@
 
   if (dateInput && !dateInput.value) dateInput.value = today();
   if (storySelect && !findFic(storySelect.value)) storySelect.value = '__new';
+  if (ocTextInput && !ocTextInput.value) ocTextInput.value = OC_TEXT_TEMPLATE;
   setType('text');
   syncStoryFields();
   setMode('post');
