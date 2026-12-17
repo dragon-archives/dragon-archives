@@ -46,6 +46,18 @@
   var tagsInput = byId('compose-tags');
   var typeButtons = Array.prototype.slice.call(root.querySelectorAll('[data-post-type]'));
   var forEls = Array.prototype.slice.call(root.querySelectorAll('[data-for]'));
+  var modeButtons = Array.prototype.slice.call(root.querySelectorAll('[data-post-mode]'));
+  var modeBodies = Array.prototype.slice.call(root.querySelectorAll('[data-mode-body]'));
+  var storySelect = byId('compose-story');
+  var storyEls = Array.prototype.slice.call(root.querySelectorAll('[data-story]'));
+  var storyTitleInput = byId('compose-story-title');
+  var storySummaryInput = byId('compose-story-summary');
+  var storyStatusSelect = byId('compose-story-status');
+  var storyTagsInput = byId('compose-story-tags');
+  var storyWattpadInput = byId('compose-story-wattpad');
+  var storyCoverInput = byId('compose-story-cover');
+  var chapterTitleInput = byId('compose-chapter-title');
+  var chapterTextInput = byId('compose-chapter-text');
 
   var fics = [];
   try {
@@ -56,6 +68,7 @@
   }
 
   var state = {
+    mode: 'post',
     type: 'text',
     token: '',
     user: '',
@@ -63,6 +76,10 @@
     imageUrl: '',
     imageBusy: false,
     imageRun: 0,
+    cover: null,
+    coverUrl: '',
+    coverBusy: false,
+    coverRun: 0,
     publishing: false,
   };
 
@@ -141,6 +158,25 @@
       };
       reader.readAsDataURL(blob);
     });
+  }
+
+  function b64ToUtf8(base64) {
+    var bin = atob(String(base64 || '').replace(/\s+/g, ''));
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  function chapterMarkdown(title, body) {
+    var clean = String(title || '').replace(/\s+/g, ' ').trim();
+    if (/^[\[\]"']/.test(clean)) clean = '"' + clean.replace(/"/g, "'") + '"';
+    return (
+      '---\ntitle: ' +
+      clean +
+      '\n---\n\n' +
+      String(body || '').replace(/\r\n/g, '\n').trim() +
+      '\n'
+    );
   }
 
   function setMessage(el, message, kind) {
@@ -337,6 +373,30 @@
     );
   }
 
+  function getFile(path) {
+    return api('/repos/' + REPO + '/contents/' + encodeURI(path) + '?ref=' + encodeURIComponent(BRANCH)).then(
+      function (res) {
+        if (res.status === 404) return null;
+        if (!res.ok) throw new Error(apiError(res));
+        return {
+          sha: res.data && res.data.sha,
+          text: b64ToUtf8(res.data && typeof res.data.content === 'string' ? res.data.content : ''),
+        };
+      }
+    );
+  }
+
+  function putFile(path, text, message, sha) {
+    var body = { message: message, content: utf8ToBase64(text), branch: BRANCH };
+    if (sha) body.sha = sha;
+    return api('/repos/' + REPO + '/contents/' + encodeURI(path), { method: 'PUT', body: body }).then(
+      function (res) {
+        if (!res.ok) throw new Error(apiError(res));
+        return res.data;
+      }
+    );
+  }
+
   /* ---------- connect / disconnect ---------- */
 
   function showEditor() {
@@ -407,6 +467,56 @@
     updatePreview();
   }
 
+  function isNewStory() {
+    return !storySelect || storySelect.value === '__new' || !findFic(storySelect.value);
+  }
+
+  function updatePublishLabel() {
+    if (!publishBtn || state.publishing) return;
+    if (state.mode === 'post') {
+      publishBtn.textContent = 'publish post';
+    } else {
+      publishBtn.textContent = isNewStory() ? 'create story' : 'publish chapter';
+    }
+  }
+
+  function setMode(mode) {
+    state.mode = mode;
+    modeButtons.forEach(function (button) {
+      var on = button.getAttribute('data-post-mode') === mode;
+      button.classList.toggle('is-active', on);
+      button.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    modeBodies.forEach(function (el) {
+      el.hidden = el.getAttribute('data-mode-body') !== mode;
+    });
+    updatePublishLabel();
+    updatePreview();
+  }
+
+  function syncStoryFields() {
+    var isNew = isNewStory();
+    storyEls.forEach(function (el) {
+      el.hidden = el.getAttribute('data-story') === 'new' ? !isNew : isNew;
+    });
+    updatePublishLabel();
+    updatePreview();
+  }
+
+  function readStoryTags() {
+    var raw = storyTagsInput ? storyTagsInput.value : '';
+    var seen = [];
+    raw
+      .split(',')
+      .map(function (tag) {
+        return tag.trim().replace(/^#+/, '').toLowerCase().replace(/\s+/g, ' ');
+      })
+      .forEach(function (tag) {
+        if (tag && seen.indexOf(tag) === -1) seen.push(tag);
+      });
+    return seen;
+  }
+
   function readTags() {
     var raw = tagsInput ? tagsInput.value : '';
     var tags = raw
@@ -434,8 +544,74 @@
     return count + ' ' + word + (count === 1 ? '' : 's');
   }
 
+  function updateStoryPreview() {
+    if (!preview) return;
+    var isNew = isNewStory();
+    var fic = isNew ? null : findFic(storySelect ? storySelect.value : '');
+    var chapterTitle = chapterTitleInput ? chapterTitleInput.value.trim() : '';
+    var chapterText = chapterTextInput ? chapterTextInput.value : '';
+    var num = isNew ? 1 : (fic ? fic.chapters + 1 : 1);
+    var pad = String(num).length < 2 ? '0' + num : String(num);
+    var storyTitle = isNew
+      ? (storyTitleInput ? storyTitleInput.value.trim() : '')
+      : fic
+        ? fic.title
+        : 'story';
+    var headKind = isNew ? 'new story' : 'chapter ' + pad;
+    var headDate = isNew ? 'draft' : storyTitle;
+    var content = '';
+
+    if (isNew) {
+      var summary = storySummaryInput ? storySummaryInput.value.trim() : '';
+      var statusVal = storyStatusSelect ? storyStatusSelect.value : 'ongoing';
+      var tagList = [statusVal].concat(readStoryTags());
+      content =
+        (state.coverUrl
+          ? '<figure class="post-art"><img src="' + state.coverUrl + '" alt=""></figure>'
+          : '') +
+        '<h2 class="post-title">' +
+        esc(storyTitle || 'untitled story') +
+        '</h2>' +
+        (summary
+          ? '<div class="prose prose--post">' + mdBlock(summary) + '</div>'
+          : '<p class="empty-note">add a summary to describe the story.</p>') +
+        '<div class="tags">' +
+        tagList
+          .map(function (tag) {
+            return '<span class="tag tag-static">#' + esc(tag) + '</span>';
+          })
+          .join('') +
+        '</div>';
+    } else {
+      content =
+        '<h2 class="post-title">' +
+        esc(chapterTitle || 'untitled chapter') +
+        '</h2>' +
+        '<div class="prose prose--post">' +
+        mdBlock(chapterText) +
+        '</div>';
+    }
+
+    preview.innerHTML =
+      '<article class="post post--chapter">' +
+      '<header class="post-head">' +
+      '<span class="post-kind">' +
+      esc(headKind) +
+      '</span>' +
+      '<time class="post-date">' +
+      esc(headDate) +
+      '</time>' +
+      '</header>' +
+      content +
+      '</article>';
+  }
+
   function updatePreview() {
     if (!preview) return;
+    if (state.mode === 'story') {
+      updateStoryPreview();
+      return;
+    }
     var type = state.type;
     var date = (dateInput && dateInput.value) || today();
     var title = titleInput ? titleInput.value.trim() : '';
@@ -624,28 +800,89 @@
     state.imageUrl = '';
   }
 
+  function clearCover() {
+    if (state.coverUrl) {
+      try {
+        URL.revokeObjectURL(state.coverUrl);
+      } catch (error) {}
+    }
+    state.cover = null;
+    state.coverUrl = '';
+  }
+
   /* ---------- publish ---------- */
 
   function resetForm() {
-    [titleInput, textInput, sourceInput, noteInput, altInput, captionInput, tagsInput].forEach(
-      function (el) {
-        if (el) el.value = '';
-      }
-    );
+    [
+      titleInput,
+      textInput,
+      sourceInput,
+      noteInput,
+      altInput,
+      captionInput,
+      tagsInput,
+      storyTitleInput,
+      storySummaryInput,
+      storyTagsInput,
+      storyWattpadInput,
+      chapterTitleInput,
+      chapterTextInput,
+    ].forEach(function (el) {
+      if (el) el.value = '';
+    });
     if (imageInput) imageInput.value = '';
     if (fanartCheck) fanartCheck.checked = false;
+    if (storyStatusSelect) storyStatusSelect.value = 'ongoing';
+    if (storyCoverInput) storyCoverInput.value = '';
     clearImage();
+    clearCover();
+    updatePublishLabel();
     updatePreview();
+  }
+
+  function startBusy() {
+    state.publishing = true;
+    if (publishBtn) {
+      publishBtn.disabled = true;
+      publishBtn.textContent = 'publishing…';
+    }
+    setFormMsg('', '');
+  }
+
+  function stopBusy() {
+    state.publishing = false;
+    if (publishBtn) publishBtn.disabled = false;
+    updatePublishLabel();
+  }
+
+  function finishStory(slug, label) {
+    stopBusy();
+    resetForm();
+    if (formMsg) {
+      formMsg.className = 'compose-msg is-ok';
+      formMsg.innerHTML =
+        esc(label) +
+        ' the story page updates in about a minute. <a class="text-link" href="/stories/' +
+        esc(encodeURIComponent(slug)) +
+        '/">open the story</a>';
+    }
   }
 
   function publish(event) {
     if (event) event.preventDefault();
     if (state.publishing) return;
-    if (state.imageBusy) {
+    if (state.imageBusy || state.coverBusy) {
       setFormMsg('Wait for the image to finish preparing, then publish.', 'error');
       return;
     }
+    if (state.mode === 'story') {
+      publishStory();
+    } else {
+      publishPost();
+    }
+  }
 
+  function publishPost() {
     var type = state.type;
     var date = dateInput ? dateInput.value : '';
     var title = titleInput ? titleInput.value.trim() : '';
@@ -696,12 +933,7 @@
     var seed = title || (type === 'quote' ? text : '') || (fic ? fic.title : '') || type;
     var base = date + '-' + (slugify(seed) || type);
 
-    state.publishing = true;
-    if (publishBtn) {
-      publishBtn.disabled = true;
-      publishBtn.textContent = 'publishing…';
-    }
-    setFormMsg('', '');
+    startBusy();
 
     var chosenBase = '';
     var attempt = 1;
@@ -753,11 +985,7 @@
         });
       })
       .then(function () {
-        state.publishing = false;
-        if (publishBtn) {
-          publishBtn.disabled = false;
-          publishBtn.textContent = 'publish post';
-        }
+        stopBusy();
         resetForm();
         if (formMsg) {
           formMsg.className = 'compose-msg is-ok';
@@ -766,11 +994,189 @@
         }
       })
       .catch(function (error) {
-        state.publishing = false;
-        if (publishBtn) {
-          publishBtn.disabled = false;
-          publishBtn.textContent = 'publish post';
+        stopBusy();
+        setFormMsg(
+          error && error.message ? error.message : 'Something went wrong. Try again.',
+          'error'
+        );
+      });
+  }
+
+  function publishStory() {
+    var isNew = isNewStory();
+    var chapterTitle = chapterTitleInput ? chapterTitleInput.value.trim() : '';
+    var chapterText = chapterTextInput ? chapterTextInput.value.replace(/\r\n/g, '\n').trim() : '';
+    if (!chapterTitle) {
+      setFormMsg('Give the chapter a title.', 'error');
+      return;
+    }
+    if (!chapterText) {
+      setFormMsg('Write or paste the chapter text.', 'error');
+      return;
+    }
+    var chSlugBase = slugify(chapterTitle) || 'chapter';
+
+    if (isNew) {
+      var storyTitle = storyTitleInput ? storyTitleInput.value.trim() : '';
+      if (!storyTitle) {
+        setFormMsg('Give the story a title.', 'error');
+        return;
+      }
+      var summary = storySummaryInput ? storySummaryInput.value.trim() : '';
+      var status = storyStatusSelect ? storyStatusSelect.value : 'ongoing';
+      if (['ongoing', 'complete', 'hiatus'].indexOf(status) === -1) status = 'ongoing';
+      var tags = readStoryTags();
+      var wattpad = storyWattpadInput ? storyWattpadInput.value.trim() : '';
+      if (wattpad && !/^https?:\/\//.test(wattpad)) {
+        setFormMsg('The Wattpad link should start with https://', 'error');
+        return;
+      }
+
+      startBusy();
+      var base = slugify(storyTitle) || 'story';
+      var folder = '';
+      var coverPath = '';
+      var attempt = 1;
+
+      function chooseFolder() {
+        var candidate = attempt === 1 ? base : base + '-' + attempt;
+        return fileExists('content/fics/' + candidate + '/fic.json').then(function (found) {
+          if (found) {
+            attempt++;
+            return chooseFolder();
+          }
+          folder = candidate;
+        });
+      }
+
+      chooseFolder()
+        .then(function () {
+          if (!state.cover) return null;
+          var coverBase = 'cover-' + folder;
+          var coverAttempt = 1;
+
+          function chooseCover() {
+            var name =
+              (coverAttempt === 1 ? coverBase : coverBase + '-' + coverAttempt) +
+              '.' +
+              state.cover.ext;
+            return fileExists('assets/images/' + name).then(function (found) {
+              if (found) {
+                coverAttempt++;
+                return chooseCover();
+              }
+              return name;
+            });
+          }
+
+          return chooseCover().then(function (name) {
+            var imagePath = 'assets/images/' + name;
+            return blobToBase64(state.cover.blob).then(function (content) {
+              return api('/repos/' + REPO + '/contents/' + encodeURI(imagePath), {
+                method: 'PUT',
+                body: {
+                  message: 'Add cover for story ' + folder,
+                  content: content,
+                  branch: BRANCH,
+                },
+              }).then(function (res) {
+                if (!res.ok) throw new Error(apiError(res));
+                coverPath = '/' + imagePath;
+              });
+            });
+          });
+        })
+        .then(function () {
+          var chapterFile = 'chapters/01-' + chSlugBase + '.md';
+          return putFile(
+            'content/fics/' + folder + '/' + chapterFile,
+            chapterMarkdown(chapterTitle, chapterText),
+            'Add chapter 1: ' + chapterTitle + ' to ' + storyTitle
+          );
+        })
+        .then(function () {
+          var meta = {
+            title: storyTitle,
+            summary: summary,
+            status: status,
+            tags: tags,
+          };
+          if (coverPath) meta.cover = coverPath;
+          if (wattpad) meta.wattpad = wattpad;
+          return putFile(
+            'content/fics/' + folder + '/fic.json',
+            JSON.stringify(meta, null, 2) + '\n',
+            'Create story: ' + storyTitle
+          );
+        })
+        .then(function () {
+          finishStory(folder, 'story created!');
+        })
+        .catch(function (error) {
+          stopBusy();
+          setFormMsg(
+            error && error.message ? error.message : 'Something went wrong. Try again.',
+            'error'
+          );
+        });
+      return;
+    }
+
+    var fic = findFic(storySelect ? storySelect.value : '');
+    if (!fic) {
+      setFormMsg('Pick a story for this chapter.', 'error');
+      return;
+    }
+
+    startBusy();
+    var n = (fic.chapters || 0) + 1;
+    var chosenFile = '';
+
+    function chooseChapter() {
+      var pad = String(n).length < 2 ? '0' + n : String(n);
+      var file = 'chapters/' + pad + '-' + chSlugBase + '.md';
+      return fileExists('content/fics/' + fic.slug + '/' + file).then(function (found) {
+        if (found) {
+          n++;
+          return chooseChapter();
         }
+        chosenFile = file;
+      });
+    }
+
+    chooseChapter()
+      .then(function () {
+        return putFile(
+          'content/fics/' + fic.slug + '/' + chosenFile,
+          chapterMarkdown(chapterTitle, chapterText),
+          'Add chapter ' + n + ': ' + chapterTitle + ' to ' + fic.title
+        );
+      })
+      .then(function () {
+        return getFile('content/fics/' + fic.slug + '/fic.json');
+      })
+      .then(function (current) {
+        if (!current) throw new Error('Could not read the story info file for ' + fic.title + '.');
+        var meta;
+        try {
+          meta = JSON.parse(current.text);
+        } catch (error) {
+          throw new Error('The story info file has a format problem, so the chapter was not added to its list.');
+        }
+        if (!Array.isArray(meta.chapters)) return null;
+        meta.chapters.push({ file: chosenFile });
+        return putFile(
+          'content/fics/' + fic.slug + '/fic.json',
+          JSON.stringify(meta, null, 2) + '\n',
+          'Add chapter ' + n + ' to ' + fic.title,
+          current.sha
+        );
+      })
+      .then(function () {
+        finishStory(fic.slug, 'chapter posted!');
+      })
+      .catch(function (error) {
+        stopBusy();
         setFormMsg(
           error && error.message ? error.message : 'Something went wrong. Try again.',
           'error'
@@ -785,6 +1191,16 @@
       setType(button.getAttribute('data-post-type'));
     });
   });
+
+  modeButtons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      setMode(button.getAttribute('data-post-mode'));
+    });
+  });
+
+  if (storySelect) {
+    storySelect.addEventListener('change', syncStoryFields);
+  }
 
   if (form) {
     form.addEventListener('submit', publish);
@@ -830,6 +1246,47 @@
     });
   }
 
+  if (storyCoverInput) {
+    storyCoverInput.addEventListener('change', function () {
+      var run = ++state.coverRun;
+      clearCover();
+      var file = storyCoverInput.files && storyCoverInput.files[0];
+      if (!file) {
+        state.coverBusy = false;
+        setFormMsg('', '');
+        updatePreview();
+        return;
+      }
+      if (!/^image\//.test(file.type)) {
+        setFormMsg('That file is not an image. Pick a JPG, PNG, or WebP.', 'error');
+        storyCoverInput.value = '';
+        updatePreview();
+        return;
+      }
+      state.coverBusy = true;
+      setFormMsg('preparing cover…', '');
+      prepareImage(file)
+        .then(function (out) {
+          if (run !== state.coverRun) return;
+          state.coverBusy = false;
+          state.cover = out;
+          state.coverUrl = URL.createObjectURL(out.blob);
+          setFormMsg(out.note || '', '');
+          updatePreview();
+        })
+        .catch(function (error) {
+          if (run !== state.coverRun) return;
+          state.coverBusy = false;
+          setFormMsg(
+            error && error.message ? error.message : 'Could not read that image. Try another file.',
+            'error'
+          );
+          storyCoverInput.value = '';
+          updatePreview();
+        });
+    });
+  }
+
   if (connectBtn) connectBtn.addEventListener('click', connect);
   if (tokenInput) {
     tokenInput.addEventListener('keydown', function (event) {
@@ -842,7 +1299,10 @@
   if (disconnectBtn) disconnectBtn.addEventListener('click', disconnect);
 
   if (dateInput && !dateInput.value) dateInput.value = today();
+  if (storySelect && !findFic(storySelect.value)) storySelect.value = '__new';
   setType('text');
+  syncStoryFields();
+  setMode('post');
 
   // Restore a saved connection.
   state.token = getStored(TOKEN_KEY);

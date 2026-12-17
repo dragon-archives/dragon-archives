@@ -2974,6 +2974,14 @@ body.theme-open {
   min-height: 84px;
 }
 
+.compose-textarea--tall {
+  min-height: 300px;
+}
+
+.compose-story-hint {
+  margin: -8px 0 16px;
+}
+
 .compose-file {
   max-width: 100%;
   font-family: var(--font-ui);

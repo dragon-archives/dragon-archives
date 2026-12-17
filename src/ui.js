@@ -906,13 +906,13 @@ function renderComposePage(archive) {
     ${pageHead({
       eyebrow: 'quick post',
       title: 'new post',
-      lead: 'write a post and publish it right here. it shows up on the feed in about a minute.',
+      lead: 'write a post or a new chapter and publish it right here. it shows up on the site in about a minute.',
     })}
     <section class="compose" data-compose data-repo="${esc(repo)}" data-branch="main">
       <div class="compose-gate" data-compose-gate>
         <p class="eyebrow">one-time setup</p>
         <h2 class="compose-gate-title">connect github</h2>
-        <p class="compose-gate-text">Posting saves your post to the shared archive folder for you, so you never edit files by hand. Do this setup once on each device.</p>
+        <p class="compose-gate-text">Posting saves your post or chapter to the shared archive folder for you, so you never edit files by hand. Do this setup once on each device.</p>
         <ol class="compose-steps">
           <li>Open <a class="text-link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">github.com/settings/personal-access-tokens/new</a>.</li>
           <li>Give the token a name, like <code>archive poster</code>. Pick any expiration date.</li>
@@ -936,6 +936,14 @@ function renderComposePage(archive) {
             <button type="button" class="link-btn" data-compose-disconnect>disconnect</button>
           </div>
           <form class="compose-form" data-compose-form novalidate>
+            <fieldset class="compose-block">
+              <legend class="compose-label">what are you posting?</legend>
+              <div class="seg compose-seg" role="radiogroup" aria-label="Post or story">
+                <button type="button" class="seg-btn is-active" data-post-mode="post" role="radio" aria-checked="true">feed post</button>
+                <button type="button" class="seg-btn" data-post-mode="story" role="radio" aria-checked="false">story chapter</button>
+              </div>
+            </fieldset>
+            <div data-mode-body="post">
             <fieldset class="compose-block">
               <legend class="compose-label">what kind of post?</legend>
               <div class="seg compose-seg" role="radiogroup" aria-label="Post type">
@@ -994,9 +1002,59 @@ function renderComposePage(archive) {
               <input class="compose-input" id="compose-tags" name="tags" type="text" placeholder="fic update, announcement">
               <p class="compose-hint">Tags become clickable filters on the feed. Start a tag with <code>fic:</code> or <code>oc:</code> to link a story or character.</p>
             </div>
+            </div>
+            <div data-mode-body="story" hidden>
+              <div class="compose-field">
+                <label class="compose-label" for="compose-story">story</label>
+                <select class="compose-input compose-select" id="compose-story">${ficOptions}<option value="__new">＋ start a new story</option></select>
+              </div>
+              <p class="compose-hint compose-story-hint" data-story="existing">the new chapter goes at the end of this story. it shows on the story page as soon as the site updates.</p>
+              <div data-story="new">
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-story-title">story title</label>
+                  <input class="compose-input" id="compose-story-title" type="text" maxlength="120" placeholder="my new story">
+                </div>
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-story-summary">summary <span class="compose-opt">(optional)</span></label>
+                  <textarea class="compose-input compose-textarea compose-textarea--short" id="compose-story-summary" rows="3" placeholder="one or two lines about the story"></textarea>
+                </div>
+                <div class="compose-row">
+                  <div class="compose-field">
+                    <label class="compose-label" for="compose-story-status">status</label>
+                    <select class="compose-input compose-select" id="compose-story-status">
+                      <option value="ongoing">ongoing</option>
+                      <option value="complete">complete</option>
+                      <option value="hiatus">on hold</option>
+                    </select>
+                  </div>
+                  <div class="compose-field">
+                    <label class="compose-label" for="compose-story-tags">tags <span class="compose-opt">(separate with commas)</span></label>
+                    <input class="compose-input" id="compose-story-tags" type="text" placeholder="inazuma, football, sports">
+                  </div>
+                </div>
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-story-wattpad">wattpad link <span class="compose-opt">(optional)</span></label>
+                  <input class="compose-input" id="compose-story-wattpad" type="url" placeholder="https://www.wattpad.com/story/...">
+                </div>
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-story-cover">cover image <span class="compose-opt">(optional)</span></label>
+                  <input class="compose-file" id="compose-story-cover" type="file" accept="image/png,image/jpeg,image/webp">
+                  <p class="compose-hint">JPG, PNG, or WebP. Shrunk to 1600 px before upload. A 3:4 portrait looks best.</p>
+                </div>
+              </div>
+              <div class="compose-field">
+                <label class="compose-label" for="compose-chapter-title">chapter title</label>
+                <input class="compose-input" id="compose-chapter-title" type="text" maxlength="140" placeholder="chapter one">
+              </div>
+              <div class="compose-field">
+                <label class="compose-label" for="compose-chapter-text">chapter text</label>
+                <textarea class="compose-input compose-textarea compose-textarea--tall" id="compose-chapter-text" rows="14" placeholder="paste or write the chapter here…"></textarea>
+                <p class="compose-hint">You can use **bold**, *italic*, [links](https://example.com), lists, quotes, and ## headings. Leave a blank line between paragraphs.</p>
+              </div>
+            </div>
             <div class="compose-actions">
               <button type="submit" class="btn btn-primary" data-compose-publish>publish post</button>
-              <span class="compose-hint">Publishing adds the post to the site. The feed updates in about a minute.</span>
+              <span class="compose-hint">Publishing saves this to the site. It updates in about a minute.</span>
             </div>
             <p class="compose-msg" data-compose-form-msg role="status" aria-live="polite"></p>
           </form>
@@ -1011,7 +1069,7 @@ function renderComposePage(archive) {
 
   return layout(archive, {
     title: 'new post',
-    description: 'Write a new feed post for the archive.',
+    description: 'Write a new feed post, story chapter, or story for the archive.',
     active: 'post',
     body,
     scripts: ['/assets/compose.js'],
