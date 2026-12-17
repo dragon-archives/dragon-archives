@@ -177,7 +177,7 @@ const kb = (bytes) => `${(bytes / 1024).toFixed(0)} KB`;
 /* ---------- 2. wait for the zip import limit before touching the site ---------- */
 
 async function waitForZipLimit() {
-  for (let attempt = 1; attempt <= 20; attempt++) {
+  for (let attempt = 1; attempt <= 4; attempt++) {
     let response;
     try {
       response = await apiFetch(`${API}/limits`, { headers: authHeaders() }, 'check limits');
@@ -193,13 +193,19 @@ async function waitForZipLimit() {
     }
     if (!zipLimit || !(Number(zipLimit.remaining) <= 0)) return;
     const reset = Number(zipLimit.reset);
-    let wait = reset > 1e9 ? reset - Date.now() : reset > 0 ? reset * 1000 : 15000;
-    if (wait < 1000) wait = 1000;
-    wait = Math.min(wait + 1500, 600000);
-    console.log(`zip import limit is in use; waiting ${Math.ceil(wait / 1000)}s before deploy ...`);
-    await Bun.sleep(wait);
+    const wait = reset > 1e9 ? reset - Date.now() : reset > 0 ? reset * 1000 : 0;
+    if (!(wait > 0)) {
+      // The counter says busy but the reset time is missing or already past.
+      // Waiting on it loops forever, so give it a short pause and try the deploy.
+      console.log('zip import limit shows in use with no future reset time; trying the deploy anyway ...');
+      await Bun.sleep(15000);
+      return;
+    }
+    const sleepMs = Math.min(wait + 1500, 600000);
+    console.log(`zip import limit is in use; waiting ${Math.ceil(sleepMs / 1000)}s before deploy ...`);
+    await Bun.sleep(sleepMs);
   }
-  throw new Error('zip import limit did not reset in time.');
+  console.log('zip import limit still looks busy; trying the deploy anyway ...');
 }
 
 /* ---------- 3. upload the zip as a big upload ---------- */
