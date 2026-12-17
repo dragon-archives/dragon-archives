@@ -61,12 +61,13 @@ The site has its own post form at https://drakonverse.nekoweb.org/compose/ — c
 
 - **feed post**: pick **text**, **quote**, **image**, or **fic update**, write the post, check the live preview, and press **publish post**.
 - **story chapter**: pick an existing story and add the next chapter, or choose **start a new story** to make a new story with its title, summary, status, tags, optional cover and Wattpad link, plus its first chapter. Press **publish chapter** or **create story**.
+- **edit or delete**: choose **feed post** or **chapter**, pick the item from the list, then press **edit** or **delete**. Editing opens the item in the form; change it and press **save changes**. Deleting asks for a second click on the same button to confirm. Deleting a chapter also removes it from the story's chapter list in `fic.json`. Deleting an image post leaves its image file in `assets/images/`.
 
 Publishing saves `content/posts/<date>-<name>.json` for feed posts, or `content/fics/<story>/chapters/NN-name.md` for chapters, in the GitHub repo through the GitHub API. For a story with an explicit chapter list in `fic.json`, the form adds the new chapter to that list too. A new story is saved without a chapter list, so later chapters are picked up by filename. An uploaded image or cover is saved to `assets/images/` at the same time (big images are shrunk to 1600 px in the browser first). Then the normal GitHub Action rebuilds the site and uploads it to Nekoweb in about a minute.
 - The first time on a device, connect a GitHub token. The page shows the steps. In short: open https://github.com/settings/personal-access-tokens/new, give the token access to only `Sepheru/dragon-archives`, and set **Contents** under repository permissions to **Read and write**.
 - Zay needs collaborator access on the repo before their token can post. Invite them under **Settings → Collaborators**.
 - The token is kept in this browser's local storage only. It is never written into the site files. Use **disconnect** to remove it from the browser, or revoke the token on GitHub at any time.
-- The form needs JavaScript and internet access. It commits straight to `main`, so a post or chapter goes live without opening GitHub. Only new items can be made on the page; to edit or delete a post, chapter, or story details, use GitHub.com or edit the files locally.
+- The form needs JavaScript and internet access. It commits straight to `main`, so changes go live without opening GitHub. Story details (title, summary, status, cover, tags) still need GitHub.com or a local edit for now.
 - The repo name is in `content/site.json` under `repo`. Change it there if the repo is renamed. The branch is `main`.
 
 ## Add a feed post

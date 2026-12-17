@@ -936,13 +936,18 @@ function renderComposePage(archive) {
             <button type="button" class="link-btn" data-compose-disconnect>disconnect</button>
           </div>
           <form class="compose-form" data-compose-form novalidate>
-            <fieldset class="compose-block">
-              <legend class="compose-label">what are you posting?</legend>
-              <div class="seg compose-seg" role="radiogroup" aria-label="Post or story">
+            <fieldset class="compose-block" data-compose-modes>
+              <legend class="compose-label">what do you want to do?</legend>
+              <div class="seg compose-seg" role="radiogroup" aria-label="Post, story, or edit">
                 <button type="button" class="seg-btn is-active" data-post-mode="post" role="radio" aria-checked="true">feed post</button>
                 <button type="button" class="seg-btn" data-post-mode="story" role="radio" aria-checked="false">story chapter</button>
+                <button type="button" class="seg-btn" data-post-mode="manage" role="radio" aria-checked="false">edit or delete</button>
               </div>
             </fieldset>
+            <div class="compose-editing" data-compose-editing hidden>
+              <span data-compose-editing-label>editing</span>
+              <button type="button" class="link-btn" data-compose-cancel-edit>cancel edit</button>
+            </div>
             <div data-mode-body="post">
             <fieldset class="compose-block">
               <legend class="compose-label">what kind of post?</legend>
@@ -1052,7 +1057,41 @@ function renderComposePage(archive) {
                 <p class="compose-hint">You can use **bold**, *italic*, [links](https://example.com), lists, quotes, and ## headings. Leave a blank line between paragraphs.</p>
               </div>
             </div>
-            <div class="compose-actions">
+            <div data-mode-body="manage" hidden>
+              <fieldset class="compose-block">
+                <legend class="compose-label">edit or delete</legend>
+                <div class="seg compose-seg" role="radiogroup" aria-label="Post or chapter">
+                  <button type="button" class="seg-btn is-active" data-manage-kind="post" role="radio" aria-checked="true">feed post</button>
+                  <button type="button" class="seg-btn" data-manage-kind="chapter" role="radio" aria-checked="false">chapter</button>
+                </div>
+              </fieldset>
+              <div data-manage-body="post">
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-manage-post">post</label>
+                  <select class="compose-input compose-select" id="compose-manage-post"><option value="">choose a post…</option></select>
+                </div>
+                <div class="compose-actions">
+                  <button type="button" class="btn btn-primary" data-manage-edit-post>edit post</button>
+                  <button type="button" class="btn btn-ghost compose-danger" data-manage-delete-post>delete post</button>
+                </div>
+              </div>
+              <div data-manage-body="chapter" hidden>
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-manage-story">story</label>
+                  <select class="compose-input compose-select" id="compose-manage-story">${ficOptions || '<option value="">no stories yet</option>'}</select>
+                </div>
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-manage-chapter">chapter</label>
+                  <select class="compose-input compose-select" id="compose-manage-chapter"><option value="">choose a story first</option></select>
+                </div>
+                <div class="compose-actions">
+                  <button type="button" class="btn btn-primary" data-manage-edit-chapter>edit chapter</button>
+                  <button type="button" class="btn btn-ghost compose-danger" data-manage-delete-chapter>delete chapter</button>
+                </div>
+              </div>
+              <p class="compose-hint compose-delete-note">editing opens the item in the editor. deleting asks you to confirm first: click the delete button twice. after deleting, the site updates in about a minute.</p>
+            </div>
+            <div class="compose-actions" data-compose-publish-row>
               <button type="submit" class="btn btn-primary" data-compose-publish>publish post</button>
               <span class="compose-hint">Publishing saves this to the site. It updates in about a minute.</span>
             </div>

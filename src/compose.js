@@ -58,6 +58,20 @@
   var storyCoverInput = byId('compose-story-cover');
   var chapterTitleInput = byId('compose-chapter-title');
   var chapterTextInput = byId('compose-chapter-text');
+  var modesFieldset = root.querySelector('[data-compose-modes]');
+  var editingBanner = root.querySelector('[data-compose-editing]');
+  var editingLabel = root.querySelector('[data-compose-editing-label]');
+  var cancelEditBtn = root.querySelector('[data-compose-cancel-edit]');
+  var publishRow = root.querySelector('[data-compose-publish-row]');
+  var manageKindButtons = Array.prototype.slice.call(root.querySelectorAll('[data-manage-kind]'));
+  var manageBodies = Array.prototype.slice.call(root.querySelectorAll('[data-manage-body]'));
+  var managePostSelect = byId('compose-manage-post');
+  var manageStorySelect = byId('compose-manage-story');
+  var manageChapterSelect = byId('compose-manage-chapter');
+  var editPostBtn = root.querySelector('[data-manage-edit-post]');
+  var deletePostBtn = root.querySelector('[data-manage-delete-post]');
+  var editChapterBtn = root.querySelector('[data-manage-edit-chapter]');
+  var deleteChapterBtn = root.querySelector('[data-manage-delete-chapter]');
 
   var fics = [];
   try {
@@ -81,6 +95,12 @@
     coverBusy: false,
     coverRun: 0,
     publishing: false,
+    loadingEdit: false,
+    manageKind: 'post',
+    managePosts: null,
+    manageChapters: null,
+    pendingDelete: '',
+    editing: null,
   };
 
   /* ---------- storage ---------- */
@@ -185,6 +205,38 @@
     el.className = el.className.replace(/\s*is-(error|ok)\b/g, '');
     if (message && kind === 'error') el.className += ' is-error';
     if (message && kind === 'ok') el.className += ' is-ok';
+  }
+
+  function setOkHtml(html) {
+    if (!formMsg) return;
+    formMsg.className = 'compose-msg is-ok';
+    formMsg.innerHTML = html;
+  }
+
+  function parseChapter(text) {
+    var lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+    if (lines[0] === '---') {
+      var close = -1;
+      for (var i = 1; i < lines.length; i++) {
+        if (lines[i] === '---') {
+          close = i;
+          break;
+        }
+      }
+      if (close !== -1) {
+        var title = '';
+        for (var j = 1; j < close; j++) {
+          var match = /^title:\s*(.*)$/.exec(lines[j]);
+          if (match) {
+            title = match[1].trim();
+            if (/^".*"$/.test(title) || /^'.*'$/.test(title)) title = title.slice(1, -1);
+            break;
+          }
+        }
+        return { title: title, body: lines.slice(close + 1).join('\n').replace(/^\n+/, '') };
+      }
+    }
+    return { title: '', body: String(text || '') };
   }
 
   function setGateMsg(message, kind) {
@@ -473,9 +525,11 @@
 
   function updatePublishLabel() {
     if (!publishBtn || state.publishing) return;
-    if (state.mode === 'post') {
+    if (state.editing) {
+      publishBtn.textContent = 'save changes';
+    } else if (state.mode === 'post') {
       publishBtn.textContent = 'publish post';
-    } else {
+    } else if (state.mode === 'story') {
       publishBtn.textContent = isNewStory() ? 'create story' : 'publish chapter';
     }
   }
@@ -490,6 +544,9 @@
     modeBodies.forEach(function (el) {
       el.hidden = el.getAttribute('data-mode-body') !== mode;
     });
+    if (publishRow) publishRow.hidden = mode === 'manage';
+    resetDeleteConfirm();
+    if (mode === 'manage') onEnterManage();
     updatePublishLabel();
     updatePreview();
   }
@@ -550,7 +607,12 @@
     var fic = isNew ? null : findFic(storySelect ? storySelect.value : '');
     var chapterTitle = chapterTitleInput ? chapterTitleInput.value.trim() : '';
     var chapterText = chapterTextInput ? chapterTextInput.value : '';
-    var num = isNew ? 1 : (fic ? fic.chapters + 1 : 1);
+    var editingChapterNum = 0;
+    if (state.editing && state.editing.kind === 'chapter' && state.editing.chapterFile) {
+      var numMatch = /^(\d+)/.exec(state.editing.chapterFile);
+      if (numMatch) editingChapterNum = Number(numMatch[1]);
+    }
+    var num = isNew ? 1 : editingChapterNum || (fic ? fic.chapters + 1 : 1);
     var pad = String(num).length < 2 ? '0' + num : String(num);
     var storyTitle = isNew
       ? (storyTitleInput ? storyTitleInput.value.trim() : '')
@@ -608,6 +670,10 @@
 
   function updatePreview() {
     if (!preview) return;
+    if (state.mode === 'manage') {
+      updateManagePreview();
+      return;
+    }
     if (state.mode === 'story') {
       updateStoryPreview();
       return;
@@ -639,10 +705,13 @@
     } else if (type === 'image') {
       var alt = altInput ? altInput.value.trim() : '';
       var caption = captionInput ? captionInput.value : '';
+      var imageSrc =
+        state.imageUrl ||
+        (state.editing && state.editing.kind === 'post' ? state.editing.existingImage : '');
       content =
-        (state.imageUrl
+        (imageSrc
           ? '<figure class="post-art"><img src="' +
-            state.imageUrl +
+            imageSrc +
             '" alt="' +
             esc(alt || title || 'artwork') +
             '"></figure>'
@@ -810,6 +879,508 @@
     state.coverUrl = '';
   }
 
+  /* ---------- edit and delete ---------- */
+
+  function postKindLabel(data) {
+    var type = data.type || 'text';
+    if (type === 'image') {
+      return Array.isArray(data.tags) && data.tags.indexOf('fanart') !== -1 ? 'fanart' : 'image';
+    }
+    if (type === 'fic') return 'fic update';
+    return type;
+  }
+
+  function postSummary(data, name) {
+    var type = data.type || 'text';
+    var text = '';
+    if (type === 'fic') text = data.note || '';
+    else if (type === 'image') text = data.title || data.caption || '';
+    else if (type === 'quote') text = data.text || '';
+    else text = data.title || data.text || '';
+    text = String(text)
+      .replace(/[*_`#>\[\]()]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (text.length > 48) text = text.slice(0, 47) + '…';
+    return (
+      (data.date || '') +
+      ' · ' +
+      postKindLabel(data) +
+      (text ? ' — ' + text : ' — ' + String(name || '').replace(/\.json$/, ''))
+    );
+  }
+
+  function chapterLabelFromFile(name) {
+    return String(name || '')
+      .replace(/\.md$/i, '')
+      .replace(/^(\d+)-?/, '$1 · ')
+      .replace(/-/g, ' ');
+  }
+
+  function selectedManagePost() {
+    var items = state.managePosts || [];
+    var value = managePostSelect ? managePostSelect.value : '';
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].path === value) return items[i];
+    }
+    return null;
+  }
+
+  function fillManagePosts() {
+    if (!managePostSelect) return;
+    var items = state.managePosts || [];
+    if (!items.length) {
+      managePostSelect.innerHTML = '<option value="">no posts yet</option>';
+      return;
+    }
+    var current = managePostSelect.value;
+    managePostSelect.innerHTML = items
+      .map(function (item) {
+        return (
+          '<option value="' +
+          esc(item.path) +
+          '">' +
+          esc(postSummary(item.data, item.name)) +
+          '</option>'
+        );
+      })
+      .join('');
+    if (current && items.some(function (item) { return item.path === current; })) {
+      managePostSelect.value = current;
+    }
+  }
+
+  function loadManagePosts() {
+    if (!managePostSelect) return;
+    if (state.managePosts && state.managePosts.length) {
+      fillManagePosts();
+      updatePreview();
+      return;
+    }
+    managePostSelect.innerHTML = '<option value="">loading posts…</option>';
+    api('/repos/' + REPO + '/contents/content/posts?ref=' + encodeURIComponent(BRANCH))
+      .then(function (res) {
+        if (res.status === 404) return [];
+        if (!res.ok) throw new Error(apiError(res));
+        var files = (res.data || [])
+          .filter(function (entry) {
+            return entry && entry.type === 'file' && /\.json$/i.test(entry.name);
+          })
+          .sort(function (a, b) {
+            return b.name.localeCompare(a.name);
+          });
+        return Promise.all(
+          files.map(function (entry) {
+            return api(
+              '/repos/' + REPO + '/contents/' + encodeURI(entry.path) + '?ref=' + encodeURIComponent(BRANCH)
+            ).then(function (fileRes) {
+              if (!fileRes.ok) return null;
+              var text = b64ToUtf8(
+                fileRes.data && typeof fileRes.data.content === 'string' ? fileRes.data.content : ''
+              );
+              var data = null;
+              try {
+                data = JSON.parse(text);
+              } catch (error) {
+                data = null;
+              }
+              return {
+                path: entry.path,
+                name: entry.name,
+                sha: (fileRes.data && fileRes.data.sha) || entry.sha,
+                data: data || {},
+              };
+            });
+          })
+        );
+      })
+      .then(function (items) {
+        state.managePosts = items.filter(Boolean);
+        fillManagePosts();
+        updatePreview();
+      })
+      .catch(function (error) {
+        state.managePosts = null;
+        managePostSelect.innerHTML = '<option value="">could not load posts</option>';
+        setFormMsg(error && error.message ? error.message : 'Could not load posts from GitHub.', 'error');
+      });
+  }
+
+  function loadManageChapters() {
+    if (!manageChapterSelect || !manageStorySelect) return;
+    var slug = manageStorySelect.value;
+    if (!slug) {
+      manageChapterSelect.innerHTML = '<option value="">no stories yet</option>';
+      return;
+    }
+    manageChapterSelect.innerHTML = '<option value="">loading chapters…</option>';
+    api(
+      '/repos/' + REPO + '/contents/' + encodeURI('content/fics/' + slug + '/chapters') + '?ref=' + encodeURIComponent(BRANCH)
+    )
+      .then(function (res) {
+        if (res.status === 404) return [];
+        if (!res.ok) throw new Error(apiError(res));
+        return (res.data || [])
+          .filter(function (entry) {
+            return entry && entry.type === 'file' && /\.md$/i.test(entry.name);
+          })
+          .sort(function (a, b) {
+            return a.name.localeCompare(b.name);
+          });
+      })
+      .then(function (files) {
+        state.manageChapters = files.map(function (entry) {
+          return { name: entry.name, path: entry.path, sha: entry.sha };
+        });
+        var current = manageChapterSelect.value;
+        if (!files.length) {
+          manageChapterSelect.innerHTML = '<option value="">no chapters yet</option>';
+        } else {
+          manageChapterSelect.innerHTML = files
+            .map(function (entry) {
+              return (
+                '<option value="' +
+                esc(entry.name) +
+                '">' +
+                esc(chapterLabelFromFile(entry.name)) +
+                '</option>'
+              );
+            })
+            .join('');
+          if (current && files.some(function (file) { return file.name === current; })) {
+            manageChapterSelect.value = current;
+          }
+        }
+        updatePreview();
+      })
+      .catch(function (error) {
+        state.manageChapters = [];
+        manageChapterSelect.innerHTML = '<option value="">could not load chapters</option>';
+        setFormMsg(error && error.message ? error.message : 'Could not load chapters from GitHub.', 'error');
+      });
+  }
+
+  function resetDeleteConfirm() {
+    state.pendingDelete = '';
+    if (deletePostBtn) {
+      deletePostBtn.textContent = 'delete post';
+      deletePostBtn.classList.remove('is-armed');
+    }
+    if (deleteChapterBtn) {
+      deleteChapterBtn.textContent = 'delete chapter';
+      deleteChapterBtn.classList.remove('is-armed');
+    }
+  }
+
+  function onEnterManage() {
+    setFormMsg('', '');
+    if (state.manageKind === 'chapter') loadManageChapters();
+    else loadManagePosts();
+  }
+
+  function setManageKind(kind, skipReload) {
+    state.manageKind = kind;
+    manageKindButtons.forEach(function (button) {
+      var on = button.getAttribute('data-manage-kind') === kind;
+      button.classList.toggle('is-active', on);
+      button.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    manageBodies.forEach(function (el) {
+      el.hidden = el.getAttribute('data-manage-body') !== kind;
+    });
+    resetDeleteConfirm();
+    setFormMsg('', '');
+    if (!skipReload) {
+      if (kind === 'chapter') loadManageChapters();
+      else loadManagePosts();
+    }
+    updatePreview();
+  }
+
+  function updateManagePreview() {
+    if (!preview) return;
+    var kind = state.manageKind;
+    var text = 'choose a post or chapter to edit or delete.';
+    if (kind === 'post') {
+      var item = selectedManagePost();
+      if (item) text = postSummary(item.data, item.name);
+    } else {
+      var slug = manageStorySelect ? manageStorySelect.value : '';
+      var fic = slug ? findFic(slug) : null;
+      var file = manageChapterSelect ? manageChapterSelect.value : '';
+      if (fic && file) text = chapterLabelFromFile(file) + ' · ' + fic.title;
+      else if (fic) text = fic.title + ' · choose a chapter';
+    }
+    preview.innerHTML =
+      '<article class="post post--chapter">' +
+      '<header class="post-head">' +
+      '<span class="post-kind">manage</span>' +
+      '<time class="post-date">' +
+      (kind === 'chapter' ? 'chapter' : 'post') +
+      '</time>' +
+      '</header>' +
+      '<div class="prose prose--post"><p>' +
+      esc(text) +
+      '</p></div>' +
+      '</article>';
+  }
+
+  function showEditingBanner(label) {
+    if (modesFieldset) modesFieldset.hidden = true;
+    if (editingBanner) editingBanner.hidden = false;
+    if (editingLabel) editingLabel.textContent = label;
+    updatePublishLabel();
+  }
+
+  function hideEditingBanner() {
+    if (modesFieldset) modesFieldset.hidden = false;
+    if (editingBanner) editingBanner.hidden = true;
+  }
+
+  function enterEditPost() {
+    var item = selectedManagePost();
+    if (!item) {
+      setFormMsg('Pick a post first.', 'error');
+      return;
+    }
+    var data = item.data || {};
+    var type = ['text', 'quote', 'image', 'fic'].indexOf(data.type) === -1 ? 'text' : data.type;
+    state.editing = {
+      kind: 'post',
+      path: item.path,
+      sha: item.sha,
+      existingImage: data.image || '',
+    };
+    resetDeleteConfirm();
+    setMode('post');
+    if (dateInput) dateInput.value = data.date || today();
+    if (titleInput) titleInput.value = data.title || '';
+    if (textInput) textInput.value = data.text || '';
+    if (sourceInput) sourceInput.value = data.source || '';
+    if (noteInput) noteInput.value = data.note || '';
+    if (altInput) altInput.value = data.alt || '';
+    if (captionInput) captionInput.value = data.caption || '';
+    if (tagsInput) tagsInput.value = Array.isArray(data.tags) ? data.tags.join(', ') : '';
+    if (fanartCheck) {
+      fanartCheck.checked =
+        type === 'image' && Array.isArray(data.tags) && data.tags.indexOf('fanart') !== -1;
+    }
+    if (ficSelect && type === 'fic') ficSelect.value = data.fic || '';
+    if (imageInput) imageInput.value = '';
+    clearImage();
+    setType(type);
+    setFormMsg('', '');
+    showEditingBanner('editing post: ' + postSummary(data, item.name));
+  }
+
+  function enterEditChapter() {
+    if (state.loadingEdit) return;
+    var slug = manageStorySelect ? manageStorySelect.value : '';
+    var file = manageChapterSelect ? manageChapterSelect.value : '';
+    var fic = slug ? findFic(slug) : null;
+    if (!fic) {
+      setFormMsg('Pick a story first.', 'error');
+      return;
+    }
+    if (!file) {
+      setFormMsg('Pick a chapter first.', 'error');
+      return;
+    }
+    var path = 'content/fics/' + slug + '/chapters/' + file;
+    state.loadingEdit = true;
+    setFormMsg('loading chapter…', '');
+    getFile(path)
+      .then(function (fileData) {
+        state.loadingEdit = false;
+        if (!fileData) throw new Error('Could not find that chapter file.');
+        var parsed = parseChapter(fileData.text);
+        state.editing = {
+          kind: 'chapter',
+          path: path,
+          sha: fileData.sha,
+          ficSlug: slug,
+          chapterFile: file,
+        };
+        resetDeleteConfirm();
+        setMode('story');
+        if (storySelect) {
+          storySelect.value = slug;
+          storySelect.disabled = true;
+        }
+        syncStoryFields();
+        if (chapterTitleInput) chapterTitleInput.value = parsed.title || chapterLabelFromFile(file);
+        if (chapterTextInput) chapterTextInput.value = parsed.body || '';
+        setFormMsg('', '');
+        showEditingBanner(
+          'editing chapter: ' + (parsed.title || chapterLabelFromFile(file)) + ' · ' + fic.title
+        );
+        updatePreview();
+      })
+      .catch(function (error) {
+        state.loadingEdit = false;
+        setFormMsg(error && error.message ? error.message : 'Could not load that chapter.', 'error');
+      });
+  }
+
+  function cancelEdit() {
+    if (!state.editing) return;
+    state.editing = null;
+    if (storySelect) storySelect.disabled = false;
+    hideEditingBanner();
+    resetForm();
+    setFormMsg('', '');
+    setMode('post');
+  }
+
+  function exitEdit(returnTo) {
+    state.editing = null;
+    if (storySelect) storySelect.disabled = false;
+    hideEditingBanner();
+    resetForm();
+    if (returnTo === 'post' || returnTo === 'chapter') {
+      state.manageKind = returnTo;
+      setMode('manage');
+      setManageKind(returnTo, true);
+    } else {
+      setMode('post');
+    }
+  }
+
+  function handleDeletePost() {
+    if (!deletePostBtn) return;
+    var item = selectedManagePost();
+    if (!item) {
+      setFormMsg('Pick a post to delete first.', 'error');
+      return;
+    }
+    var key = 'post:' + item.path;
+    if (state.pendingDelete !== key) {
+      resetDeleteConfirm();
+      state.pendingDelete = key;
+      deletePostBtn.textContent = 'confirm delete post';
+      deletePostBtn.classList.add('is-armed');
+      setFormMsg('Press "confirm delete post" again to remove this post. This cannot be undone from this page.', '');
+      return;
+    }
+    state.pendingDelete = '';
+    deletePostBtn.disabled = true;
+    if (editPostBtn) editPostBtn.disabled = true;
+    deletePostBtn.textContent = 'deleting…';
+    api('/repos/' + REPO + '/contents/' + encodeURI(item.path), {
+      method: 'DELETE',
+      body: {
+        message: 'Delete post: ' + item.name.replace(/\.json$/, ''),
+        sha: item.sha,
+        branch: BRANCH,
+      },
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error(apiError(res));
+        resetDeleteConfirm();
+        deletePostBtn.disabled = false;
+        if (editPostBtn) editPostBtn.disabled = false;
+        state.managePosts = null;
+        loadManagePosts();
+        setOkHtml(
+          'post deleted! the feed updates in about a minute. <a class="text-link" href="/">open the feed</a>'
+        );
+      })
+      .catch(function (error) {
+        deletePostBtn.disabled = false;
+        if (editPostBtn) editPostBtn.disabled = false;
+        resetDeleteConfirm();
+        setFormMsg(error && error.message ? error.message : 'Could not delete that post. Try again.', 'error');
+      });
+  }
+
+  function handleDeleteChapter() {
+    if (!deleteChapterBtn) return;
+    var slug = manageStorySelect ? manageStorySelect.value : '';
+    var file = manageChapterSelect ? manageChapterSelect.value : '';
+    var fic = slug ? findFic(slug) : null;
+    if (!fic) {
+      setFormMsg('Pick a story first.', 'error');
+      return;
+    }
+    if (!file) {
+      setFormMsg('Pick a chapter to delete first.', 'error');
+      return;
+    }
+    var key = 'chapter:' + slug + ':' + file;
+    if (state.pendingDelete !== key) {
+      resetDeleteConfirm();
+      state.pendingDelete = key;
+      deleteChapterBtn.textContent = 'confirm delete chapter';
+      deleteChapterBtn.classList.add('is-armed');
+      setFormMsg('Press "confirm delete chapter" again to remove this chapter. This cannot be undone from this page.', '');
+      return;
+    }
+    state.pendingDelete = '';
+    deleteChapterBtn.disabled = true;
+    if (editChapterBtn) editChapterBtn.disabled = true;
+    deleteChapterBtn.textContent = 'deleting…';
+    var chapterRel = 'chapters/' + file;
+    var chapterPath = 'content/fics/' + slug + '/' + chapterRel;
+    getFile('content/fics/' + slug + '/fic.json')
+      .then(function (current) {
+        if (!current) return null;
+        var meta;
+        try {
+          meta = JSON.parse(current.text);
+        } catch (error) {
+          throw new Error('The story info file has a format problem.');
+        }
+        if (!Array.isArray(meta.chapters)) return null;
+        var before = meta.chapters.length;
+        meta.chapters = meta.chapters.filter(function (entry) {
+          var entryFile = typeof entry === 'string' ? entry : entry && entry.file;
+          return entryFile !== chapterRel;
+        });
+        if (meta.chapters.length === before) return null;
+        return putFile(
+          'content/fics/' + slug + '/fic.json',
+          JSON.stringify(meta, null, 2) + '\n',
+          'Remove chapter from ' + fic.title,
+          current.sha
+        );
+      })
+      .then(function () {
+        return getFile(chapterPath);
+      })
+      .then(function (chapterFile) {
+        if (!chapterFile) throw new Error('Could not find that chapter file in the repo.');
+        return api('/repos/' + REPO + '/contents/' + encodeURI(chapterPath), {
+          method: 'DELETE',
+          body: {
+            message: 'Delete chapter: ' + file + ' from ' + fic.title,
+            sha: chapterFile.sha,
+            branch: BRANCH,
+          },
+        }).then(function (res) {
+          if (!res.ok) throw new Error(apiError(res));
+        });
+      })
+      .then(function () {
+        resetDeleteConfirm();
+        deleteChapterBtn.disabled = false;
+        if (editChapterBtn) editChapterBtn.disabled = false;
+        if (manageStorySelect) manageStorySelect.value = slug;
+        state.manageChapters = null;
+        loadManageChapters();
+        setOkHtml(
+          'chapter deleted! the story page updates in about a minute. <a class="text-link" href="/stories/' +
+            esc(encodeURIComponent(slug)) +
+            '/">open the story</a>'
+        );
+      })
+      .catch(function (error) {
+        deleteChapterBtn.disabled = false;
+        if (editChapterBtn) editChapterBtn.disabled = false;
+        resetDeleteConfirm();
+        setFormMsg(error && error.message ? error.message : 'Could not delete that chapter. Try again.', 'error');
+      });
+  }
+
   /* ---------- publish ---------- */
 
   function resetForm() {
@@ -871,6 +1442,7 @@
   function publish(event) {
     if (event) event.preventDefault();
     if (state.publishing) return;
+    if (state.mode === 'manage') return;
     if (state.imageBusy || state.coverBusy) {
       setFormMsg('Wait for the image to finish preparing, then publish.', 'error');
       return;
@@ -901,7 +1473,8 @@
       setFormMsg(type === 'quote' ? 'Write the quote first.' : 'Write something in the post text.', 'error');
       return;
     }
-    if (type === 'image' && !state.image) {
+    var editingPost = state.editing && state.editing.kind === 'post' ? state.editing : null;
+    if (type === 'image' && !state.image && !(editingPost && editingPost.existingImage)) {
       setFormMsg('Choose an image for this post.', 'error');
       return;
     }
@@ -928,6 +1501,81 @@
       if (note) post.note = note;
     }
     post.tags = tags;
+
+    if (editingPost) {
+      startBusy();
+      var saveEditedPost = function () {
+        if (type !== 'image') return Promise.resolve();
+        if (!state.image) {
+          post.image = editingPost.existingImage;
+          return Promise.resolve();
+        }
+        var baseName = String(editingPost.path.split('/').pop() || 'post').replace(/\.json$/, '');
+        var imageName = '';
+        var imageAttempt = 1;
+
+        function chooseImageName() {
+          var candidate =
+            (imageAttempt === 1 ? baseName : baseName + '-' + imageAttempt) + '.' + state.image.ext;
+          return fileExists('assets/images/' + candidate).then(function (found) {
+            if (found) {
+              imageAttempt++;
+              return chooseImageName();
+            }
+            imageName = candidate;
+          });
+        }
+
+        return chooseImageName().then(function () {
+          var imagePath = 'assets/images/' + imageName;
+          post.image = '/' + imagePath;
+          return blobToBase64(state.image.blob).then(function (content) {
+            return api('/repos/' + REPO + '/contents/' + encodeURI(imagePath), {
+              method: 'PUT',
+              body: {
+                message: 'Add image for post ' + baseName,
+                content: content,
+                branch: BRANCH,
+              },
+            }).then(function (res) {
+              if (!res.ok) throw new Error(apiError(res));
+            });
+          });
+        });
+      };
+
+      saveEditedPost()
+        .then(function () {
+          return api('/repos/' + REPO + '/contents/' + encodeURI(editingPost.path), {
+            method: 'PUT',
+            body: {
+              message:
+                'Update post: ' + (title || text.slice(0, 60) || editingPost.path.split('/').pop()),
+              content: utf8ToBase64(JSON.stringify(post, null, 2) + '\n'),
+              branch: BRANCH,
+              sha: editingPost.sha,
+            },
+          }).then(function (res) {
+            if (!res.ok) throw new Error(apiError(res));
+          });
+        })
+        .then(function () {
+          stopBusy();
+          state.managePosts = null;
+          exitEdit('post');
+          setOkHtml(
+            'changes saved! the feed updates in about a minute. <a class="text-link" href="/">open the feed</a>'
+          );
+        })
+        .catch(function (error) {
+          stopBusy();
+          setFormMsg(
+            error && error.message ? error.message : 'Something went wrong. Try again.',
+            'error'
+          );
+        });
+      return;
+    }
 
     var fic = type === 'fic' ? findFic(ficSlug) : null;
     var seed = title || (type === 'quote' ? text : '') || (fic ? fic.title : '') || type;
@@ -1015,6 +1663,35 @@
       return;
     }
     var chSlugBase = slugify(chapterTitle) || 'chapter';
+
+    if (state.editing && state.editing.kind === 'chapter') {
+      var editingChapter = state.editing;
+      var editFic = findFic(editingChapter.ficSlug);
+      startBusy();
+      putFile(
+        editingChapter.path,
+        chapterMarkdown(chapterTitle, chapterText),
+        'Update chapter: ' + chapterTitle + (editFic ? ' in ' + editFic.title : ''),
+        editingChapter.sha
+      )
+        .then(function () {
+          stopBusy();
+          exitEdit('chapter');
+          setOkHtml(
+            'changes saved! the story page updates in about a minute. <a class="text-link" href="/stories/' +
+              esc(encodeURIComponent(editingChapter.ficSlug)) +
+              '/">open the story</a>'
+          );
+        })
+        .catch(function (error) {
+          stopBusy();
+          setFormMsg(
+            error && error.message ? error.message : 'Something went wrong. Try again.',
+            'error'
+          );
+        });
+      return;
+    }
 
     if (isNew) {
       var storyTitle = storyTitleInput ? storyTitleInput.value.trim() : '';
@@ -1201,6 +1878,42 @@
   if (storySelect) {
     storySelect.addEventListener('change', syncStoryFields);
   }
+
+  manageKindButtons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      setManageKind(button.getAttribute('data-manage-kind'));
+    });
+  });
+
+  if (managePostSelect) {
+    managePostSelect.addEventListener('change', function () {
+      resetDeleteConfirm();
+      setFormMsg('', '');
+      updatePreview();
+    });
+  }
+
+  if (manageStorySelect) {
+    manageStorySelect.addEventListener('change', function () {
+      resetDeleteConfirm();
+      setFormMsg('', '');
+      loadManageChapters();
+    });
+  }
+
+  if (manageChapterSelect) {
+    manageChapterSelect.addEventListener('change', function () {
+      resetDeleteConfirm();
+      setFormMsg('', '');
+      updatePreview();
+    });
+  }
+
+  if (editPostBtn) editPostBtn.addEventListener('click', enterEditPost);
+  if (deletePostBtn) deletePostBtn.addEventListener('click', handleDeletePost);
+  if (editChapterBtn) editChapterBtn.addEventListener('click', enterEditChapter);
+  if (deleteChapterBtn) deleteChapterBtn.addEventListener('click', handleDeleteChapter);
+  if (cancelEditBtn) cancelEditBtn.addEventListener('click', cancelEdit);
 
   if (form) {
     form.addEventListener('submit', publish);

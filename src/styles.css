@@ -2982,6 +2982,48 @@ body.theme-open {
   margin: -8px 0 16px;
 }
 
+.compose-editing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  font-family: var(--font-caps);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--heading);
+  background: var(--surface-2);
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+}
+
+.compose-editing .link-btn {
+  padding-top: 0;
+}
+
+.compose-danger {
+  color: var(--italic);
+}
+
+.compose-danger:hover {
+  border-color: var(--italic);
+  color: var(--italic);
+}
+
+.compose-danger.is-armed {
+  background: var(--italic);
+  border-color: var(--italic);
+  color: var(--surface);
+}
+
+.compose-delete-note {
+  margin-top: 14px;
+}
+
 .compose-file {
   max-width: 100%;
   font-family: var(--font-ui);
