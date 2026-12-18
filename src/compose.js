@@ -517,14 +517,14 @@
       return (
         'Could not open ' +
         REPO +
-        '. Check that you can see this repo on GitHub (ask Sepheru to add you as a collaborator), and that the token can access it.'
+        '. Check that you can see this repo on GitHub (ask Sepheru to add your account to the organization), and that the token can access it.'
       );
     }
     if (res.status === 422) {
       return 'GitHub could not save this post. It may already exist, or the token needs Contents read and write access.';
     }
     if (res.status === 409) {
-      return 'GitHub reported a conflict. Try publishing again.';
+      return 'GitHub reported a conflict because the file changed since you opened it. Reload the page, open the item again, and save again.';
     }
     var detail = res.data && res.data.message ? ' GitHub says: ' + res.data.message : '';
     return 'GitHub request failed (' + res.status + ').' + detail;
@@ -550,9 +550,11 @@
                 login +
                 '". If it does not open, ask Sepheru to add "' +
                 login +
-                '" as a collaborator on the repo (Settings → Collaborators), then accept the invite. If it does open, make a new token with Repository access set to Only select repositories → ' +
+                '" to the organization that owns the repo. If it does open, make a new token with Resource owner set to ' +
+                REPO.split('/')[0] +
+                ', Repository access set to Only select repositories → ' +
                 REPO +
-                ', and Contents set to Read and write.';
+                ', and Contents set to Read and write. If the org needs to approve the token, wait for approval before you connect.';
             }
             return { ok: false, status: repoRes.status, message: message, login: login };
           }
@@ -988,7 +990,7 @@
       content =
         (imageSrc
           ? '<figure class="post-art"><img src="' +
-            imageSrc +
+            esc(imageSrc) +
             '" alt="' +
             esc(alt || title || 'artwork') +
             '"></figure>'

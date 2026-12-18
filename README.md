@@ -37,7 +37,7 @@ deploy.js                uploads dist/ to Nekoweb
 
 You can do all of this on GitHub.com. You do not need to install anything.
 
-1. Open the repo: https://github.com/Sepheru/dragon-archives
+1. Open the repo: https://github.com/dragon-archives/dragon-archives
 2. Open the folder `content`, then `posts`. Each file in there is one feed post.
 3. **Edit a post:** click the file, click the pencil icon near the top right, change the words, then click **Commit changes**.
 4. **Delete a placeholder post:** open the file, click the trash can icon near the top right, then click **Commit changes**.
@@ -67,8 +67,8 @@ The site has its own post form at https://drakonverse.nekoweb.org/compose/ — c
 
 Publishing saves `content/posts/<date>-<name>.json` for feed posts, `content/fics/<story>/chapters/NN-name.md` for chapters, `content/ocs/<name>.md` for characters, or updates `content/fics/<story>/fic.json` for story details, in the GitHub repo through the GitHub API. For a story with an explicit chapter list in `fic.json`, the form adds the new chapter to that list too. A new story is saved without a chapter list, so later chapters are picked up by filename. An uploaded image, cover, or portrait is saved to `assets/images/` at the same time (big images are shrunk to 1600 px in the browser first). Then the normal GitHub Action rebuilds the site and uploads it to Nekoweb in about a minute.
 - The **+ post** button and the footer **new post** link only show when this browser has a working token for the repo. Other visitors do not see them. This hides the buttons only: the `/compose/` page still opens if someone types the link, but it shows the connect box, and nothing can be saved without a token that can write to the repo.
-- The first time on a device, connect a GitHub token. The page shows the steps. In short: open https://github.com/settings/personal-access-tokens/new, give the token access to only `Sepheru/dragon-archives`, and set **Contents** under repository permissions to **Read and write**.
-- Zay needs collaborator access on the repo before their token can post. Invite them under **Settings → Collaborators**.
+- The first time on a device, connect a GitHub token. The page shows the steps. In short: open https://github.com/settings/personal-access-tokens/new, set **Resource owner** to `dragon-archives`, give the token access to only `dragon-archives/dragon-archives`, and set **Contents** under repository permissions to **Read and write**. If the organization needs to approve the token, wait for the approval before you connect.
+- Zay must be a member of the `dragon-archives` organization before their token can post. Add them under the organization's **People** page.
 - The token is kept in this browser's local storage only. It is never written into the site files. Use **disconnect** to remove it from the browser, or revoke the token on GitHub at any time.
 - The form needs JavaScript and internet access. It commits straight to `main`, so changes go live without opening GitHub. Deleting a whole story and changing its shelf order still need GitHub.com or a local edit for now.
 - The repo name is in `content/site.json` under `repo`. Change it there if the repo is renamed. The branch is `main`.
@@ -213,7 +213,7 @@ git config --global user.email "you@example.com"
 ```
 
 5. Open the **Actions** tab and check that "Build and deploy to Nekoweb" passes. It runs on every push to `main`, and you can also start it by hand from that tab.
-6. Open **Settings → Collaborators → Add people** and invite Zay's GitHub account.
+6. Add Zay's GitHub account to the `dragon-archives` organization under the organization's **People** page, then give them write access on the repo under **Settings → Collaborators and teams**.
 
 ### Everyday use
 

@@ -975,8 +975,9 @@ function renderComposePage(archive) {
         <p class="compose-gate-text">Posting saves your post, chapter, or character to the shared archive folder for you, so you never edit files by hand. Do this setup once on each device.</p>
         <ol class="compose-steps">
           <li>Open <a class="text-link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">github.com/settings/personal-access-tokens/new</a>.</li>
+          <li>Set <strong>Resource owner</strong> to the organization <code>${esc(repo.split('/')[0])}</code>. Do not leave it on your own account, or the token cannot see the repo.</li>
           <li>Give the token a name, like <code>archive poster</code>. Pick any expiration date.</li>
-          <li>Under <strong>Repository access</strong>, pick <strong>Only select repositories</strong>, then choose <code>${esc(repo)}</code>. Ask Sepheru to add you as a collaborator first if you cannot see it.</li>
+          <li>Under <strong>Repository access</strong>, pick <strong>Only select repositories</strong>, then choose <code>${esc(repo)}</code>. Ask Sepheru to add your GitHub account to the organization first if you cannot see it. If the org needs to approve the token, wait for approval before you connect.</li>
           <li>Under <strong>Permissions</strong> → <strong>Repository permissions</strong>, set <strong>Contents</strong> to <strong>Read and write</strong>.</li>
           <li>Click <strong>Generate token</strong> and copy the token.</li>
         </ol>
