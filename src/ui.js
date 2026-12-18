@@ -221,7 +221,10 @@ ${body}
   <dialog class="lightbox lightbox--gallery" id="gallery-lightbox" aria-label="Image viewer">
     <div class="lightbox-inner">
       <button type="button" class="lightbox-close" data-gallery-close aria-label="Close viewer">✕</button>
+      <button type="button" class="gallery-nav gallery-nav--prev" data-gallery-prev aria-label="Previous image" hidden>‹</button>
       <div class="gallery-view" data-gallery-view></div>
+      <button type="button" class="gallery-nav gallery-nav--next" data-gallery-next aria-label="Next image" hidden>›</button>
+      <span class="gallery-count" data-gallery-count hidden></span>
       <div class="lightbox-cap" data-gallery-cap hidden>
         <strong data-gallery-title></strong>
         <span data-gallery-desc></span>

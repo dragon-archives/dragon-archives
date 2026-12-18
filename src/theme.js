@@ -416,10 +416,30 @@
     var galleryTitle = galleryDialog.querySelector('[data-gallery-title]');
     var galleryDesc = galleryDialog.querySelector('[data-gallery-desc]');
     var galleryClose = galleryDialog.querySelector('[data-gallery-close]');
+    var galleryPrev = galleryDialog.querySelector('[data-gallery-prev]');
+    var galleryNext = galleryDialog.querySelector('[data-gallery-next]');
+    var galleryCount = galleryDialog.querySelector('[data-gallery-count]');
+    var galleryShots = [];
+    var galleryIndex = 0;
 
     var closeGallery = function () {
       if (typeof galleryDialog.close === 'function') galleryDialog.close();
       else galleryDialog.removeAttribute('open');
+    };
+
+    var showGalleryShot = function (index) {
+      if (!galleryShots.length) return;
+      galleryIndex = (index + galleryShots.length) % galleryShots.length;
+      galleryShots.forEach(function (figure, i) {
+        figure.hidden = i !== galleryIndex;
+      });
+      var many = galleryShots.length > 1;
+      if (galleryCount) {
+        galleryCount.hidden = !many;
+        galleryCount.textContent = many ? galleryIndex + 1 + ' / ' + galleryShots.length : '';
+      }
+      if (galleryPrev) galleryPrev.hidden = !many;
+      if (galleryNext) galleryNext.hidden = !many;
     };
 
     document.addEventListener('click', function (event) {
@@ -460,6 +480,7 @@
       if (!shots.length) return;
 
       galleryView.innerHTML = '';
+      galleryShots = [];
       shots.forEach(function (shot) {
         var figure = document.createElement('figure');
         figure.className = 'gallery-shot';
@@ -468,7 +489,15 @@
         img.alt = shot.alt;
         figure.appendChild(img);
         galleryView.appendChild(figure);
+        galleryShots.push(figure);
       });
+
+      var startIndex = 0;
+      if (wrap) {
+        Array.prototype.forEach.call(wrap.querySelectorAll('[data-gallery-open]'), function (el, i) {
+          if (el === trigger) startIndex = i;
+        });
+      }
 
       var capTitle = trigger.getAttribute('data-title') || '';
       var capDesc = trigger.getAttribute('data-caption') || '';
@@ -477,12 +506,32 @@
         if (galleryTitle) galleryTitle.textContent = capTitle;
         if (galleryDesc) galleryDesc.textContent = capDesc;
       }
-      galleryView.scrollTop = 0;
+      showGalleryShot(startIndex);
       if (typeof galleryDialog.showModal === 'function') galleryDialog.showModal();
       else galleryDialog.setAttribute('open', '');
     });
 
     if (galleryClose) galleryClose.addEventListener('click', closeGallery);
+    if (galleryPrev) {
+      galleryPrev.addEventListener('click', function () {
+        showGalleryShot(galleryIndex - 1);
+      });
+    }
+    if (galleryNext) {
+      galleryNext.addEventListener('click', function () {
+        showGalleryShot(galleryIndex + 1);
+      });
+    }
+    galleryDialog.addEventListener('keydown', function (event) {
+      if (galleryShots.length < 2) return;
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        showGalleryShot(galleryIndex - 1);
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        showGalleryShot(galleryIndex + 1);
+      }
+    });
     galleryDialog.addEventListener('click', function (event) {
       if (event.target === galleryDialog) closeGallery();
     });
