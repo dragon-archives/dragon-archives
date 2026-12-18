@@ -537,7 +537,7 @@ function renderStoriesPage(archive, ctx) {
     ${pageHead({
       eyebrow: 'The Archive',
       title: 'Story Shelf',
-      lead: 'All of Zay's fics in one place plus link to Wattpad!!',
+      lead: 'All of Zay\'s fics in one place plus link to Wattpad!!',
     })}
     ${
       fics.length
@@ -743,7 +743,7 @@ function renderFanartPage(archive) {
     ${pageHead({
       eyebrow: 'Made for the Stories',
       title: 'Fanwork Corner',
-      lead: 'Mostly artworks made for Zay's fics!! Click any piece to see it full size teehee.',
+      lead: 'Mostly artworks made for Zay\'s fics!! Click any piece to see it full size teehee.',
     })}
     ${filterBar}
     ${
@@ -808,7 +808,7 @@ function renderWikiPage(archive, ctx) {
     ${pageHead({
       eyebrow: 'The OC Wiki',
       title: 'Characters & Lore',
-      lead: 'Check out Zay's super awesome OCs in here and tidbits about them!!,
+      lead: 'Check out Zay\'s super awesome OCs in here and tidbits about them!!',
     })}
     ${
       ocs.length
