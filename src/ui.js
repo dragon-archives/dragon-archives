@@ -1116,45 +1116,45 @@ function renderComposePage(archive) {
             </div>
             <div data-mode-body="oc" hidden>
               <div class="compose-field">
-                <label class="compose-label" for="compose-oc-name">character name</label>
-                <input class="compose-input" id="compose-oc-name" type="text" maxlength="80" placeholder="nyx arden">
+                <label class="compose-label" for="compose-oc-name">Character Name</label>
+                <input class="compose-input" id="compose-oc-name" type="text" maxlength="80" placeholder="Zayn Drakon">
               </div>
               <div class="compose-row">
                 <div class="compose-field">
-                  <label class="compose-label" for="compose-oc-pronouns">pronouns <span class="compose-opt">(optional)</span></label>
-                  <input class="compose-input" id="compose-oc-pronouns" type="text" maxlength="40" data-oc-field="pronouns" data-oc-label="pronouns" placeholder="she/her">
+                  <label class="compose-label" for="compose-oc-pronouns">Pronouns <span class="compose-opt">(optional)</span></label>
+                  <input class="compose-input" id="compose-oc-pronouns" type="text" maxlength="40" data-oc-field="pronouns" data-oc-label="pronouns" placeholder="he/him">
                 </div>
                 <div class="compose-field">
-                  <label class="compose-label" for="compose-oc-age">age <span class="compose-opt">(optional)</span></label>
+                  <label class="compose-label" for="compose-oc-age">Age <span class="compose-opt">(optional)</span></label>
                   <input class="compose-input" id="compose-oc-age" type="text" maxlength="30" data-oc-field="age" data-oc-label="age" placeholder="19">
                 </div>
               </div>
               <div class="compose-field">
-                <label class="compose-label" for="compose-oc-role">role <span class="compose-opt">(optional)</span></label>
-                <input class="compose-input" id="compose-oc-role" type="text" maxlength="80" data-oc-field="role" data-oc-label="role" placeholder="the reluctant heir">
+                <label class="compose-label" for="compose-oc-role">Role <span class="compose-opt">(optional)</span></label>
+                <input class="compose-input" id="compose-oc-role" type="text" maxlength="80" data-oc-field="role" data-oc-label="role" placeholder="The Shining Dragon">
               </div>
               <div class="compose-row">
                 <div class="compose-field">
-                  <label class="compose-label" for="compose-oc-color">card colour <span class="compose-opt">(optional)</span></label>
-                  <input class="compose-input" id="compose-oc-color" type="text" maxlength="9" placeholder="#189E7E" spellcheck="false">
+                  <label class="compose-label" for="compose-oc-color">Card Color<span class="compose-opt">(optional)</span></label>
+                  <input class="compose-input" id="compose-oc-color" type="text" maxlength="9" placeholder="put hex code here (e.g. #189E7E)" spellcheck="false">
                 </div>
                 <div class="compose-field">
-                  <label class="compose-label" for="compose-oc-story">story <span class="compose-opt">(optional)</span></label>
+                  <label class="compose-label" for="compose-oc-story">Story <span class="compose-opt">(optional)</span></label>
                   <select class="compose-input compose-select" id="compose-oc-story"><option value="">not in a story</option>${ficOptions}</select>
                 </div>
               </div>
               <div class="compose-field">
-                <label class="compose-label" for="compose-oc-short">one-line summary <span class="compose-opt">(optional)</span></label>
-                <input class="compose-input" id="compose-oc-short" type="text" maxlength="160" placeholder="one line for the wiki card">
+                <label class="compose-label" for="compose-oc-short">Character Quote <span class="compose-opt">(optional)</span></label>
+                <input class="compose-input" id="compose-oc-short" type="text" maxlength="160" placeholder="I got that Dragon in me.">
               </div>
               <div class="compose-field">
-                <label class="compose-label" for="compose-oc-tags">tags <span class="compose-opt">(separate with commas)</span></label>
-                <input class="compose-input" id="compose-oc-tags" type="text" placeholder="protagonist, insomniac">
+                <label class="compose-label" for="compose-oc-tags">Tags <span class="compose-opt">(separate with commas)</span></label>
+                <input class="compose-input" id="compose-oc-tags" type="text" placeholder="Storm, Dragonlings, etc.">
               </div>
               <details class="compose-more">
-                <summary class="compose-more-summary">more character details <span class="compose-opt">(all optional)</span></summary>
+                <summary class="compose-more-summary">Character Details <span class="compose-opt">(all optional)</span></summary>
                 <div class="compose-more-body">
-                  <p class="compose-hint">Fill in only what you want. Empty fields do not show on the wiki page.</p>
+                  <p class="compose-hint">Fill in only what you want and add more if needed!</p>
                   ${OC_FIELD_GROUPS.map(
                     (group) => `
                   <div class="compose-oc-group">
@@ -1174,12 +1174,12 @@ function renderComposePage(archive) {
                 </div>
               </details>
               <div class="compose-field">
-                <label class="compose-label" for="compose-oc-portrait">portrait <span class="compose-opt">(optional)</span></label>
+                <label class="compose-label" for="compose-oc-portrait">Portrait <span class="compose-opt">(optional)</span></label>
                 <input class="compose-file" id="compose-oc-portrait" type="file" accept="image/png,image/jpeg,image/webp">
                 <p class="compose-hint">JPG, PNG, or WebP. Shrunk to 1600 px before upload.</p>
               </div>
               <div class="compose-field">
-                <label class="compose-label" for="compose-oc-text">character text</label>
+                <label class="compose-label" for="compose-oc-text">Character Text</label>
                 <textarea class="compose-input compose-textarea compose-textarea--tall" id="compose-oc-text" rows="12" placeholder="## appearance&#10;text here…&#10;&#10;## relationships&#10;- [[rowan-vale|Rowan Vale]] — rival."></textarea>
                 <p class="compose-hint">The text starts with <code>## appearance</code>, <code>## personality</code>, <code>## history</code>, <code>## relationships</code>, and <code>## trivia</code>. Fill only the parts you want; empty sections do not show on the wiki page. Add or remove headings as you like. Link other characters with <code>[[slug|Name]]</code> or <code>[[Name]]</code>. You can also use **bold**, *italic*, lists, and quotes.</p>
               </div>
@@ -1256,8 +1256,8 @@ function renderComposePage(archive) {
     <script type="application/json" id="compose-fics">${ficData}</script>`;
 
   return layout(archive, {
-    title: 'new post',
-    description: 'Write a new feed post, story chapter, character, or story for the archive.',
+    title: 'New Post',
+    description: 'Write a new post, story chapter, character, or story for the archive!',
     active: 'post',
     body,
     scripts: ['/assets/compose.js'],
