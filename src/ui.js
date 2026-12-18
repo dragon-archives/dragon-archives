@@ -1229,7 +1229,7 @@ function renderTierlistPage(archive) {
     ${pageHead({
       eyebrow: 'ranking',
       title: 'Tier List',
-      lead: 'Drag wiki characters into tiers, change each tier name and color, and add up to 20 tiers. Download the finished list as an image. Everything happens in this browser.',
+      lead: 'Now it's time you drag and drop the characters and make an amazing tierlist! I wonder what you'll make today? Oh and don't forget to save! You're only able to make a tier list from characters that exists in the wiki do don't forget to make them!',
     })}
     <section class="tierlist-page" data-tierlist>
       <div class="tierlist-toolbar">
@@ -1251,7 +1251,7 @@ function renderTierlistPage(archive) {
         </div>
         <div class="tierlist-pool-cells" data-tierlist-pool data-pool-drop role="list" aria-label="Unranked characters"></div>
       </section>
-      <p class="compose-hint tierlist-tip">Drag a character into a tier to rank them. Drag a character between tiers to change its place, or back to the unranked list to remove it from the tiers. Use the color box to change a tier color, and type in the colored box to rename the tier. Your changes are saved in this browser only. Up to 20 tiers.</p>
+      <p class="compose-hint tierlist-tip">Drag a character into a tier to rank them. Drag a character between tiers to change its place, or back to the unranked list to remove it from the tiers. Use the color box to change a tier color, and type in the colored box to rename the tier. Your changes are saved in this browser only anddd up to 20 tiers!! You know what's so fun about it? NO WATERMARKS!!</p>
       <script type="application/json" id="tierlist-data">${payload}</script>
     </section>`;
 
@@ -1310,7 +1310,7 @@ function renderComposePage(archive) {
     ${pageHead({
       eyebrow: 'Quick post',
       title: 'New post',
-      lead: 'Write a post, a story chapter, or a character page and publish it right here. It shows up on the site in about a minute!!',
+      lead: 'Write a post, a story chapter, or a character page and publish it right here. It shows up on the site in about a minute so PLEASE WAITTTT!!',
     })}
     <section class="compose" data-compose data-repo="${esc(repo)}" data-branch="main">
       <div class="compose-gate" data-compose-gate>
