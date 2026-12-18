@@ -985,7 +985,7 @@ function renderOcPage(archive, oc, ctx) {
         ${
           oc.backlinks && oc.backlinks.length
             ? `<footer class="backlinks">
-          <h2 class="backlinks-title">linked from</h2>
+          <h2 class="backlinks-title">also mentioned in</h2>
           <div class="chip-row">${oc.backlinks
             .map((other) => `<a class="chip chip-link" href="${other.href}">${esc(other.name)}</a>`)
             .join('')}</div>
