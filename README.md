@@ -183,6 +183,15 @@ Only a connected editor can change the site chart. Connect the same GitHub token
 
 The chart file only stores positions, groups, and arrows. Names and portraits are read from the OC wiki files at build time, so changes to a character page show on the chart after the next build. The default chart is 1300 × 850 units; drag the background or use + / − to zoom on the live page.
 
+## Tier list
+
+The tier list maker is at `/tierlist/`. It uses the characters from `content/ocs/`; they show up in the unranked list with their portrait and name.
+
+- Drag a character into a tier to rank it. Drag a character between tiers to move it, or drag it back to the unranked list to remove it from the tiers.
+- Edit a tier name in its colored box, and use the color box to change its color. Press **+ add tier** to add more, up to 20 tiers. Press **✕** to remove a tier; its characters go back to the unranked list.
+- Press **download image** to save the finished tier list as a PNG picture (2560 pixels wide). The image shows the tier rows and the ranked characters.
+- Everything happens in the browser. Changes stay in this browser as a draft only, and **reset list** returns to the default five tiers (S, A, B, C, D).
+
 ## Markdown you can use
 
 `## heading`, `### heading`, `> quote`, `- list item`, `---` (divider), `**bold**`, `*italic*`, `***bold italic***`, `~~strikethrough~~`, `__underline__`, `||Spoilers||` (hidden until clicked), `[Color text]{#c94a72}` or `[Color text]{red}` (colored text), `` `code` ``, `[text](https://link)`, `[[wiki link]]`, `![caption](/assets/images/name.jpg)` (photo, on its own line), and `<!-- comments -->` (hidden). Use `##` headings in OC pages to build the automatic table of contents. In the chapter editor, the **add photo in chapter** button uploads a photo to `assets/images/` and inserts the photo line at the cursor.

@@ -375,6 +375,7 @@ export function build({ quiet = false } = {}) {
   cpSync(join(ROOT, 'src', 'reader.js'), join(DIST, 'assets', 'reader.js'));
   cpSync(join(ROOT, 'src', 'chart.js'), join(DIST, 'assets', 'chart.js'));
   cpSync(join(ROOT, 'src', 'chart-editor.js'), join(DIST, 'assets', 'chart-editor.js'));
+  cpSync(join(ROOT, 'src', 'tierlist.js'), join(DIST, 'assets', 'tierlist.js'));
   // Service worker must sit at the site root so it can control every page.
   cpSync(join(ROOT, 'src', 'sw.js'), join(DIST, 'sw.js'));
 
@@ -388,6 +389,7 @@ export function build({ quiet = false } = {}) {
     .update(readFileSync(join(ROOT, 'src', 'reader.js')))
     .update(readFileSync(join(ROOT, 'src', 'chart.js')))
     .update(readFileSync(join(ROOT, 'src', 'chart-editor.js')))
+    .update(readFileSync(join(ROOT, 'src', 'tierlist.js')))
     .digest('hex')
     .slice(0, 8);
 

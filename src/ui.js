@@ -158,6 +158,7 @@ function layout(archive, { title = '', description = '', active = '', body = '',
     ['fanart', '/fanart/', 'fanart'],
     ['wiki', '/wiki/', 'wiki'],
     ['chart', '/chart/', 'chart'],
+    ['tiers', '/tierlist/', 'tiers'],
   ];
   const wordmark = esc(site.wordmark).replace(
     '★',
@@ -1211,6 +1212,59 @@ function renderChartEditPage(archive) {
   });
 }
 
+/* ---------- tier list ---------- */
+
+function renderTierlistPage(archive) {
+  const chars = archive.ocs.map((oc) => ({
+    slug: oc.slug,
+    name: oc.name,
+    role: oc.role || '',
+    short: oc.short || '',
+    portrait: oc.portrait || '',
+    color: oc.color || '',
+    href: oc.href,
+  }));
+  const payload = JSON.stringify({ chars }).replace(/</g, '\\u003c');
+  const body = `
+    ${pageHead({
+      eyebrow: 'ranking',
+      title: 'Tier List',
+      lead: 'Drag wiki characters into tiers, change each tier name and color, and add up to 20 tiers. Download the finished list as an image. Everything happens in this browser.',
+    })}
+    <section class="tierlist-page" data-tierlist>
+      <div class="tierlist-toolbar">
+        <div class="tierlist-actions">
+          <button type="button" class="btn btn-ghost btn-small" data-tierlist-add>+ add tier</button>
+          <button type="button" class="btn btn-ghost btn-small" data-tierlist-reset>reset list</button>
+        </div>
+        <div class="tierlist-toolbar-end">
+          <span class="tierlist-status" data-tierlist-status role="status" aria-live="polite"></span>
+          <button type="button" class="btn btn-primary btn-small" data-tierlist-download>download image</button>
+        </div>
+      </div>
+      <p class="compose-hint tierlist-empty" data-tierlist-empty hidden>No characters in the wiki yet. Add a character in the compose editor first. You can still change the tiers now.</p>
+      <div class="tierboard" data-tierlist-board></div>
+      <section class="tierlist-pool">
+        <div class="tierlist-pool-head">
+          <h2 class="tierlist-pool-title">unranked characters</h2>
+          <span class="compose-hint" data-tierlist-pool-count></span>
+        </div>
+        <div class="tierlist-pool-cells" data-tierlist-pool data-pool-drop role="list" aria-label="Unranked characters"></div>
+      </section>
+      <p class="compose-hint tierlist-tip">Drag a character into a tier to rank them. Drag a character between tiers to change its place, or back to the unranked list to remove it from the tiers. Use the color box to change a tier color, and type in the colored box to rename the tier. Your changes are saved in this browser only. Up to 20 tiers.</p>
+      <script type="application/json" id="tierlist-data">${payload}</script>
+    </section>`;
+
+  return layout(archive, {
+    title: 'tier list',
+    description: 'Make a tier list with the wiki characters.',
+    active: 'tiers',
+    wide: true,
+    body,
+    scripts: ['/assets/tierlist.js'],
+  });
+}
+
 /* ---------- compose page ---------- */
 
 function formattingGuide() {
@@ -1657,6 +1711,11 @@ export function renderArchive(archive) {
   pages.push({
     path: 'chart/edit/index.html',
     html: renderChartEditPage(archive),
+  });
+
+  pages.push({
+    path: 'tierlist/index.html',
+    html: renderTierlistPage(archive),
   });
 
   pages.push({
