@@ -180,7 +180,13 @@ function layout(archive, { title = '', description = '', active = '', body = '',
   <a class="skip-link" href="#main">skip to content</a>
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="wordmark" href="/" aria-label="${esc(site.name)} — home">${wordmark}</a>
+      <a class="wordmark" href="/" aria-label="${esc(site.name)} — home">
+        ${site.icon ? `<img class="wordmark-icon" src="${esc(site.icon)}" alt="">` : ''}
+        <span class="wordmark-text">
+          <span class="wordmark-title">${wordmark}</span>
+          ${site.subtitle ? `<span class="wordmark-sub">${esc(site.subtitle)}</span>` : ''}
+        </span>
+      </a>
       <nav class="mainnav" aria-label="Main">
         ${navItems
           .map(

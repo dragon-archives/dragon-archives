@@ -672,6 +672,7 @@ button.tag:hover,
 .wordmark {
   display: inline-flex;
   align-items: center;
+  gap: 10px;
   font-family: var(--font-display);
   font-size: 1.02rem;
   font-weight: 600;
@@ -682,17 +683,32 @@ button.tag:hover,
   color: var(--primary-ink);
 }
 
-.wordmark::before {
-  content: "[";
-  margin-right: 0.5em;
-  font-weight: 500;
-  opacity: 0.85;
+.wordmark-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--primary-ink) 40%, transparent);
 }
 
-.wordmark::after {
-  content: "]";
-  margin-left: 0.5em;
-  font-weight: 500;
+.wordmark-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.05;
+}
+
+.wordmark-title {
+  display: inline-flex;
+  align-items: center;
+}
+
+.wordmark-sub {
+  font-family: var(--font-caps);
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
   opacity: 0.85;
 }
 
