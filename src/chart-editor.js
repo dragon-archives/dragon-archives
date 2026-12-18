@@ -847,8 +847,8 @@
     }
     if (modeNote) {
       modeNote.textContent = draftLoaded
-        ? 'You are editing your own copy from a saved draft in this browser. It is not saved to the site. Press download image when you are done.'
-        : 'You are editing your own copy in this browser. It is not saved to the site. Drag characters, add groups and arrows, then press download image when you are done.';
+        ? 'You\'re editing your own copy from a saved draft in this browser and it\'s not saved to the site. Press download image when you are done.'
+        : 'Drag characters, add groups and arrows, then press download image when you\'re done.';
     }
     state.dirty = false;
   }
