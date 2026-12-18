@@ -7,7 +7,7 @@
 
   var TOKEN_KEY = 'zay-compose-token';
   var root = document.querySelector('[data-compose]');
-  var REPO = (root && root.getAttribute('data-repo')) || 'Sepheru/dragon-archives';
+  var REPO = (root && root.getAttribute('data-repo')) || 'dragon-archives/dragon-archives';
   var links = Array.prototype.slice.call(document.querySelectorAll('[data-collab-link]'));
 
   function storedToken() {
