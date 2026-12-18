@@ -189,7 +189,7 @@ The tier list maker is at `/tierlist/`. It uses the characters from `content/ocs
 
 - Drag a character into a tier to rank it. Drag a character between tiers to move it, or drag it back to the unranked list to remove it from the tiers.
 - Edit a tier name in its colored box, and use the color box to change its color. Press **+ add tier** to add more, up to 20 tiers. Press **✕** to remove a tier; its characters go back to the unranked list.
-- Press **download image** to save the finished tier list as a PNG picture (2560 pixels wide). The image shows the tier rows and the ranked characters.
+- Press **download image** to save the finished tier list as a PNG picture (up to 2560 pixels wide). The image shows the tier rows and the ranked characters.
 - Everything happens in the browser. Changes stay in this browser as a draft only, and **reset list** returns to the default five tiers (S, A, B, C, D).
 
 ## Markdown you can use

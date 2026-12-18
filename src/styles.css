@@ -748,11 +748,10 @@ button.tag:hover,
   opacity: 1;
 }
 
-  .nav-link.is-active {
+.nav-link.is-active {
   background: color-mix(in srgb, var(--primary-ink) 22%, transparent);
   opacity: 1;
 }
-
 
 .theme-btn {
   display: inline-flex;
@@ -4922,9 +4921,20 @@ body.tierlist-dragging {
   margin-top: 10px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 920px) {
+  .topbar-inner {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 16px;
+  }
+
   .mainnav {
+    order: 3;
+    justify-content: space-between;
+    width: 100%;
+    margin-left: 0;
     gap: 0;
+    overflow-x: auto;
     scrollbar-width: none;
   }
 
@@ -4932,6 +4942,20 @@ body.tierlist-dragging {
     display: none;
   }
 
+  .post-btn {
+    margin-left: auto;
+  }
+
+  .theme-btn {
+    margin-left: 0;
+  }
+
+  .post-btn[hidden] + .theme-btn {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 760px) {
   .nav-link {
     padding: 7px 8px;
   }
@@ -4952,14 +4976,19 @@ body.tierlist-dragging {
   }
 
   .tier-tools {
-    width: 38px;
+    width: 40px;
     gap: 5px;
     padding: 5px 2px;
   }
 
   .tier-color-input {
-    width: 26px;
-    height: 26px;
+    width: 30px;
+    height: 30px;
+  }
+
+  .tier-delete {
+    width: 28px;
+    height: 28px;
   }
 
   .tier-cells {
@@ -4995,5 +5024,87 @@ body.tierlist-dragging {
     gap: 8px 6px;
     min-height: 94px;
     padding: 8px;
+  }
+}
+
+@media (max-width: 460px) {
+  .topbar-inner {
+    column-gap: 4px;
+  }
+
+  .wordmark {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 270px;
+  }
+
+  .wordmark-text {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .wordmark-sub {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .nav-link {
+    padding: 7px 5px;
+    font-size: 0.69rem;
+    letter-spacing: 0.04em;
+  }
+
+  .tier-label {
+    width: 82px;
+    padding: 5px;
+  }
+
+  .tier-name-input {
+    font-size: 0.95rem;
+  }
+
+  .tier-tools {
+    width: 36px;
+    gap: 4px;
+    padding: 4px 2px;
+  }
+
+  .tier-delete {
+    width: 26px;
+    height: 26px;
+  }
+
+  .tier-cells {
+    padding: 8px 6px;
+  }
+
+  .tier-card {
+    width: 78px;
+  }
+
+  .tier-card-avatar {
+    width: 60px;
+    height: 60px;
+    font-size: 1.35rem;
+  }
+
+  .tier-card-name {
+    max-width: 76px;
+    margin-top: -6px;
+    padding: 2px 6px 3px;
+    font-size: 0.64rem;
+  }
+
+  .tierlist-pool-cells {
+    padding: 8px 6px;
+  }
+}
+
+@media (max-width: 340px) {
+  .nav-link {
+    padding: 7px 4px;
+    font-size: 0.63rem;
+    letter-spacing: 0.02em;
   }
 }

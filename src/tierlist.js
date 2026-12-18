@@ -35,10 +35,6 @@
 
   var CARD_PALETTE = ['#F2B8CC', '#CDBBF2', '#B9DCF2', '#F2DCA6', '#BEE6CC', '#F2C4A4', '#E6B8D8'];
 
-  function clamp(value, min, max) {
-    return Math.max(min, Math.min(max, value));
-  }
-
   function isHex(value) {
     return /^#[0-9a-fA-F]{6}$/.test(String(value || ''));
   }
@@ -386,6 +382,42 @@
   /* ---------- drag and drop ---------- */
 
   var pointerDrag = null;
+  var autoScrollSpeed = 0;
+  var autoScrollFrame = null;
+
+  function stopAutoScroll() {
+    autoScrollSpeed = 0;
+    if (autoScrollFrame) {
+      cancelAnimationFrame(autoScrollFrame);
+      autoScrollFrame = null;
+    }
+  }
+
+  function autoScrollStep() {
+    autoScrollFrame = null;
+    if (!pointerDrag || !pointerDrag.started || !autoScrollSpeed) return;
+    var before = window.scrollY;
+    window.scrollBy({ top: autoScrollSpeed, left: 0, behavior: 'instant' });
+    if (window.scrollY !== before) updateDropTarget(pointerDrag, pointerDrag.lastX, pointerDrag.lastY);
+    if (autoScrollSpeed) autoScrollFrame = requestAnimationFrame(autoScrollStep);
+  }
+
+  function updateAutoScroll(clientY) {
+    if (!pointerDrag) return;
+    var topbar = document.querySelector('.topbar');
+    var top = topbar ? topbar.getBoundingClientRect().bottom : 0;
+    var edge = 72;
+    var viewport = window.innerHeight || document.documentElement.clientHeight || 0;
+    var speed = 0;
+    if (clientY < top + edge) {
+      speed = -Math.max(4, Math.min(18, (top + edge - clientY) / 4));
+    } else if (clientY > viewport - edge) {
+      speed = Math.max(4, Math.min(18, (clientY - (viewport - edge)) / 4));
+    }
+    autoScrollSpeed = speed;
+    if (speed && !autoScrollFrame) autoScrollFrame = requestAnimationFrame(autoScrollStep);
+    if (!speed && autoScrollFrame) stopAutoScroll();
+  }
 
   function moveGhost(drag, clientX, clientY) {
     if (!drag.ghost) return;
@@ -451,6 +483,7 @@
   }
 
   function cleanupDrag(drag) {
+    stopAutoScroll();
     if (drag.ghost && drag.ghost.parentNode) drag.ghost.parentNode.removeChild(drag.ghost);
     if (drag.card) drag.card.classList.remove('is-dragging');
     if (drag.dropEl) drag.dropEl.classList.remove('is-drop-target');
@@ -497,7 +530,13 @@
     if (!pointerDrag) return;
     if (event && event.pointerId != null && event.pointerId !== pointerDrag.pointerId) return;
     var drag = pointerDrag;
-    if (drag.started && commit) updateDropTarget(drag, event.clientX, event.clientY);
+    var upX = drag.lastX;
+    var upY = drag.lastY;
+    if (event && typeof event.clientX === 'number') {
+      upX = event.clientX;
+      upY = event.clientY;
+    }
+    if (drag.started && commit) updateDropTarget(drag, upX, upY);
     var dropEl = drag.dropEl;
     var dropTierId = drag.dropTierId;
     var beforeSlug = drag.beforeSlug;
@@ -707,12 +746,21 @@
     }, 0);
     var height = margin * 2 + tableH;
 
+    // Keep the PNG within common mobile canvas limits. Normal lists stay at 2x.
+    var scale = EXPORT.scale;
+    var maxPixels = 15000000;
+    var maxSide = 8192;
+    scale = Math.min(scale, maxSide / width, maxSide / height);
+    if (width * height * scale * scale > maxPixels) {
+      scale = Math.sqrt(maxPixels / (width * height));
+    }
+    scale = Math.max(0.5, scale);
     var canvas = document.createElement('canvas');
-    canvas.width = width * EXPORT.scale;
-    canvas.height = height * EXPORT.scale;
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
     var ctx = canvas.getContext('2d');
     if (!ctx) return Promise.reject(new Error('Could not make the image.'));
-    ctx.scale(EXPORT.scale, EXPORT.scale);
+    ctx.scale(canvas.width / width, canvas.height / height);
 
     ctx.fillStyle = '#fdf7ee';
     ctx.fillRect(0, 0, width, height);
@@ -932,6 +980,8 @@
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
+      lastX: event.clientX,
+      lastY: event.clientY,
       offsetX: event.clientX - rect.left,
       offsetY: event.clientY - rect.top,
       card: card,
@@ -955,8 +1005,11 @@
         startPointerDrag(pointerDrag);
       }
       if (event.cancelable) event.preventDefault();
+      pointerDrag.lastX = event.clientX;
+      pointerDrag.lastY = event.clientY;
       moveGhost(pointerDrag, event.clientX, event.clientY);
       updateDropTarget(pointerDrag, event.clientX, event.clientY);
+      updateAutoScroll(event.clientY);
     },
     { passive: false }
   );
