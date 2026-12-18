@@ -3506,6 +3506,23 @@ body.theme-open {
   cursor: default;
 }
 
+.compose-input.is-invalid {
+  border-color: var(--italic);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--italic) 16%, transparent);
+}
+
+.compose-field-error {
+  margin: 5px 0 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--italic);
+}
+
+.compose-field-error[hidden] {
+  display: none;
+}
+
 .compose-msg {
   margin-top: 12px;
   font-size: 0.9rem;

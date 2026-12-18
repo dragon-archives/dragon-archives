@@ -93,6 +93,17 @@
   var ocTagsInput = byId('compose-oc-tags');
   var ocPortraitInput = byId('compose-oc-portrait');
   var ocTextInput = byId('compose-oc-text');
+  var ocErrorFields = {
+    name: ocNameInput,
+    kind: ocKindSelect,
+    creator: ocCreatorSelect,
+    story: ocStorySelect,
+    color: ocColorInput,
+  };
+  var ocErrorEls = {};
+  Array.prototype.slice.call(root.querySelectorAll('[data-oc-error]')).forEach(function (el) {
+    ocErrorEls[el.getAttribute('data-oc-error')] = el;
+  });
   var manageOcSelect = byId('compose-manage-oc');
   var editOcBtn = root.querySelector('[data-manage-edit-oc]');
   var deleteOcBtn = root.querySelector('[data-manage-delete-oc]');
@@ -386,6 +397,36 @@
 
   function setFormMsg(message, kind) {
     setMessage(formMsg, message, kind);
+  }
+
+  function clearOcError(key) {
+    var field = ocErrorFields[key];
+    var msgEl = ocErrorEls[key];
+    if (field) {
+      field.classList.remove('is-invalid');
+      field.removeAttribute('aria-invalid');
+    }
+    if (msgEl) {
+      msgEl.textContent = '';
+      msgEl.hidden = true;
+    }
+  }
+
+  function setOcError(key, message) {
+    var field = ocErrorFields[key];
+    var msgEl = ocErrorEls[key];
+    if (field) {
+      field.classList.add('is-invalid');
+      field.setAttribute('aria-invalid', 'true');
+    }
+    if (msgEl) {
+      msgEl.textContent = message;
+      msgEl.hidden = false;
+    }
+  }
+
+  function clearOcErrors() {
+    Object.keys(ocErrorFields).forEach(clearOcError);
   }
 
   /* ---------- markdown preview (close to src/markdown.js) ---------- */
@@ -776,6 +817,7 @@
     });
     if (publishRow) publishRow.hidden = mode === 'manage';
     resetDeleteConfirm();
+    clearOcErrors();
     if (mode === 'manage') onEnterManage();
     updatePublishLabel();
     updatePreview();
@@ -2197,6 +2239,7 @@
     clearCover();
     clearPortrait();
     clearChapterPhotoPreviews();
+    clearOcErrors();
     updatePublishLabel();
     updatePreview();
   }
@@ -2866,28 +2909,32 @@
   }
 
   function publishOc() {
+    clearOcErrors();
+    var firstInvalid = null;
+    var missing = [];
+    function flag(key, message, label) {
+      setOcError(key, message);
+      if (!firstInvalid && ocErrorFields[key]) firstInvalid = ocErrorFields[key];
+      if (label) missing.push(label);
+    }
     var name = ocNameInput ? ocNameInput.value.trim() : '';
-    if (!name) {
-      setFormMsg('Give the character a name.', 'error');
-      return;
-    }
+    if (!name) flag('name', 'Enter the character name.', 'character name');
     var kind = ocKindSelect ? ocKindSelect.value : '';
-    if (kind !== 'oc' && kind !== 'canon') {
-      setFormMsg('Pick whether this character is an OC or canon.', 'error');
-      return;
-    }
+    if (kind !== 'oc' && kind !== 'canon') flag('kind', 'Pick whether this character is an OC or canon.', 'character type');
     var creator = ocCreatorSelect ? ocCreatorSelect.value : '';
-    if (creator !== 'zay' && creator !== 'others') {
-      setFormMsg('Pick who made this character: by Zay or by others.', 'error');
-      return;
-    }
+    if (creator !== 'zay' && creator !== 'others') flag('creator', 'Pick who made this character: by Zay or by others.', 'created by');
     var ocStory = ocStorySelect ? ocStorySelect.value : '';
-    if (!ocStory) {
-      setFormMsg('Pick which story this character appears in.', 'error');
+    if (!ocStory) flag('story', 'Pick which story this character appears in.', 'story');
+    var color = ocColorInput ? ocColorInput.value.trim() : '';
+    var colorBad = !!(color && !/^#[0-9a-fA-F]{3,8}$/.test(color));
+    if (colorBad) flag('color', 'The card colour should look like #189E7E, or leave it blank.', '');
+    if (missing.length) {
+      if (firstInvalid) firstInvalid.focus();
+      setFormMsg('Fill in the required character fields before publishing: ' + missing.join(', ') + '.', 'error');
       return;
     }
-    var color = ocColorInput ? ocColorInput.value.trim() : '';
-    if (color && !/^#[0-9a-fA-F]{3,8}$/.test(color)) {
+    if (colorBad) {
+      if (firstInvalid) firstInvalid.focus();
       setFormMsg('The card colour should look like #189E7E, or leave it blank.', 'error');
       return;
     }
@@ -3064,6 +3111,18 @@
     form.addEventListener('input', updatePreview);
     form.addEventListener('change', updatePreview);
   }
+
+  Object.keys(ocErrorFields).forEach(function (key) {
+    var field = ocErrorFields[key];
+    if (!field) return;
+    var clearFieldError = function () {
+      if (!field.classList.contains('is-invalid')) return;
+      clearOcError(key);
+      if (formMsg && formMsg.classList.contains('is-error')) setFormMsg('', '');
+    };
+    field.addEventListener('input', clearFieldError);
+    field.addEventListener('change', clearFieldError);
+  });
 
   if (imageInput) {
     imageInput.addEventListener('change', function () {

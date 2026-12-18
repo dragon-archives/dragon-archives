@@ -1423,8 +1423,9 @@ function renderComposePage(archive) {
             </div>
             <div data-mode-body="oc" hidden>
               <div class="compose-field">
-                <label class="compose-label" for="compose-oc-name">Character Name</label>
-                <input class="compose-input" id="compose-oc-name" type="text" maxlength="80" placeholder="Zayn Drakon">
+                <label class="compose-label" for="compose-oc-name">Character Name <span class="compose-opt">(required)</span></label>
+                <input class="compose-input" id="compose-oc-name" type="text" maxlength="80" required aria-required="true" aria-describedby="compose-oc-name-error" placeholder="Zayn Drakon">
+                <p class="compose-field-error" id="compose-oc-name-error" data-oc-error="name" hidden></p>
               </div>
               <div class="compose-row">
                 <div class="compose-field">
@@ -1443,29 +1444,33 @@ function renderComposePage(archive) {
               <div class="compose-row">
                 <div class="compose-field">
                   <label class="compose-label" for="compose-oc-kind">Character Type <span class="compose-opt">(required)</span></label>
-                  <select class="compose-input compose-select" id="compose-oc-kind" required aria-required="true">
+                  <select class="compose-input compose-select" id="compose-oc-kind" required aria-required="true" aria-describedby="compose-oc-kind-error">
                     <option value="">choose one…</option>
                     <option value="oc">OC</option>
                     <option value="canon">Canon</option>
                   </select>
+                  <p class="compose-field-error" id="compose-oc-kind-error" data-oc-error="kind" hidden></p>
                 </div>
                 <div class="compose-field">
                   <label class="compose-label" for="compose-oc-creator">Created By <span class="compose-opt">(required)</span></label>
-                  <select class="compose-input compose-select" id="compose-oc-creator" required aria-required="true">
+                  <select class="compose-input compose-select" id="compose-oc-creator" required aria-required="true" aria-describedby="compose-oc-creator-error">
                     <option value="">choose one…</option>
                     <option value="zay">by Zay</option>
                     <option value="others">by others</option>
                   </select>
+                  <p class="compose-field-error" id="compose-oc-creator-error" data-oc-error="creator" hidden></p>
                 </div>
               </div>
               <div class="compose-row">
                 <div class="compose-field">
                   <label class="compose-label" for="compose-oc-color">Card Color<span class="compose-opt">(optional)</span></label>
-                  <input class="compose-input" id="compose-oc-color" type="text" maxlength="9" placeholder="put hex code here (e.g. #189E7E)" spellcheck="false">
+                  <input class="compose-input" id="compose-oc-color" type="text" maxlength="9" placeholder="put hex code here (e.g. #189E7E)" spellcheck="false" aria-describedby="compose-oc-color-error">
+                  <p class="compose-field-error" id="compose-oc-color-error" data-oc-error="color" hidden></p>
                 </div>
                 <div class="compose-field">
                   <label class="compose-label" for="compose-oc-story">Story <span class="compose-opt">(required)</span></label>
-                  <select class="compose-input compose-select" id="compose-oc-story" required aria-required="true"><option value="">choose a story…</option>${ficOptions}</select>
+                  <select class="compose-input compose-select" id="compose-oc-story" required aria-required="true" aria-describedby="compose-oc-story-error"><option value="">choose a story…</option>${ficOptions}</select>
+                  <p class="compose-field-error" id="compose-oc-story-error" data-oc-error="story" hidden></p>
                 </div>
               </div>
               <div class="compose-field">
