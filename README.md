@@ -178,7 +178,7 @@ The site-wide default is in `content/site.json`:
 "theme": { "preset": "blue", "font": "serif" }
 ```
 
-The default is the **blue hour** preset (`blue`) with the `serif` font. Presets: `blue` (default), `guardian`, `mint`, `lilac`, `mono`, `midnight`. Fonts: `serif` (default), `default`, `mono`.
+The default is the **blue hour** preset (`blue`) with the `serif` font. Presets: `blue` (default), `rose`, `clay`, `lilac`, `forest`, `midnight`. Fonts: `serif` (default), `default`, `mono`.
 
 The default layout copies the Guardian Deity Tumblr theme by glenthemes: post headers, cards with light borders, and warm link colors. With the `blue` preset, the top bar and backgrounds use the bold blue hour palette from `src/styles.css`. Fonts (Lora, Funnel Sans, Gabarito, Lexend, Google Sans Code) load from Bunny Fonts, so the exact fonts need an internet connection; offline, the browser uses system fonts.
 
@@ -250,4 +250,4 @@ Notes:
 - The deploy packs `dist/` into one zip, uploads it, and unpacks it over the site folder. New files replace old files, and the site stays online during the upload. After the unpack works, old files in the top folders that are not in `dist/` are removed from Nekoweb.
 - If Nekoweb rate limits the zip import (error `429`), the deploy waits for the limit window to reset and sends the zip again. If the zip import limit is already in use, the deploy waits before it changes the site. A large upload can take a few minutes.
 
-The default theme is `blue` (blue hour) with the `serif` font. Blue hour uses green `#189E7E` as main, purple `#8A54B8` as second, and blue `#2F55BA` as accent. The guardian, mint, lilac, mono, and midnight presets are still available in the theme picker. The Guardian Deity palette is orange `#EB9E57`, cream `#EBDECF`, and brown-orange `#C76A43`.
+The default theme is `blue` (blue hour) with the `serif` font. Blue hour uses green `#189E7E` as main, purple `#8A54B8` as second, and blue `#2F55BA` as accent. The other presets are rose garden (rose `#C94A72`, plum `#6C4A8F`, gold `#B5792A`), desert clay (terracotta `#C2603A`, ochre `#D9A441`, teal `#2F6F73`), lilac haze, forest & gold (pine `#2E6B4F`, honey `#E0A63A`, violet `#7D5A9E`), and midnight.

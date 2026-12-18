@@ -10,11 +10,11 @@
 
   // Keep in sync with src/ui.js and src/styles.css.
   var PRESETS = {
-    guardian: { primary: '#EB9E57', secondary: '#EBDECF', accent: '#C76A43' },
-    mint: { primary: '#189E7E', secondary: '#8A54B8', accent: '#2F55BA' },
+    rose: { primary: '#C94A72', secondary: '#6C4A8F', accent: '#B5792A' },
+    clay: { primary: '#C2603A', secondary: '#D9A441', accent: '#2F6F73' },
     lilac: { primary: '#8A54B8', secondary: '#189E7E', accent: '#2F55BA' },
     blue: { primary: '#189E7E', secondary: '#8A54B8', accent: '#2F55BA' },
-    mono: { primary: '#111111', secondary: '#8A54B8', accent: '#2F55BA' },
+    forest: { primary: '#2E6B4F', secondary: '#E0A63A', accent: '#7D5A9E' },
     midnight: { primary: '#189E7E', secondary: '#8A54B8', accent: '#8FA9F5' },
   };
 

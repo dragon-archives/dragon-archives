@@ -32,11 +32,11 @@ function plural(count, word) {
 }
 
 const PRESET_META = [
-  { id: 'guardian', name: 'guardian deity', hint: 'warm & golden', swatch: ['#FEF5EF', '#EB9E57', '#EBDECF', '#C76A43'] },
-  { id: 'mint', name: 'mint & lilac', hint: 'the original', swatch: ['#F1F5ED', '#189E7E', '#8A54B8', '#2F55BA'] },
+  { id: 'rose', name: 'rose garden', hint: 'pink & plum', swatch: ['#FDF4F7', '#C94A72', '#6C4A8F', '#B5792A'] },
+  { id: 'clay', name: 'desert clay', hint: 'terracotta & teal', swatch: ['#FBF5EC', '#C2603A', '#D9A441', '#2F6F73'] },
   { id: 'lilac', name: 'lilac haze', hint: 'soft & sweet', swatch: ['#F5ECFC', '#8A54B8', '#189E7E', '#2F55BA'] },
   { id: 'blue', name: 'blue hour', hint: 'bold & bright', swatch: ['#2F55BA', '#189E7E', '#8A54B8', '#FFFFFF'] },
-  { id: 'mono', name: 'newsprint', hint: 'black & white', swatch: ['#F4F4EF', '#111111', '#8A54B8', '#2F55BA'] },
+  { id: 'forest', name: 'forest & gold', hint: 'pine & honey', swatch: ['#F3F7F0', '#2E6B4F', '#E0A63A', '#7D5A9E'] },
   { id: 'midnight', name: 'midnight', hint: 'lights off', swatch: ['#0B0F0D', '#189E7E', '#8A54B8', '#8FA9F5'] },
 ];
 
@@ -61,11 +61,11 @@ function ficForTag(tag, ctx) {
 
 // Keep in sync with src/theme.js.
 const PRESET_COLORS = {
-  guardian: { primary: '#EB9E57', secondary: '#EBDECF', accent: '#C76A43' },
-  mint: { primary: '#189E7E', secondary: '#8A54B8', accent: '#2F55BA' },
+  rose: { primary: '#C94A72', secondary: '#6C4A8F', accent: '#B5792A' },
+  clay: { primary: '#C2603A', secondary: '#D9A441', accent: '#2F6F73' },
   lilac: { primary: '#8A54B8', secondary: '#189E7E', accent: '#2F55BA' },
   blue: { primary: '#189E7E', secondary: '#8A54B8', accent: '#2F55BA' },
-  mono: { primary: '#111111', secondary: '#8A54B8', accent: '#2F55BA' },
+  forest: { primary: '#2E6B4F', secondary: '#E0A63A', accent: '#7D5A9E' },
   midnight: { primary: '#189E7E', secondary: '#8A54B8', accent: '#8FA9F5' },
 };
 
@@ -89,7 +89,7 @@ function makeWikiResolver(wikiBySlug) {
 }
 
 function themePanel(theme) {
-  const colors = PRESET_COLORS[theme.preset] || PRESET_COLORS.mint;
+  const colors = PRESET_COLORS[theme.preset] || PRESET_COLORS.blue;
 
   return `
   <div class="theme-overlay" id="theme-overlay" hidden></div>
