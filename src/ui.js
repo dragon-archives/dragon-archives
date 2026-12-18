@@ -401,12 +401,6 @@ function renderHome(archive, ctx) {
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, 14);
 
-  const stats = [
-    { num: fics.length, label: 'stories', cls: 'stat-mint' },
-    { num: ocs.length, label: 'ocs', cls: 'stat-lilac' },
-    { num: art.length, label: 'fanart', cls: 'stat-blue' },
-  ];
-
   const links = site.links
     .map((link, index) => {
       const external = /^https?:\/\//.test(link.url || '');
@@ -434,17 +428,6 @@ function renderHome(archive, ctx) {
             <a class="btn btn-primary" href="/stories/">browse the shelf <span aria-hidden="true">✮</span></a>
             <a class="btn btn-secondary" href="/wiki/">meet the ocs <span aria-hidden="true">✮</span></a>
           </div>
-        </div>
-        <div class="hero-stats" role="group" aria-label="Archive numbers">
-          ${stats
-            .map(
-              (stat) => `<div class="stat-card ${stat.cls}">
-            <strong class="stat-num">${stat.num}</strong>
-            <span class="stat-label">${stat.label}</span>
-          </div>`
-            )
-            .join('')}
-          <span class="hero-sticker" aria-hidden="true">★</span>
         </div>
       </div>
     </section>`;
