@@ -6,13 +6,12 @@
 export const OC_FIELD_GROUPS = [
   {
     id: 'basics',
-    title: 'appearance & basics',
+    title: 'Appearance & Basics',
     fields: [
-      { key: 'date_of_birth', label: 'date of birth', placeholder: 'march 3' },
+      { key: 'date_of_birth', label: 'date of birth', placeholder: 'March 3' },
       { key: 'gender', label: 'gender', placeholder: 'Male' },
       { key: 'height', label: 'height', placeholder: '180 cm' },
       { key: 'weight', label: 'weight', placeholder: '70 kg' },
-      { key: 'build', label: 'build', placeholder: 'Athletic' },
       { key: 'hair', label: 'hair colour', placeholder: 'Black' },
       { key: 'eyes', label: 'eye colour', placeholder: 'Brown' },
       { key: 'skin', label: 'skin tone', placeholder: 'Warm brown' },
@@ -22,30 +21,31 @@ export const OC_FIELD_GROUPS = [
   },
   {
     id: 'home',
-    title: 'residence & background',
+    title: 'Career & Background',
     fields: [
-      { key: 'residence', label: 'residence', placeholder: 'Shibuya, Tokyo' },
-      { key: 'relationship_status', label: 'relationship status', placeholder: 'Single' },
+      { key: 'position', label: 'position', placeholder: 'Forward' },
+      { key: 'element', label: 'element', placeholder: 'Wind' },
+      { key: 'team', label: 'team', placeholder: 'Zero' },
+      { key: 'homeplace', label: 'homeplace', placeholder: 'Shibuya, Tokyo' },
+      { key: 'relationship_status', label: 'relationship status', placeholder: 'Single/Crushing/Taken/Complicated' },
       { key: 'languages', label: 'languages', placeholder: 'Japanese, English' },
-      { key: 'hometown', label: 'hometown', placeholder: 'kyoto' },
-      { key: 'education', label: 'education', placeholder: 'high school' },
     ],
   },
   {
     id: 'relationships',
-    title: 'relationships',
+    title: 'Relationships',
     fields: [
       { key: 'significant_other', label: 'significant other', placeholder: 'Name or none' },
       { key: 'children', label: 'children', placeholder: 'None' },
       { key: 'friends', label: 'friends', placeholder: 'Drakon' },
       { key: 'enemies', label: 'enemies', placeholder: 'Aiden' },
       { key: 'parents', label: 'parents', placeholder: 'Yin' },
-      { key: 'other', label: 'other', placeholder: 'other family or people' },
+      { key: 'other', label: 'other', placeholder: 'Other family or people' },
     ],
   },
   {
     id: 'personality',
-    title: 'personality',
+    title: 'Personality',
     fields: [
       { key: 'hobbies', label: 'hobbies', placeholder: 'Reading, running' },
       { key: 'habits', label: 'habits', placeholder: 'Talking to himself' },
