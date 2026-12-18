@@ -522,6 +522,41 @@
         showGalleryShot(galleryIndex + 1);
       });
     }
+    var touchStartX = 0;
+    var touchStartY = 0;
+    var touchActive = false;
+    galleryView.addEventListener(
+      'touchstart',
+      function (event) {
+        if (galleryShots.length < 2 || event.touches.length !== 1) {
+          touchActive = false;
+          return;
+        }
+        touchActive = true;
+        touchStartX = event.touches[0].clientX;
+        touchStartY = event.touches[0].clientY;
+      },
+      { passive: true }
+    );
+    galleryView.addEventListener(
+      'touchend',
+      function (event) {
+        if (!touchActive || !event.changedTouches.length) return;
+        touchActive = false;
+        var dx = event.changedTouches[0].clientX - touchStartX;
+        var dy = event.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy)) return;
+        showGalleryShot(galleryIndex + (dx < 0 ? 1 : -1));
+      },
+      { passive: true }
+    );
+    galleryView.addEventListener(
+      'touchcancel',
+      function () {
+        touchActive = false;
+      },
+      { passive: true }
+    );
     galleryDialog.addEventListener('keydown', function (event) {
       if (galleryShots.length < 2) return;
       if (event.key === 'ArrowLeft') {

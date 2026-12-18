@@ -2195,6 +2195,7 @@ a.reader-nav-btn:hover {
   max-height: 76vh;
   overflow: hidden;
   background: var(--surface-2);
+  touch-action: pan-y;
 }
 
 .gallery-shot {
