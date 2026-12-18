@@ -1048,8 +1048,8 @@ function formattingGuide() {
                     <li><code>&gt; quote</code> — quote block. Put <code>&gt;</code> at the start of each line.</li>
                     <li><code>---</code> — divider line. Put it on its own line.</li>
                     <li><code>[link text](https://example.com)</code> — clickable link to a web page.</li>
-                    <li><code>[[Name]]</code> — link to another character on the wiki by name.</li>
-                    <li><code>[[slug|Name]]</code> — link to a character by slug, shown with your own label. Example: <code>[[rowan-vale|Rowan Vale]]</code>. The slug is the page address: the character name in lowercase, with hyphens instead of spaces.</li>
+                    <li><code>[[Name]]</code> — links to another wiki character by name, like <code>[[Tariq Akrim]]</code>. The link shows that name.</li>
+                    <li><code>[[tariq-akrim|Mountain boy]]</code> — uses the slug <code>tariq-akrim</code> to find the page, then shows your own label, "Mountain boy". The slug is the page address: the name in lowercase, with hyphens instead of spaces.</li>
                   </ul>
                   <p class="compose-hint">Leave a blank line between paragraphs. If a character link has no matching wiki page yet, it shows as plain text. Characters like <code>["..."]</code> show as typed.</p>
                 </div>`;
