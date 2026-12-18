@@ -599,5 +599,15 @@
     else if (compactQuery.addListener) compactQuery.addListener(placeInfobox);
   }
 
+  /* ---------- service worker: always load fresh page HTML ---------- */
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker
+        .register('/sw.js', { updateViaCache: 'none' })
+        .catch(function () {});
+    });
+  }
+
   apply();
 })();

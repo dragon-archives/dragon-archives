@@ -314,6 +314,8 @@ export function build({ quiet = false } = {}) {
   cpSync(join(ROOT, 'src', 'compose.js'), join(DIST, 'assets', 'compose.js'));
   cpSync(join(ROOT, 'src', 'collab.js'), join(DIST, 'assets', 'collab.js'));
   cpSync(join(ROOT, 'src', 'reader.js'), join(DIST, 'assets', 'reader.js'));
+  // Service worker must sit at the site root so it can control every page.
+  cpSync(join(ROOT, 'src', 'sw.js'), join(DIST, 'sw.js'));
 
   // Change the asset URL whenever styles.css or theme.js changes, so browsers
   // pick up new files without waiting for the long Nekoweb cache to expire.
