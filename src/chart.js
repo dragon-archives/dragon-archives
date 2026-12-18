@@ -215,6 +215,328 @@
     return String(node.note || char.subtitle || char.role || '').trim();
   }
 
+  /* ---------- image export ---------- */
+
+  var EXPORT_FONT = 'Georgia, "Times New Roman", serif';
+  var portraitCache = {};
+
+  function escXml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function measureText(text, weight, size) {
+    try {
+      var canvas = document.createElement('canvas');
+      var ctx = canvas.getContext('2d');
+      ctx.font = weight + ' ' + size + 'px ' + EXPORT_FONT;
+      var width = ctx.measureText(String(text)).width;
+      if (width > 0) return width;
+    } catch (error) {
+      /* use the estimate below */
+    }
+    return String(text).length * size * 0.58;
+  }
+
+  function exportPill(cx, cy, text, opts) {
+    var fontSize = opts.fontSize || 13;
+    var weight = opts.weight || 600;
+    var padX = opts.padX != null ? opts.padX : 13;
+    var width = measureText(text, weight, fontSize) + padX * 2;
+    var height = opts.height || 26;
+    var out = '<g>';
+    out += '<rect x="' + f(cx - width / 2) + '" y="' + f(cy - height / 2) + '" width="' + f(width) + '" height="' + height + '" rx="' + f(height / 2) + '" fill="' + opts.bg + '"';
+    if (opts.bgOpacity != null) out += ' fill-opacity="' + opts.bgOpacity + '"';
+    if (opts.stroke) out += ' stroke="' + opts.stroke + '" stroke-width="' + (opts.strokeWidth || 1.4) + '"';
+    out += '/>';
+    out += '<text x="' + f(cx) + '" y="' + f(cy) + '" text-anchor="middle" dominant-baseline="central" font-family="' + escXml(EXPORT_FONT) + '" font-size="' + fontSize + '" font-weight="' + weight + '" fill="' + opts.fg + '">' + escXml(text) + '</text>';
+    out += '</g>';
+    return out;
+  }
+
+  function exportArrow(tip, dir, color) {
+    var len = 11;
+    var half = 5.5;
+    var bx = tip.x - dir.x * len;
+    var by = tip.y - dir.y * len;
+    var px = -dir.y;
+    var py = dir.x;
+    var points = [
+      f(tip.x) + ',' + f(tip.y),
+      f(bx + px * half) + ',' + f(by + py * half),
+      f(bx - px * half) + ',' + f(by - py * half),
+    ].join(' ');
+    return '<polygon points="' + points + '" fill="' + color + '"/>';
+  }
+
+  function buildExportSvg(chart, placed, portraits) {
+    var width = chart.width;
+    var height = chart.height;
+    var out = [];
+    out.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + width * 2 + '" height="' + height * 2 + '" viewBox="0 0 ' + width + ' ' + height + '">');
+    out.push('<defs>');
+    out.push('<pattern id="chart-dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1.15" fill="#e7d6c3"/></pattern>');
+    placed.forEach(function (entry, index) {
+      out.push('<clipPath id="chart-clip-' + index + '"><circle cx="' + f(entry.node.x) + '" cy="' + f(entry.node.y) + '" r="41"/></clipPath>');
+    });
+    out.push('</defs>');
+    out.push('<rect width="' + width + '" height="' + height + '" fill="#fdf7ee"/>');
+    out.push('<rect width="' + width + '" height="' + height + '" fill="url(#chart-dots)"/>');
+
+    (chart.groups || []).forEach(function (group) {
+      var members = placed.filter(function (entry) {
+        return (group.members || []).indexOf(entry.node.slug) !== -1;
+      });
+      if (!members.length) return;
+      var points = [];
+      members.forEach(function (entry) {
+        var node = entry.node;
+        for (var k = 0; k < 18; k++) {
+          var angle = (Math.PI * 2 * k) / 18;
+          points.push({ x: node.x + Math.cos(angle) * 98, y: node.y + Math.sin(angle) * 98 });
+        }
+      });
+      var hull = convexHull(points);
+      if (hull.length < 3) return;
+      var color = isHex(group.color) ? group.color : GROUP_PALETTE[0];
+      out.push('<path d="' + smoothClosedPath(hull) + '" fill="' + color + '" fill-opacity="0.48" stroke="' + color + '" stroke-opacity="0.38" stroke-width="2"/>');
+      var label = String(group.label || '').trim();
+      if (label) {
+        var minX = Infinity;
+        var maxX = -Infinity;
+        var minY = Infinity;
+        hull.forEach(function (p) {
+          if (p.x < minX) minX = p.x;
+          if (p.x > maxX) maxX = p.x;
+          if (p.y < minY) minY = p.y;
+        });
+        out.push(
+          exportPill((minX + maxX) / 2, minY + 34, label, {
+            fontSize: 14,
+            weight: 700,
+            height: 28,
+            padX: 16,
+            bg: color,
+            fg: textColorFor(color),
+          })
+        );
+      }
+    });
+
+    var placedBySlug = {};
+    placed.forEach(function (entry) {
+      placedBySlug[entry.node.slug] = entry;
+    });
+    var pairMap = {};
+    var pairOrder = [];
+    (chart.links || []).forEach(function (link) {
+      if (!placedBySlug[link.from] || !placedBySlug[link.to] || link.from === link.to) return;
+      var first = link.from < link.to ? link.from : link.to;
+      var second = link.from < link.to ? link.to : link.from;
+      var key = first + '|' + second;
+      if (!pairMap[key]) {
+        pairMap[key] = [];
+        pairOrder.push(key);
+      }
+      pairMap[key].push(link);
+    });
+    pairOrder.forEach(function (key) {
+      var list = pairMap[key];
+      list.forEach(function (link, idx) {
+        var type = typeOf(link.type);
+        var a = placedBySlug[link.from].node;
+        var b = placedBySlug[link.to].node;
+        var c1 = link.from < link.to ? a : b;
+        var c2 = link.from < link.to ? b : a;
+        var dx = c2.x - c1.x;
+        var dy = c2.y - c1.y;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 1) return;
+        var ux = dx / dist;
+        var uy = dy / dist;
+        var nx = -uy;
+        var ny = ux;
+        var side = list.length > 1 ? (idx % 2 === 0 ? 1 : -1) : 1;
+        var bend = dist * (list.length > 1 ? 0.2 : 0.11);
+        var ctrl = {
+          x: (c1.x + c2.x) / 2 + nx * bend * side,
+          y: (c1.y + c2.y) / 2 + ny * bend * side,
+        };
+        var p1 = { x: a.x, y: a.y };
+        var p2 = { x: b.x, y: b.y };
+        var r = Math.min(50, Math.max(16, dist * 0.3));
+        var d1 = normalize(ctrl.x - p1.x, ctrl.y - p1.y);
+        var d2 = normalize(ctrl.x - p2.x, ctrl.y - p2.y);
+        var s = { x: p1.x + d1.x * r, y: p1.y + d1.y * r };
+        var e = { x: p2.x + d2.x * r, y: p2.y + d2.y * r };
+        var color = type.color;
+        out.push('<path d="M ' + f(s.x) + ' ' + f(s.y) + ' Q ' + f(ctrl.x) + ' ' + f(ctrl.y) + ' ' + f(e.x) + ' ' + f(e.y) + '" fill="none" stroke="' + color + '" stroke-width="3.2" stroke-linecap="round"/>');
+        if (link.arrows !== 'none') {
+          out.push(exportArrow(e, normalize(e.x - ctrl.x, e.y - ctrl.y), color));
+        }
+        if (link.arrows === 'both') {
+          out.push(exportArrow(s, normalize(s.x - ctrl.x, s.y - ctrl.y), color));
+        }
+        var label = String(link.label || '').trim();
+        if (label) {
+          var mx = 0.25 * s.x + 0.5 * ctrl.x + 0.25 * e.x;
+          var my = 0.25 * s.y + 0.5 * ctrl.y + 0.25 * e.y;
+          out.push(
+            exportPill(mx, my, (type.symbol ? type.symbol + ' ' : '') + label, {
+              fontSize: 13,
+              weight: 600,
+              height: 26,
+              padX: 13,
+              bg: '#fffdf9',
+              fg: color,
+              stroke: color,
+              strokeWidth: 1.5,
+            })
+          );
+        }
+      });
+    });
+
+    placed.forEach(function (entry, index) {
+      var node = entry.node;
+      var char = entry.char;
+      var ring = isHex(char.color) ? char.color : NODE_PALETTE[index % NODE_PALETTE.length];
+      out.push('<g>');
+      out.push('<circle cx="' + f(node.x) + '" cy="' + f(node.y) + '" r="47" fill="' + ring + '"/>');
+      out.push('<circle cx="' + f(node.x) + '" cy="' + f(node.y) + '" r="44" fill="#fffdf9"/>');
+      out.push('<circle cx="' + f(node.x) + '" cy="' + f(node.y) + '" r="41" fill="' + tintOf(ring) + '"/>');
+      var dataUrl = char.portrait ? portraits[char.portrait] : '';
+      if (dataUrl) {
+        out.push('<image href="' + dataUrl + '" x="' + f(node.x - 41) + '" y="' + f(node.y - 41) + '" width="82" height="82" preserveAspectRatio="xMidYMid slice" clip-path="url(#chart-clip-' + index + ')"/>');
+      } else {
+        var initial = String(char.name || '?').trim().slice(0, 1).toUpperCase();
+        out.push('<text x="' + f(node.x) + '" y="' + f(node.y) + '" text-anchor="middle" dominant-baseline="central" font-family="' + escXml(EXPORT_FONT) + '" font-size="34" font-weight="700" fill="#5b4a63">' + escXml(initial) + '</text>');
+      }
+      var name = char.name || node.slug;
+      var nameW = measureText(name, 600, 15) + 28;
+      out.push('<rect x="' + f(node.x - nameW / 2) + '" y="' + f(node.y + 30) + '" width="' + f(nameW) + '" height="28" rx="14" fill="#fffdf9" stroke="' + ring + '" stroke-width="1.5"/>');
+      out.push('<text x="' + f(node.x) + '" y="' + f(node.y + 44) + '" text-anchor="middle" dominant-baseline="central" font-family="' + escXml(EXPORT_FONT) + '" font-size="15" font-weight="600" fill="#2c2638">' + escXml(name) + '</text>');
+      var sub = nodeSubtitle(node, char);
+      if (sub) {
+        var subW = measureText(sub, 500, 12.5) + 18;
+        out.push('<rect x="' + f(node.x - subW / 2) + '" y="' + f(node.y + 59) + '" width="' + f(subW) + '" height="19" rx="6" fill="#fffdf9" fill-opacity="0.82"/>');
+        out.push('<text x="' + f(node.x) + '" y="' + f(node.y + 68.5) + '" text-anchor="middle" dominant-baseline="central" font-family="' + escXml(EXPORT_FONT) + '" font-size="12.5" font-weight="500" fill="#75677f">' + escXml(sub) + '</text>');
+      }
+      out.push('</g>');
+    });
+    out.push('</svg>');
+    return out.join('');
+  }
+
+  function loadPortraitData(url) {
+    if (!url) return Promise.resolve('');
+    if (portraitCache[url]) return portraitCache[url];
+    portraitCache[url] = fetch(url, { credentials: 'same-origin' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('portrait');
+        return res.blob();
+      })
+      .then(function (blob) {
+        return new Promise(function (resolve, reject) {
+          var reader = new FileReader();
+          reader.onload = function () {
+            resolve(String(reader.result || ''));
+          };
+          reader.onerror = function () {
+            reject(new Error('portrait'));
+          };
+          reader.readAsDataURL(blob);
+        });
+      })
+      .catch(function () {
+        return '';
+      });
+    return portraitCache[url];
+  }
+
+  function svgToPngBlob(svg, width, height, scale) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var canvas = document.createElement('canvas');
+          canvas.width = Math.round(width * scale);
+          canvas.height = Math.round(height * scale);
+          var ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#fdf7ee';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          if (!canvas.toBlob) {
+            reject(new Error('Could not make the image.'));
+            return;
+          }
+          canvas.toBlob(function (blob) {
+            if (blob) resolve(blob);
+            else reject(new Error('Could not make the image.'));
+          }, 'image/png');
+        } catch (error) {
+          reject(new Error('Could not make the image.'));
+        }
+      };
+      img.onerror = function () {
+        reject(new Error('Could not make the image.'));
+      };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+  }
+
+  function imageBlob(chartData, charsData) {
+    var chart = normalizeChart(chartData || {});
+    var chars = charsData || {};
+    var placed = [];
+    var seen = {};
+    chart.nodes.forEach(function (node) {
+      if (!node.slug || seen[node.slug]) return;
+      var char = chars[node.slug];
+      if (!char) return;
+      seen[node.slug] = true;
+      placed.push({ node: node, char: char, index: placed.length });
+    });
+    if (!placed.length) {
+      return Promise.reject(new Error('Add at least one character first.'));
+    }
+    var portraitUrls = [];
+    placed.forEach(function (entry) {
+      if (entry.char.portrait && portraitUrls.indexOf(entry.char.portrait) === -1) {
+        portraitUrls.push(entry.char.portrait);
+      }
+    });
+    return Promise.all(portraitUrls.map(loadPortraitData)).then(function (dataUrls) {
+      var portraits = {};
+      portraitUrls.forEach(function (url, index) {
+        portraits[url] = dataUrls[index] || '';
+      });
+      var svg = buildExportSvg(chart, placed, portraits);
+      return svgToPngBlob(svg, chart.width, chart.height, 2);
+    });
+  }
+
+  function downloadImage(chartData, charsData, opts) {
+    opts = opts || {};
+    return imageBlob(chartData, charsData).then(function (blob) {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = opts.filename || 'relationship-chart.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () {
+        URL.revokeObjectURL(url);
+      }, 5000);
+      return blob;
+    });
+  }
+
   function mount(stage, opts) {
     opts = opts || {};
     var editor = !!opts.editor;
@@ -695,6 +1017,26 @@
     view.setData(payload.chart || {}, payload.chars || {});
     panZoom(viewport, stage, view.getSize);
     renderLegend(page.querySelector('[data-chart-legend]'), payload.chart || {});
+
+    var downloadBtn = page.querySelector('[data-chart-download]');
+    if (downloadBtn) {
+      downloadBtn.addEventListener('click', function () {
+        if (downloadBtn.disabled) return;
+        var oldLabel = downloadBtn.textContent;
+        downloadBtn.disabled = true;
+        downloadBtn.textContent = 'making image…';
+        downloadImage(payload.chart || {}, payload.chars || {}, { filename: 'relationship-chart.png' })
+          .then(function () {
+            downloadBtn.disabled = false;
+            downloadBtn.textContent = oldLabel;
+          })
+          .catch(function (error) {
+            downloadBtn.disabled = false;
+            downloadBtn.textContent = oldLabel;
+            if (window.alert) window.alert((error && error.message) || 'Could not make the image.');
+          });
+      });
+    }
   }
 
   window.ZayChart = {
@@ -703,6 +1045,8 @@
     typeOf: typeOf,
     mount: mount,
     panZoom: panZoom,
+    imageBlob: imageBlob,
+    downloadImage: downloadImage,
   };
 
   if (document.readyState === 'loading') {

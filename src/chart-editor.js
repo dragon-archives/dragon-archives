@@ -11,10 +11,13 @@
   var REPO = root.getAttribute('data-repo') || '';
   var BRANCH = root.getAttribute('data-branch') || 'main';
   var TOKEN_KEY = 'zay-compose-token';
+  var DRAFT_KEY = 'zay-chart-draft';
 
-  var gate = root.querySelector('[data-chart-editor-gate]');
-  var gateMsg = root.querySelector('[data-chart-editor-gate-msg]');
   var app = root.querySelector('[data-chart-editor-app]');
+  var modeNote = root.querySelector('[data-chart-editor-mode]');
+  var resetBtn = root.querySelector('[data-chart-editor-reset]');
+  var whoEl = root.querySelector('[data-chart-editor-who]');
+  var downloadBtn = root.querySelector('[data-chart-editor-download]');
   var stage = root.querySelector('[data-chart-stage]');
   var viewport = root.querySelector('[data-chart-viewport]');
   var saveBtn = root.querySelector('[data-chart-editor-save]');
@@ -90,9 +93,14 @@
     return chart;
   }
 
+  function cloneSiteChart() {
+    return prepareChart(JSON.parse(JSON.stringify(payload.chart || {})));
+  }
+
   var state = {
     token: storedToken(),
-    chart: prepareChart(JSON.parse(JSON.stringify(payload.chart || {}))),
+    owner: false,
+    chart: cloneSiteChart(),
     chars: payload.chars || {},
     wiki: Array.isArray(payload.wiki) ? payload.wiki : [],
     selected: '',
@@ -109,6 +117,35 @@
       return localStorage.getItem(TOKEN_KEY) || '';
     } catch (error) {
       return '';
+    }
+  }
+
+  function readDraft() {
+    try {
+      var raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return null;
+      var data = JSON.parse(raw);
+      if (!data || typeof data !== 'object') return null;
+      return prepareChart(data);
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function saveDraft() {
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(exportChart()));
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function clearDraft() {
+    try {
+      localStorage.removeItem(DRAFT_KEY);
+    } catch (error) {
+      /* storage can be blocked */
     }
   }
 
@@ -141,8 +178,14 @@
   }
 
   function markDirty() {
-    state.dirty = true;
-    setStatus('unsaved changes', '');
+    if (state.owner) {
+      state.dirty = true;
+      setStatus('unsaved changes', '');
+      return;
+    }
+    state.dirty = false;
+    var saved = saveDraft();
+    setStatus(saved ? 'saved in this browser only' : 'could not save your draft in this browser', saved ? '' : 'error');
   }
 
   /* ---------- GitHub API ---------- */
@@ -237,7 +280,7 @@
   }
 
   function save() {
-    if (state.saving) return;
+    if (!state.owner || state.saving) return;
     state.saving = true;
     if (saveBtn) saveBtn.disabled = true;
     setStatus('saving…', '');
@@ -620,6 +663,34 @@
       });
     }
     if (saveBtn) saveBtn.addEventListener('click', save);
+    if (downloadBtn) {
+      downloadBtn.addEventListener('click', function () {
+        if (downloadBtn.disabled) return;
+        downloadBtn.disabled = true;
+        setStatus('making image…', '');
+        window.ZayChart.downloadImage(state.chart, state.chars, { filename: 'relationship-chart.png' })
+          .then(function () {
+            downloadBtn.disabled = false;
+            if (state.owner && state.dirty) setStatus('image downloaded. unsaved changes remain.', 'ok');
+            else setStatus('image downloaded.', 'ok');
+          })
+          .catch(function (error) {
+            downloadBtn.disabled = false;
+            setStatus(error && error.message ? error.message : 'could not make the image.', 'error');
+          });
+      });
+    }
+    if (resetBtn) {
+      resetBtn.addEventListener('click', function () {
+        if (state.owner && state.dirty && !window.confirm('Discard your changes and load the site chart again?')) return;
+        if (!state.owner) clearDraft();
+        state.chart = cloneSiteChart();
+        state.selected = '';
+        state.dirty = false;
+        renderAll();
+        setStatus(state.owner ? 'loaded the site chart.' : 'loaded the site chart. your draft was cleared.', '');
+      });
+    }
 
     stage.addEventListener('pointerdown', function (event) {
       var el = event.target && event.target.closest ? event.target.closest('[data-chart-node]') : null;
@@ -701,29 +772,66 @@
     setStatus('', '');
   }
 
-  function showGate(message) {
-    if (gate) gate.hidden = false;
-    if (app) app.hidden = true;
-    if (gateMsg) gateMsg.textContent = message;
+  function applyVisitorUi(draftLoaded) {
+    state.owner = false;
+    if (saveBtn) saveBtn.hidden = true;
+    if (whoEl) whoEl.hidden = true;
+    if (downloadBtn) {
+      downloadBtn.classList.add('btn-primary');
+      downloadBtn.classList.remove('btn-ghost');
+    }
+    if (modeNote) {
+      modeNote.textContent = draftLoaded
+        ? 'You are editing your own copy from a saved draft in this browser. It is not saved to the site. Press download image when you are done.'
+        : 'You are editing your own copy in this browser. It is not saved to the site. Drag characters, add groups and arrows, then press download image when you are done.';
+    }
+    state.dirty = false;
   }
 
-  function checkAuth() {
+  function applyOwnerUi() {
+    state.owner = true;
+    if (saveBtn) saveBtn.hidden = false;
+    if (whoEl) whoEl.hidden = false;
+    if (downloadBtn) {
+      downloadBtn.classList.remove('btn-primary');
+      downloadBtn.classList.add('btn-ghost');
+    }
+    if (modeNote) {
+      modeNote.textContent = 'Connected as the site editor. Press save chart to update the live chart, or download image to save a picture.';
+    }
+  }
+
+  function fallbackToVisitor() {
+    var draft = readDraft();
+    if (draft) {
+      state.chart = draft;
+      state.selected = '';
+      renderAll();
+    }
+    applyVisitorUi(!!draft);
+    setStatus('', '');
+  }
+
+  function boot() {
+    state.token = storedToken();
+    if (app) app.hidden = false;
     if (!state.token) {
-      showGate('Open the compose page and connect your GitHub token first. Then come back here to edit the chart.');
+      var draft = readDraft();
+      if (draft) state.chart = draft;
+      applyVisitorUi(!!draft);
+      initEditor();
       return;
     }
+    applyVisitorUi(false);
+    initEditor();
     api('/repos/' + REPO)
       .then(function (res) {
         if (!res.ok) {
-          showGate('The saved token cannot open ' + REPO + '. Open the compose page to reconnect.');
+          state.token = '';
+          fallbackToVisitor();
           return;
         }
-        if (gate) gate.hidden = true;
-        if (app) app.hidden = false;
-        if (!state.ready) {
-          state.ready = true;
-          initEditor();
-        }
+        applyOwnerUi();
         if (pz) pz.apply();
         api('/user')
           .then(function (userRes) {
@@ -736,9 +844,10 @@
           });
       })
       .catch(function () {
-        showGate('Could not reach GitHub. Check your internet connection and reload.');
+        state.token = '';
+        fallbackToVisitor();
       });
   }
 
-  checkAuth();
+  boot();
 })();

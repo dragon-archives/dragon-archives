@@ -3817,6 +3817,13 @@ body.theme-open {
   margin-bottom: 14px;
 }
 
+.chart-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .chart-frame {
   position: relative;
   overflow: hidden;
@@ -4083,8 +4090,36 @@ body.theme-open {
   box-shadow: var(--card-shadow);
 }
 
-.chart-editor-bar .compose-who {
+.chart-editor-bar [data-chart-editor-download] {
   margin-left: auto;
+}
+
+.chart-editor-mode-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  background: var(--surface-2);
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+
+.chart-editor-mode {
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.chart-editor-mode:empty {
+  display: none;
+}
+
+.chart-editor-mode-row .link-btn {
+  padding-top: 0;
+  font-size: 0.76rem;
 }
 
 .chart-editor-status {
@@ -4429,7 +4464,7 @@ body.theme-open {
     height: clamp(320px, 56vh, 480px);
   }
 
-  .chart-editor-bar .compose-who {
+  .chart-editor-bar [data-chart-editor-download] {
     margin-left: 0;
   }
 }

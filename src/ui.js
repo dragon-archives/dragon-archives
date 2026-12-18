@@ -1044,7 +1044,10 @@ function renderChartPage(archive) {
   const chart = archive.chart || { data: { nodes: [], groups: [], links: [] }, chars: {} };
   const placed = chart.data.nodes.filter((node) => chart.chars[node.slug]);
   const payload = JSON.stringify({ chart: chart.data, chars: chart.chars }).replace(/</g, '\\u003c');
-  const editLink = `<a class="btn btn-ghost btn-small" href="/chart/edit/" data-collab-link hidden>edit chart</a>`;
+  const toolbarActions = `<div class="chart-toolbar-actions">
+        ${placed.length ? '<button type="button" class="btn btn-ghost btn-small" data-chart-download>download image</button>' : ''}
+        <a class="btn btn-ghost btn-small" href="/chart/edit/">make your own chart</a>
+      </div>`;
   const body = `
     ${pageHead({
       eyebrow: 'connections',
@@ -1054,7 +1057,7 @@ function renderChartPage(archive) {
     <section class="chart-page" data-chart-page>
       <div class="chart-toolbar">
         <p class="compose-hint">${placed.length ? 'Click a face to open the character page. Arrows show how they know each other.' : ''}</p>
-        ${editLink}
+        ${toolbarActions}
       </div>
       ${
         placed.length
@@ -1072,8 +1075,8 @@ function renderChartPage(archive) {
       <script type="application/json" id="chart-data">${payload}</script>`
           : `<div class="chart-empty">
         <p>No characters on the chart yet.</p>
-        <p class="compose-hint">Open the chart editor and pick characters from the wiki to place them here.</p>
-        ${editLink}
+        <p class="compose-hint">Open the chart maker to pick characters from the wiki, or make your own chart and download it as an image.</p>
+        <a class="btn btn-ghost btn-small" href="/chart/edit/">make your own chart</a>
       </div>`
       }
     </section>`;
@@ -1116,23 +1119,22 @@ function renderChartEditPage(archive) {
     .join('');
   const body = `
     ${pageHead({
-      eyebrow: 'chart editor',
-      title: 'Edit Relationship Chart',
-      lead: 'Add characters from the OC wiki, drag them into place, group them, and draw labeled arrows. Save and the live chart updates in about a minute.',
+      eyebrow: 'chart maker',
+      title: 'Make a Relationship Chart',
+      lead: 'Pick characters from the OC wiki, drag them into place, group them, and draw labeled arrows. Anyone can make a chart and download it as an image. If you have connected the editor in compose, you can also save it to the site.',
     })}
     <section class="chart-editor" data-chart-editor data-repo="${esc(repo)}" data-branch="main">
-      <div class="chart-editor-gate" data-chart-editor-gate>
-        <p class="eyebrow">One-time setup</p>
-        <h2 class="compose-gate-title">Connect first</h2>
-        <p class="compose-gate-text" data-chart-editor-gate-msg>Open the compose page and connect your GitHub token first. Then come back here to edit the chart.</p>
-        <a class="btn btn-primary" href="/compose/">open compose</a>
-      </div>
-      <div class="chart-editor-app" data-chart-editor-app hidden>
+      <div class="chart-editor-app" data-chart-editor-app>
         <div class="chart-editor-bar">
           <a class="text-link" href="/chart/">← back to chart</a>
           <span class="chart-editor-status" data-chart-editor-status role="status" aria-live="polite"></span>
-          <span class="compose-who">connected as <strong data-chart-editor-user>github user</strong></span>
-          <button type="button" class="btn btn-primary" data-chart-editor-save>save chart</button>
+          <span class="compose-who" data-chart-editor-who hidden>connected as <strong data-chart-editor-user>github user</strong></span>
+          <button type="button" class="btn btn-primary" data-chart-editor-download>download image</button>
+          <button type="button" class="btn btn-primary" data-chart-editor-save hidden>save chart</button>
+        </div>
+        <div class="chart-editor-mode-row">
+          <p class="chart-editor-mode" data-chart-editor-mode></p>
+          <button type="button" class="link-btn" data-chart-editor-reset>reset to site chart</button>
         </div>
         <div class="chart-editor-grid">
           <aside class="chart-editor-side">
@@ -1205,7 +1207,7 @@ function renderChartEditPage(archive) {
                 <button type="button" class="chart-zoom-btn" data-chart-zoom-in aria-label="Zoom in">+</button>
               </div>
             </div>
-            <p class="compose-hint chart-editor-tip">Drag a character to move it. Click a character to edit its subtitle or remove it. Drag the background or use + / − to look around.</p>
+            <p class="compose-hint chart-editor-tip">Drag a character to move it. Click a character to edit its subtitle or remove it. Drag the background or use + / − to look around. Your changes are kept in this browser as a draft.</p>
           </div>
         </div>
       </div>
