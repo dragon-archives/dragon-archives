@@ -6,6 +6,21 @@
 
   var KEY = 'zay-read-chapters';
 
+  function normalizePath(path) {
+    var p = String(path || '').replace(/index\.html$/, '');
+    if (!p) return '';
+    if (p.charAt(p.length - 1) !== '/') p += '/';
+    return p;
+  }
+
+  function pathOf(href) {
+    try {
+      return normalizePath(new URL(href, location.href).pathname);
+    } catch (e) {
+      return normalizePath(href);
+    }
+  }
+
   function loadRead() {
     try {
       var raw = JSON.parse(localStorage.getItem(KEY) || '[]');
@@ -25,13 +40,8 @@
     } catch (e) {}
   }
 
-  function currentPath() {
-    var p = location.pathname.replace(/index\.html$/, '');
-    if (p.charAt(p.length - 1) !== '/') p += '/';
-    return p;
-  }
-
   function markRead(path) {
+    if (!path) return;
     var list = loadRead();
     if (list.indexOf(path) === -1) {
       list.push(path);
@@ -44,7 +54,7 @@
     if (!rows.length) return;
     var read = loadRead();
     Array.prototype.forEach.call(rows, function (row) {
-      var href = row.getAttribute('href');
+      var href = pathOf(row.getAttribute('href'));
       if (href && read.indexOf(href) !== -1) {
         row.classList.add('is-read');
         row.setAttribute('data-read', 'true');
@@ -61,13 +71,36 @@
     if (e.key === KEY) applyReadState();
   });
 
+  // Mark every chapter path shown on the current page (story list and the
+  // start reading button). Clicking any of them counts as read at once.
+  var chapterPaths = {};
+  var rows = document.querySelectorAll('.chapter-row[href]');
+  Array.prototype.forEach.call(rows, function (row) {
+    var p = pathOf(row.getAttribute('href'));
+    if (p) chapterPaths[p] = true;
+  });
+
+  document.addEventListener('click', function (e) {
+    var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!link) return;
+    var p = pathOf(link.getAttribute('href'));
+    if (!p) return;
+    if (chapterPaths[p]) {
+      markRead(p);
+      applyReadState();
+      return;
+    }
+    // Previous and next chapter links in the reader.
+    if (link.closest('.reader-nav')) markRead(p);
+  });
+
   var reader = document.querySelector('.reader');
   if (!reader) return;
 
   var prose = reader.querySelector('.prose--reader');
   if (!prose) return;
 
-  var path = currentPath();
+  var path = normalizePath(location.pathname);
   var marked = false;
   var ticking = false;
 
