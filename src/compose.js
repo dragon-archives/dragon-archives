@@ -1019,7 +1019,7 @@
           '<p class="fic-embed-note">' +
           noteHtml +
           '</p>' +
-          '<span class="btn btn-small btn-primary">read it</span>' +
+          '<span class="btn btn-small btn-primary">read it ✮</span>' +
           '</div></div>';
       } else {
         content = '<p class="empty-note">pick a story to preview this post.</p>';
