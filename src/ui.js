@@ -34,10 +34,10 @@ function plural(count, word) {
 const PRESET_META = [
   { id: 'rose', name: 'rose garden', hint: 'pink & plum', swatch: ['#FDF4F7', '#C94A72', '#6C4A8F', '#B5792A'] },
   { id: 'clay', name: 'desert clay', hint: 'terracotta & teal', swatch: ['#FBF5EC', '#C2603A', '#D9A441', '#2F6F73'] },
-  { id: 'lilac', name: 'lilac haze', hint: 'soft & sweet', swatch: ['#F5ECFC', '#8A54B8', '#189E7E', '#2F55BA'] },
+  { id: 'lilac', name: 'lilac haze', hint: 'violet & orchid', swatch: ['#F7F2FF', '#7B4BD6', '#C9A7F0', '#4A3BB5'] },
   { id: 'blue', name: 'blue hour', hint: 'bold & bright', swatch: ['#2F55BA', '#189E7E', '#8A54B8', '#FFFFFF'] },
-  { id: 'forest', name: 'forest & gold', hint: 'pine & honey', swatch: ['#F3F7F0', '#2E6B4F', '#E0A63A', '#7D5A9E'] },
-  { id: 'midnight', name: 'midnight', hint: 'lights off', swatch: ['#0B0F0D', '#189E7E', '#8A54B8', '#8FA9F5'] },
+  { id: 'marigold', name: 'marigold & navy', hint: 'sunny & crisp', swatch: ['#FFFAEF', '#E3A51A', '#2F3E6E', '#6C8CC7'] },
+  { id: 'midnight', name: 'midnight', hint: 'neon night', swatch: ['#0F1226', '#3DD6C6', '#FF9ECB', '#FFC857'] },
 ];
 
 // Short story tags that link to a story by slug.
@@ -63,10 +63,10 @@ function ficForTag(tag, ctx) {
 const PRESET_COLORS = {
   rose: { primary: '#C94A72', secondary: '#6C4A8F', accent: '#B5792A' },
   clay: { primary: '#C2603A', secondary: '#D9A441', accent: '#2F6F73' },
-  lilac: { primary: '#8A54B8', secondary: '#189E7E', accent: '#2F55BA' },
+  lilac: { primary: '#7B4BD6', secondary: '#C9A7F0', accent: '#4A3BB5' },
   blue: { primary: '#189E7E', secondary: '#8A54B8', accent: '#2F55BA' },
-  forest: { primary: '#2E6B4F', secondary: '#E0A63A', accent: '#7D5A9E' },
-  midnight: { primary: '#189E7E', secondary: '#8A54B8', accent: '#8FA9F5' },
+  marigold: { primary: '#E3A51A', secondary: '#2F3E6E', accent: '#6C8CC7' },
+  midnight: { primary: '#3DD6C6', secondary: '#FF9ECB', accent: '#FFC857' },
 };
 
 const EARLY_THEME_SCRIPT = `(function(){try{var s=JSON.parse(localStorage.getItem('zay-theme')||'null');if(!s)return;var d=document.documentElement;if(s.preset)d.dataset.theme=s.preset;if(s.font)d.dataset.font=s.font;if(s.colors){var lum=function(h){h=String(h).replace('#','');if(h.length===3)h=h.split('').map(function(c){return c+c;}).join('');var a=[0,2,4].map(function(i){var v=parseInt(h.substr(i,2),16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);});return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2];};['primary','secondary','accent'].forEach(function(k){var c=s.colors[k];if(!/^#[0-9a-fA-F]{6}$/.test(c||''))return;d.style.setProperty('--'+k,c);d.style.setProperty('--'+k+'-ink',lum(c)>0.4?'#0D120F':'#FFFFFF');});}}catch(e){}})();`;

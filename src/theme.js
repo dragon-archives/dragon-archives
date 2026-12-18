@@ -12,10 +12,10 @@
   var PRESETS = {
     rose: { primary: '#C94A72', secondary: '#6C4A8F', accent: '#B5792A' },
     clay: { primary: '#C2603A', secondary: '#D9A441', accent: '#2F6F73' },
-    lilac: { primary: '#8A54B8', secondary: '#189E7E', accent: '#2F55BA' },
+    lilac: { primary: '#7B4BD6', secondary: '#C9A7F0', accent: '#4A3BB5' },
     blue: { primary: '#189E7E', secondary: '#8A54B8', accent: '#2F55BA' },
-    forest: { primary: '#2E6B4F', secondary: '#E0A63A', accent: '#7D5A9E' },
-    midnight: { primary: '#189E7E', secondary: '#8A54B8', accent: '#8FA9F5' },
+    marigold: { primary: '#E3A51A', secondary: '#2F3E6E', accent: '#6C8CC7' },
+    midnight: { primary: '#3DD6C6', secondary: '#FF9ECB', accent: '#FFC857' },
   };
 
   var root = document.documentElement;
