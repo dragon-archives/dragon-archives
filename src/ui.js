@@ -218,6 +218,16 @@ ${body}
       </p>
     </div>
   </footer>
+  <dialog class="lightbox lightbox--gallery" id="gallery-lightbox" aria-label="Image viewer">
+    <div class="lightbox-inner">
+      <button type="button" class="lightbox-close" data-gallery-close aria-label="Close viewer">✕</button>
+      <div class="gallery-view" data-gallery-view></div>
+      <div class="lightbox-cap" data-gallery-cap hidden>
+        <strong data-gallery-title></strong>
+        <span data-gallery-desc></span>
+      </div>
+    </div>
+  </dialog>
   ${themePanel(theme)}
   <script src="/assets/theme.js?v=${esc(archive.assetVersion || '1')}" defer></script>
   <script src="/assets/collab.js?v=${esc(archive.assetVersion || '1')}" defer></script>
@@ -263,6 +273,29 @@ function pageHead({ eyebrow, title, lead }) {
 
 /* ---------- home / feed ---------- */
 
+function postImages(post) {
+  if (Array.isArray(post.images) && post.images.length) return post.images;
+  return post.image ? [post.image] : [];
+}
+
+function postGallery(images, alt, title) {
+  if (!images.length) return '';
+  const count = images.length;
+  const size = count === 1 ? '1' : count === 2 ? '2' : count === 3 ? '3' : count === 4 ? '4' : 'many';
+  const label = alt || title || 'artwork';
+  const tiles = images
+    .map(
+      (src, index) =>
+        `<button type="button" class="post-tile" data-gallery-open data-full="${esc(src)}" data-alt="${esc(
+          label
+        )}" aria-label="view image ${index + 1} of ${count} full size"><img src="${esc(src)}" alt="${esc(
+          label
+        )}" loading="lazy"></button>`
+    )
+    .join('');
+  return `<div class="post-gallery post-gallery--${size}" data-gallery>${tiles}</div>`;
+}
+
 function renderPost(post, archive, ctx) {
   const isFanart = post.type === 'image' && post.tags.includes('fanart');
   const kindLabel =
@@ -276,14 +309,9 @@ function renderPost(post, archive, ctx) {
   let content = '';
 
   if (post.type === 'image') {
+    const images = postImages(post);
     content = `
-      ${
-        post.image
-          ? `<figure class="post-art"><img src="${esc(post.image)}" alt="${esc(
-              post.alt || post.title || 'artwork'
-            )}" loading="lazy"></figure>`
-          : ''
-      }
+      ${images.length ? postGallery(images, post.alt, post.title) : ''}
       ${post.title ? `<h2 class="post-title">${esc(post.title)}</h2>` : ''}
       ${post.captionHtml ? `<div class="post-caption">${post.captionHtml}</div>` : ''}`;
   } else if (post.type === 'quote') {
@@ -578,7 +606,6 @@ function renderFicPage(archive, fic, ctx) {
           <span class="chapter-num">${String(chapter.number).padStart(2, '0')}</span>
           <span class="chapter-name">${esc(chapter.title)}</span>
           <span class="chapter-meta">${chapter.minutes} min</span>
-          <span class="chapter-arrow" aria-hidden="true">→</span>
         </a>
       </li>`
     )
@@ -702,16 +729,18 @@ function renderFanartPage(archive) {
   );
 
   const cards = art
-    .map(
-      (post) => `<figure class="art-card" data-art-card data-tags="${esc(JSON.stringify(post.tags))}">
+    .map((post) => {
+      const images = postImages(post);
+      const extra = images.slice(1);
+      return `<figure class="art-card" data-art-card data-tags="${esc(JSON.stringify(post.tags))}">
         ${
-          post.image
-            ? `<button class="art-open" type="button" data-full="${esc(post.image)}" data-title="${esc(
-                post.title || 'untitled'
-              )}" data-caption="${esc(post.caption || '')}" aria-label="view ${esc(
-                post.title || 'artwork'
-              )} full size">
-            <img src="${esc(post.image)}" alt="${esc(post.alt || post.title || 'fanart')}" loading="lazy">
+          images.length
+            ? `<button class="art-open" type="button" data-gallery-open data-full="${esc(images[0])}"${
+                extra.length ? ` data-extra="${esc(JSON.stringify(extra))}"` : ''
+              } data-title="${esc(post.title || 'untitled')}" data-caption="${esc(
+                post.caption || ''
+              )}" aria-label="view ${esc(post.title || 'artwork')} full size">
+            <img src="${esc(images[0])}" alt="${esc(post.alt || post.title || 'fanart')}" loading="lazy">
             <span class="art-zoom" aria-hidden="true">↗</span>
           </button>`
             : ''
@@ -723,8 +752,8 @@ function renderFanartPage(archive) {
             .map((tag) => `<span class="tag tag-static">#${esc(tag)}</span>`)
             .join('')}</div>
         </figcaption>
-      </figure>`
-    )
+      </figure>`;
+    })
     .join('\n');
 
   const filterBar = filterTags.length
@@ -751,19 +780,7 @@ function renderFanartPage(archive) {
         ? `<div class="art-wall" data-art-wall>${cards}</div>
     <p class="empty-note" data-art-empty hidden>no art with that tag yet.</p>`
         : `<p class="empty-note">No fanart yet. Post an image with the <code>fanart</code> tag and it lands here.</p>`
-    }
-    <dialog class="lightbox" id="lightbox" aria-label="Artwork viewer">
-      <div class="lightbox-inner">
-        <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close viewer">✕</button>
-        <figure class="lightbox-figure">
-          <img id="lightbox-img" alt="">
-          <figcaption class="lightbox-cap">
-            <strong id="lightbox-title"></strong>
-            <span id="lightbox-desc"></span>
-          </figcaption>
-        </figure>
-      </div>
-    </dialog>`;
+    }`;
 
   return layout(archive, {
     title: 'Fanwork Corner',
@@ -1048,9 +1065,9 @@ function renderComposePage(archive) {
               <textarea class="compose-input compose-textarea compose-textarea--short" id="compose-note" name="note" rows="3" placeholder="new chapter is up!"></textarea>
             </div>
             <div class="compose-field" data-for="image">
-              <label class="compose-label" for="compose-image">image</label>
-              <input class="compose-file" id="compose-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
-              <p class="compose-hint">JPG, PNG, WebP, or GIF. Big images are shrunk to 1600 px before upload.</p>
+              <label class="compose-label" for="compose-image">images</label>
+              <input class="compose-file" id="compose-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+              <p class="compose-hint">Pick one or more images. JPG, PNG, WebP, or GIF. Big images are shrunk to 1600 px before upload. They show as a collage in the feed; click one to view them all full size.</p>
             </div>
             <div class="compose-field" data-for="image">
               <label class="compose-label" for="compose-alt">alt text <span class="compose-opt">(short description for screen readers)</span></label>

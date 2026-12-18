@@ -105,9 +105,8 @@
     type: 'text',
     token: '',
     user: '',
-    image: null,
-    imageUrl: '',
-    imageBusy: false,
+    images: [],
+    imagesBusy: 0,
     imageRun: 0,
     cover: null,
     coverUrl: '',
@@ -984,16 +983,10 @@
     } else if (type === 'image') {
       var alt = altInput ? altInput.value.trim() : '';
       var caption = captionInput ? captionInput.value : '';
-      var imageSrc =
-        state.imageUrl ||
-        (state.editing && state.editing.kind === 'post' ? state.editing.existingImage : '');
+      var previewImages = imageSrcs();
       content =
-        (imageSrc
-          ? '<figure class="post-art"><img src="' +
-            esc(imageSrc) +
-            '" alt="' +
-            esc(alt || title || 'artwork') +
-            '"></figure>'
+        (previewImages.length
+          ? galleryPreview(previewImages, alt || title || 'artwork')
           : '<figure class="post-art"><div style="padding:38px 16px;text-align:center;color:var(--muted);font-size:0.85rem">choose an image to see it here</div></figure>') +
         (title ? '<h2 class="post-title">' + esc(title) + '</h2>' : '') +
         (caption.trim() ? '<div class="post-caption">' + mdBlock(caption) + '</div>' : '');
@@ -1138,14 +1131,62 @@
     });
   }
 
-  function clearImage() {
-    if (state.imageUrl) {
-      try {
-        URL.revokeObjectURL(state.imageUrl);
-      } catch (error) {}
+  function clearImages() {
+    state.images.forEach(function (item) {
+      if (item.url) {
+        try {
+          URL.revokeObjectURL(item.url);
+        } catch (error) {}
+      }
+    });
+    state.images = [];
+  }
+
+  function imageSrcs() {
+    if (state.images.length) {
+      return state.images.map(function (item) {
+        return item.url;
+      });
     }
-    state.image = null;
-    state.imageUrl = '';
+    if (
+      state.editing &&
+      state.editing.kind === 'post' &&
+      Array.isArray(state.editing.existingImages) &&
+      state.editing.existingImages.length
+    ) {
+      return state.editing.existingImages.slice();
+    }
+    return [];
+  }
+
+  function galleryPreview(images, alt) {
+    var count = images.length;
+    var size = count === 1 ? '1' : count === 2 ? '2' : count === 3 ? '3' : count === 4 ? '4' : 'many';
+    return (
+      '<div class="post-gallery post-gallery--' +
+      size +
+      '" data-gallery>' +
+      images
+        .map(function (src, i) {
+          return (
+            '<button type="button" class="post-tile" data-gallery-open data-full="' +
+            esc(src) +
+            '" data-alt="' +
+            esc(alt) +
+            '" aria-label="view image ' +
+            (i + 1) +
+            ' of ' +
+            count +
+            ' full size"><img src="' +
+            esc(src) +
+            '" alt="' +
+            esc(alt) +
+            '"></button>'
+          );
+        })
+        .join('') +
+      '</div>'
+    );
   }
 
   function clearCover() {
@@ -1526,11 +1567,17 @@
     }
     var data = item.data || {};
     var type = ['text', 'quote', 'image', 'fic'].indexOf(data.type) === -1 ? 'text' : data.type;
+    var existingImages =
+      Array.isArray(data.images) && data.images.length
+        ? data.images.slice()
+        : data.image
+          ? [data.image]
+          : [];
     state.editing = {
       kind: 'post',
       path: item.path,
       sha: item.sha,
-      existingImage: data.image || '',
+      existingImages: existingImages,
     };
     resetDeleteConfirm();
     setMode('post');
@@ -1548,7 +1595,7 @@
     }
     if (ficSelect && type === 'fic') ficSelect.value = data.fic || '';
     if (imageInput) imageInput.value = '';
-    clearImage();
+    clearImages();
     setType(type);
     setFormMsg('', '');
     showEditingBanner('editing post: ' + postSummary(data, item.name));
@@ -1952,10 +1999,11 @@
     if (ocStorySelect) ocStorySelect.value = '';
     if (ocPortraitInput) ocPortraitInput.value = '';
     if (imageInput) imageInput.value = '';
+    state.imagesBusy = 0;
     if (fanartCheck) fanartCheck.checked = false;
     if (storyStatusSelect) storyStatusSelect.value = 'ongoing';
     if (storyCoverInput) storyCoverInput.value = '';
-    clearImage();
+    clearImages();
     clearCover();
     clearPortrait();
     updatePublishLabel();
@@ -1994,7 +2042,7 @@
     if (event) event.preventDefault();
     if (state.publishing) return;
     if (state.mode === 'manage') return;
-    if (state.imageBusy || state.coverBusy || state.portraitBusy) {
+    if (state.imagesBusy > 0 || state.coverBusy || state.portraitBusy) {
       setFormMsg('Wait for the image to finish preparing, then publish.', 'error');
       return;
     }
@@ -2004,6 +2052,57 @@
       publishOc();
     } else {
       publishPost();
+    }
+  }
+
+  function uploadImageFile(blob, imagePath, message) {
+    return blobToBase64(blob).then(function (content) {
+      return api('/repos/' + REPO + '/contents/' + encodeURI(imagePath), {
+        method: 'PUT',
+        body: { message: message, content: content, branch: BRANCH },
+      }).then(function (res) {
+        if (!res.ok) throw new Error(apiError(res));
+      });
+    });
+  }
+
+  function uploadImages(base, messagePrefix) {
+    var paths = [];
+    var count = state.images.length;
+    var sequence = Promise.resolve();
+    state.images.forEach(function (item, index) {
+      sequence = sequence.then(function () {
+        var attempt = 1;
+        function chooseName() {
+          var candidate =
+            (count === 1 ? base : base + '-' + (index + 1)) +
+            (attempt === 1 ? '' : '-' + attempt) +
+            '.' +
+            item.ext;
+          return fileExists('assets/images/' + candidate).then(function (found) {
+            if (found) {
+              attempt++;
+              return chooseName();
+            }
+            var imagePath = 'assets/images/' + candidate;
+            return uploadImageFile(item.blob, imagePath, messagePrefix + ' ' + base).then(function () {
+              paths.push('/' + imagePath);
+            });
+          });
+        }
+        return chooseName();
+      });
+    });
+    return sequence.then(function () {
+      return paths;
+    });
+  }
+
+  function setPostImages(post, paths) {
+    if (paths.length > 1) {
+      post.images = paths;
+    } else if (paths.length === 1) {
+      post.image = paths[0];
     }
   }
 
@@ -2027,8 +2126,12 @@
       return;
     }
     var editingPost = state.editing && state.editing.kind === 'post' ? state.editing : null;
-    if (type === 'image' && !state.image && !(editingPost && editingPost.existingImage)) {
-      setFormMsg('Choose an image for this post.', 'error');
+    if (
+      type === 'image' &&
+      !state.images.length &&
+      !(editingPost && editingPost.existingImages && editingPost.existingImages.length)
+    ) {
+      setFormMsg('Choose at least one image for this post.', 'error');
       return;
     }
     if (type === 'fic' && !ficSlug) {
@@ -2059,41 +2162,15 @@
       startBusy();
       var saveEditedPost = function () {
         if (type !== 'image') return Promise.resolve();
-        if (!state.image) {
-          post.image = editingPost.existingImage;
+        if (!state.images.length) {
+          var kept = editingPost.existingImages || [];
+          if (kept.length > 1) post.images = kept.slice();
+          else if (kept.length === 1) post.image = kept[0];
           return Promise.resolve();
         }
         var baseName = String(editingPost.path.split('/').pop() || 'post').replace(/\.json$/, '');
-        var imageName = '';
-        var imageAttempt = 1;
-
-        function chooseImageName() {
-          var candidate =
-            (imageAttempt === 1 ? baseName : baseName + '-' + imageAttempt) + '.' + state.image.ext;
-          return fileExists('assets/images/' + candidate).then(function (found) {
-            if (found) {
-              imageAttempt++;
-              return chooseImageName();
-            }
-            imageName = candidate;
-          });
-        }
-
-        return chooseImageName().then(function () {
-          var imagePath = 'assets/images/' + imageName;
-          post.image = '/' + imagePath;
-          return blobToBase64(state.image.blob).then(function (content) {
-            return api('/repos/' + REPO + '/contents/' + encodeURI(imagePath), {
-              method: 'PUT',
-              body: {
-                message: 'Add image for post ' + baseName,
-                content: content,
-                branch: BRANCH,
-              },
-            }).then(function (res) {
-              if (!res.ok) throw new Error(apiError(res));
-            });
-          });
+        return uploadImages(baseName, 'Add image for post').then(function (paths) {
+          setPostImages(post, paths);
         });
       };
 
@@ -2141,12 +2218,8 @@
 
     function chooseBase() {
       var candidate = attempt === 1 ? base : base + '-' + attempt;
-      var checks = [fileExists('content/posts/' + candidate + '.json')];
-      if (type === 'image') {
-        checks.push(fileExists('assets/images/' + candidate + '.' + state.image.ext));
-      }
-      return Promise.all(checks).then(function (found) {
-        if (found[0] || found[1]) {
+      return fileExists('content/posts/' + candidate + '.json').then(function (found) {
+        if (found) {
           attempt++;
           return chooseBase();
         }
@@ -2157,19 +2230,8 @@
     chooseBase()
       .then(function () {
         if (type !== 'image') return null;
-        var imagePath = 'assets/images/' + chosenBase + '.' + state.image.ext;
-        post.image = '/' + imagePath;
-        return blobToBase64(state.image.blob).then(function (content) {
-          return api('/repos/' + REPO + '/contents/' + encodeURI(imagePath), {
-            method: 'PUT',
-            body: {
-              message: 'Add image for post ' + chosenBase,
-              content: content,
-              branch: BRANCH,
-            },
-          }).then(function (res) {
-            if (!res.ok) throw new Error(apiError(res));
-          });
+        return uploadImages(chosenBase, 'Add image for post').then(function (paths) {
+          setPostImages(post, paths);
         });
       })
       .then(function () {
@@ -2746,34 +2808,42 @@
   if (imageInput) {
     imageInput.addEventListener('change', function () {
       var run = ++state.imageRun;
-      clearImage();
-      var file = imageInput.files && imageInput.files[0];
-      if (!file) {
-        state.imageBusy = false;
+      clearImages();
+      var files = imageInput.files ? Array.prototype.slice.call(imageInput.files) : [];
+      if (!files.length) {
+        state.imagesBusy = 0;
         setFormMsg('', '');
         updatePreview();
         return;
       }
-      if (!/^image\//.test(file.type)) {
-        setFormMsg('That file is not an image. Pick a JPG, PNG, WebP, or GIF.', 'error');
-        imageInput.value = '';
-        updatePreview();
-        return;
+      for (var fi = 0; fi < files.length; fi++) {
+        if (!/^image\//.test(files[fi].type)) {
+          setFormMsg('That file is not an image. Pick a JPG, PNG, WebP, or GIF.', 'error');
+          imageInput.value = '';
+          updatePreview();
+          return;
+        }
       }
-      state.imageBusy = true;
-      setFormMsg('preparing image…', '');
-      prepareImage(file)
-        .then(function (out) {
+      state.imagesBusy = files.length;
+      setFormMsg(files.length > 1 ? 'preparing ' + files.length + ' images…' : 'preparing image…', '');
+      Promise.all(files.map(prepareImage))
+        .then(function (outs) {
           if (run !== state.imageRun) return;
-          state.imageBusy = false;
-          state.image = out;
-          state.imageUrl = URL.createObjectURL(out.blob);
-          setFormMsg(out.note || '', '');
+          state.imagesBusy = 0;
+          state.images = outs.map(function (out) {
+            return { blob: out.blob, ext: out.ext, url: URL.createObjectURL(out.blob) };
+          });
+          var notes = [];
+          outs.forEach(function (out) {
+            if (out.note && notes.indexOf(out.note) === -1) notes.push(out.note);
+          });
+          setFormMsg(notes.join(' '), '');
           updatePreview();
         })
         .catch(function (error) {
           if (run !== state.imageRun) return;
-          state.imageBusy = false;
+          state.imagesBusy = 0;
+          clearImages();
           setFormMsg(error && error.message ? error.message : 'Could not read that image. Try another file.', 'error');
           imageInput.value = '';
           updatePreview();

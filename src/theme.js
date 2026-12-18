@@ -333,37 +333,87 @@
       });
     });
 
-    var dialog = document.getElementById('lightbox');
-    if (dialog) {
-      var lightboxImg = document.getElementById('lightbox-img');
-      var lightboxTitle = document.getElementById('lightbox-title');
-      var lightboxDesc = document.getElementById('lightbox-desc');
-      var lightboxClose = document.getElementById('lightbox-close');
+  }
 
-      var closeLightbox = function () {
-        if (typeof dialog.close === 'function') dialog.close();
-        else dialog.removeAttribute('open');
-      };
+  /* ---------- image viewer ---------- */
 
-      wall.addEventListener('click', function (event) {
-        var trigger = event.target.closest ? event.target.closest('.art-open') : null;
-        if (!trigger) return;
-        var full = trigger.getAttribute('data-full');
-        if (!full) return;
+  var galleryDialog = document.getElementById('gallery-lightbox');
+  if (galleryDialog) {
+    var galleryView = galleryDialog.querySelector('[data-gallery-view]');
+    var galleryCap = galleryDialog.querySelector('[data-gallery-cap]');
+    var galleryTitle = galleryDialog.querySelector('[data-gallery-title]');
+    var galleryDesc = galleryDialog.querySelector('[data-gallery-desc]');
+    var galleryClose = galleryDialog.querySelector('[data-gallery-close]');
 
-        lightboxImg.src = full;
-        lightboxImg.alt = trigger.getAttribute('aria-label') || 'artwork';
-        if (lightboxTitle) lightboxTitle.textContent = trigger.getAttribute('data-title') || '';
-        if (lightboxDesc) lightboxDesc.textContent = trigger.getAttribute('data-caption') || '';
-        if (typeof dialog.showModal === 'function') dialog.showModal();
-        else dialog.setAttribute('open', '');
+    var closeGallery = function () {
+      if (typeof galleryDialog.close === 'function') galleryDialog.close();
+      else galleryDialog.removeAttribute('open');
+    };
+
+    document.addEventListener('click', function (event) {
+      var trigger = event.target.closest ? event.target.closest('[data-gallery-open]') : null;
+      if (!trigger || !galleryView) return;
+
+      var shots = [];
+      var wrap = trigger.closest('[data-gallery]');
+      if (wrap) {
+        Array.prototype.forEach.call(wrap.querySelectorAll('[data-gallery-open]'), function (el) {
+          shots.push({
+            src: el.getAttribute('data-full'),
+            alt: el.getAttribute('data-alt') || 'artwork',
+          });
+        });
+      } else {
+        shots.push({
+          src: trigger.getAttribute('data-full'),
+          alt: trigger.getAttribute('data-alt') || 'artwork',
+        });
+      }
+      var extraAttr = trigger.getAttribute('data-extra');
+      if (extraAttr) {
+        try {
+          var extra = JSON.parse(extraAttr);
+          if (Array.isArray(extra)) {
+            extra.forEach(function (src) {
+              if (typeof src === 'string' && src) {
+                shots.push({ src: src, alt: trigger.getAttribute('data-alt') || 'artwork' });
+              }
+            });
+          }
+        } catch (error) {}
+      }
+      shots = shots.filter(function (shot) {
+        return shot.src;
+      });
+      if (!shots.length) return;
+
+      galleryView.innerHTML = '';
+      shots.forEach(function (shot) {
+        var figure = document.createElement('figure');
+        figure.className = 'gallery-shot';
+        var img = document.createElement('img');
+        img.src = shot.src;
+        img.alt = shot.alt;
+        figure.appendChild(img);
+        galleryView.appendChild(figure);
       });
 
-      if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
-      dialog.addEventListener('click', function (event) {
-        if (event.target === dialog) closeLightbox();
-      });
-    }
+      var capTitle = trigger.getAttribute('data-title') || '';
+      var capDesc = trigger.getAttribute('data-caption') || '';
+      if (galleryCap) {
+        galleryCap.hidden = !capTitle && !capDesc;
+        if (galleryTitle) galleryTitle.textContent = capTitle;
+        if (galleryDesc) galleryDesc.textContent = capDesc;
+      }
+      galleryView.scrollTop = 0;
+      if (typeof galleryDialog.showModal === 'function') galleryDialog.showModal();
+      else galleryDialog.setAttribute('open', '');
+    });
+
+    if (galleryClose) galleryClose.addEventListener('click', closeGallery);
+    galleryDialog.addEventListener('click', function (event) {
+      if (event.target === galleryDialog) closeGallery();
+    });
   }
 
   apply();

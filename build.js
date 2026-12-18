@@ -84,6 +84,11 @@ function loadPosts() {
           `content/posts/${file}: "type" must be one of ${types.join(', ')}`
         );
       }
+      const images = Array.isArray(data.images)
+        ? data.images.filter((item) => typeof item === 'string' && item.trim())
+        : data.image
+          ? [data.image]
+          : [];
       return {
         ...data,
         slug,
@@ -95,6 +100,8 @@ function loadPosts() {
         text: data.text || '',
         caption: data.caption || '',
         note: data.note || '',
+        images,
+        image: images[0] || '',
       };
     })
     .sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
