@@ -81,7 +81,7 @@
   var ocNameInput = byId('compose-oc-name');
   var ocFieldInputs = Array.prototype.slice.call(root.querySelectorAll('[data-oc-field]'));
   var OC_TEXT_TEMPLATE =
-    '## appearance\n\n## personality\n\n## history\n\n## relationships\n\n## trivia\n';
+    '## Appearance\n\n## Personality\n\n## History\n\n## Relationships\n\n## Trivia\n';
   var ocStorySelect = byId('compose-oc-story');
   var ocColorInput = byId('compose-oc-color');
   var ocShortInput = byId('compose-oc-short');
