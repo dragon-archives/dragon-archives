@@ -148,7 +148,7 @@ function themePanel(theme) {
   </aside>`;
 }
 
-function layout(archive, { title = '', description = '', active = '', body = '', hero = '', subnav = '', scripts = [] }) {
+function layout(archive, { title = '', description = '', active = '', body = '', hero = '', subnav = '', scripts = [], wide = false }) {
   const { site, theme } = archive;
   const pageTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.tagline}`;
   const desc = description || site.description || '';
@@ -157,6 +157,7 @@ function layout(archive, { title = '', description = '', active = '', body = '',
     ['stories', '/stories/', 'stories'],
     ['fanart', '/fanart/', 'fanart'],
     ['wiki', '/wiki/', 'wiki'],
+    ['chart', '/chart/', 'chart'],
   ];
   const wordmark = esc(site.wordmark).replace(
     '★',
@@ -207,7 +208,7 @@ function layout(archive, { title = '', description = '', active = '', body = '',
   </header>
   ${hero}
   ${subnav}
-  <main id="main" class="shell">
+  <main id="main" class="shell${wide ? ' shell--wide' : ''}">
 ${body}
   </main>
   <footer class="footer">
@@ -1037,6 +1038,190 @@ function renderOcPage(archive, oc, ctx) {
   });
 }
 
+/* ---------- relationship chart ---------- */
+
+function renderChartPage(archive) {
+  const chart = archive.chart || { data: { nodes: [], groups: [], links: [] }, chars: {} };
+  const placed = chart.data.nodes.filter((node) => chart.chars[node.slug]);
+  const payload = JSON.stringify({ chart: chart.data, chars: chart.chars }).replace(/</g, '\\u003c');
+  const editLink = `<a class="btn btn-ghost btn-small" href="/chart/edit/" data-collab-link hidden>edit chart</a>`;
+  const body = `
+    ${pageHead({
+      eyebrow: 'connections',
+      title: 'Relationship Chart',
+      lead: 'Who knows who, and how. Every face comes from the OC wiki. Drag to look around, use + and − to zoom, and click a face to open its wiki page.',
+    })}
+    <section class="chart-page" data-chart-page>
+      <div class="chart-toolbar">
+        <p class="compose-hint">${placed.length ? 'Click a face to open the character page. Arrows show how they know each other.' : ''}</p>
+        ${editLink}
+      </div>
+      ${
+        placed.length
+          ? `<div class="chart-frame" data-chart-frame>
+        <div class="chart-viewport" data-chart-viewport>
+          <div class="chart-stage" data-chart-stage></div>
+        </div>
+        <div class="chart-zoom" aria-label="Chart zoom">
+          <button type="button" class="chart-zoom-btn" data-chart-zoom-out aria-label="Zoom out">−</button>
+          <button type="button" class="chart-zoom-btn" data-chart-zoom-reset aria-label="Reset zoom">fit</button>
+          <button type="button" class="chart-zoom-btn" data-chart-zoom-in aria-label="Zoom in">+</button>
+        </div>
+      </div>
+      <div class="chart-legend" data-chart-legend hidden></div>
+      <script type="application/json" id="chart-data">${payload}</script>`
+          : `<div class="chart-empty">
+        <p>No characters on the chart yet.</p>
+        <p class="compose-hint">Open the chart editor and pick characters from the wiki to place them here.</p>
+        ${editLink}
+      </div>`
+      }
+    </section>`;
+
+  return layout(archive, {
+    title: 'relationship chart',
+    description: 'Character relationships in the archive.',
+    active: 'chart',
+    wide: true,
+    body,
+    scripts: ['/assets/chart.js'],
+  });
+}
+
+function renderChartEditPage(archive) {
+  const chart = archive.chart || { data: { nodes: [], groups: [], links: [] }, chars: {} };
+  const repo = archive.site.repo || 'dragon-archives/dragon-archives';
+  const wiki = archive.ocs.map((oc) => ({
+    slug: oc.slug,
+    name: oc.name,
+    role: oc.role || '',
+    short: oc.short || '',
+    portrait: oc.portrait || '',
+    color: oc.color || '',
+    href: oc.href,
+  }));
+  const payload = JSON.stringify({ chart: chart.data, chars: chart.chars, wiki }).replace(/</g, '\\u003c');
+  const typeOptions = [
+    ['love', 'Love (♥)'],
+    ['best-friends', 'Best Friends (♥)'],
+    ['friends', 'Friends (♡)'],
+    ['family', 'Family (★)'],
+    ['rivals', 'Rivals (✕)'],
+    ['roommates', 'Roommates (⌂)'],
+    ['acquaintances', 'Acquaintances (◆)'],
+    ['hate', 'Hate (✕)'],
+    ['other', 'Other (●)'],
+  ]
+    .map(([value, label]) => `<option value="${value}">${esc(label)}</option>`)
+    .join('');
+  const body = `
+    ${pageHead({
+      eyebrow: 'chart editor',
+      title: 'Edit Relationship Chart',
+      lead: 'Add characters from the OC wiki, drag them into place, group them, and draw labeled arrows. Save and the live chart updates in about a minute.',
+    })}
+    <section class="chart-editor" data-chart-editor data-repo="${esc(repo)}" data-branch="main">
+      <div class="chart-editor-gate" data-chart-editor-gate>
+        <p class="eyebrow">One-time setup</p>
+        <h2 class="compose-gate-title">Connect first</h2>
+        <p class="compose-gate-text" data-chart-editor-gate-msg>Open the compose page and connect your GitHub token first. Then come back here to edit the chart.</p>
+        <a class="btn btn-primary" href="/compose/">open compose</a>
+      </div>
+      <div class="chart-editor-app" data-chart-editor-app hidden>
+        <div class="chart-editor-bar">
+          <a class="text-link" href="/chart/">← back to chart</a>
+          <span class="chart-editor-status" data-chart-editor-status role="status" aria-live="polite"></span>
+          <span class="compose-who">connected as <strong data-chart-editor-user>github user</strong></span>
+          <button type="button" class="btn btn-primary" data-chart-editor-save>save chart</button>
+        </div>
+        <div class="chart-editor-grid">
+          <aside class="chart-editor-side">
+            <section class="chart-editor-block">
+              <h2 class="chart-editor-title">wiki characters</h2>
+              <p class="compose-hint">Click a character to put them on the chart. They keep their portrait and wiki page link.</p>
+              <div class="chart-wiki-list" data-chart-wiki-list></div>
+            </section>
+            <section class="chart-editor-block" data-chart-node-panel hidden>
+              <h2 class="chart-editor-title">selected character</h2>
+              <p class="chart-node-panel-name" data-chart-node-name></p>
+              <label class="compose-label" for="chart-node-note">subtitle <span class="compose-opt">(optional)</span></label>
+              <input class="compose-input" id="chart-node-note" type="text" maxlength="60" data-chart-node-note placeholder="like Moroccan, or team captain">
+              <button type="button" class="btn btn-ghost btn-small chart-remove-btn" data-chart-node-remove>remove from chart</button>
+            </section>
+            <section class="chart-editor-block">
+              <div class="chart-editor-block-head">
+                <h2 class="chart-editor-title">groups</h2>
+                <button type="button" class="btn btn-ghost btn-small" data-chart-group-add>+ group</button>
+              </div>
+              <p class="compose-hint">Groups draw a soft color shape behind the members you tick.</p>
+              <div class="chart-groups-list" data-chart-groups-list></div>
+              <p class="compose-hint" data-chart-groups-empty>no groups yet.</p>
+            </section>
+            <section class="chart-editor-block">
+              <h2 class="chart-editor-title">arrows</h2>
+              <div class="chart-link-form" data-chart-link-form>
+                <div class="compose-row">
+                  <div class="compose-field">
+                    <label class="compose-label" for="chart-link-from">from</label>
+                    <select class="compose-input compose-select" id="chart-link-from" data-chart-link-from></select>
+                  </div>
+                  <div class="compose-field">
+                    <label class="compose-label" for="chart-link-to">to</label>
+                    <select class="compose-input compose-select" id="chart-link-to" data-chart-link-to></select>
+                  </div>
+                </div>
+                <div class="compose-field">
+                  <label class="compose-label" for="chart-link-label">label <span class="compose-opt">(optional)</span></label>
+                  <input class="compose-input" id="chart-link-label" type="text" maxlength="40" data-chart-link-label placeholder="Friends">
+                </div>
+                <div class="compose-row">
+                  <div class="compose-field">
+                    <label class="compose-label" for="chart-link-type">color</label>
+                    <select class="compose-input compose-select" id="chart-link-type" data-chart-link-type>${typeOptions}</select>
+                  </div>
+                  <div class="compose-field">
+                    <label class="compose-label" for="chart-link-arrows">arrow</label>
+                    <select class="compose-input compose-select" id="chart-link-arrows" data-chart-link-arrows>
+                      <option value="to">one way →</option>
+                      <option value="both">both ways ↔</option>
+                      <option value="none">line only —</option>
+                    </select>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-ghost btn-small" data-chart-link-add>add arrow</button>
+              </div>
+              <div class="chart-links-list" data-chart-links-list></div>
+              <p class="compose-hint" data-chart-links-empty>no arrows yet.</p>
+            </section>
+          </aside>
+          <div class="chart-editor-main">
+            <div class="chart-frame chart-frame--edit" data-chart-frame>
+              <div class="chart-viewport" data-chart-viewport>
+                <div class="chart-stage" data-chart-stage></div>
+              </div>
+              <div class="chart-zoom" aria-label="Chart zoom">
+                <button type="button" class="chart-zoom-btn" data-chart-zoom-out aria-label="Zoom out">−</button>
+                <button type="button" class="chart-zoom-btn" data-chart-zoom-reset aria-label="Reset zoom">fit</button>
+                <button type="button" class="chart-zoom-btn" data-chart-zoom-in aria-label="Zoom in">+</button>
+              </div>
+            </div>
+            <p class="compose-hint chart-editor-tip">Drag a character to move it. Click a character to edit its subtitle or remove it. Drag the background or use + / − to look around.</p>
+          </div>
+        </div>
+      </div>
+      <script type="application/json" id="chart-editor-data">${payload}</script>
+    </section>`;
+
+  return layout(archive, {
+    title: 'edit chart',
+    description: 'Edit the character relationship chart.',
+    active: 'chart',
+    wide: true,
+    body,
+    scripts: ['/assets/chart.js', '/assets/chart-editor.js'],
+  });
+}
+
 /* ---------- compose page ---------- */
 
 function formattingGuide() {
@@ -1467,6 +1652,16 @@ export function renderArchive(archive) {
       html: renderOcPage(archive, oc, ctx),
     });
   }
+
+  pages.push({
+    path: 'chart/index.html',
+    html: renderChartPage(archive),
+  });
+
+  pages.push({
+    path: 'chart/edit/index.html',
+    html: renderChartEditPage(archive),
+  });
 
   pages.push({
     path: 'compose/index.html',

@@ -166,6 +166,20 @@ Text here.
 
 Link to other OCs with `[[slug|Label]]` or `[[Name]]` inside any chapter, post, or OC text. The OC page lists related characters ("see also") and pages that link back to it ("linked from"). The `color` field tints the card stripe and infobox accent.
 
+## Relationship chart
+
+The wiki has a character relationship chart at `/chart/`. It shows wiki characters as cards with their portrait, name, wiki page link, and an optional subtitle (like nationality or role). Colored arrows show how characters know each other, and groups draw a soft color shape behind their members.
+
+The chart editor is at `/chart/edit/`. It uses the same GitHub token as `/compose/`, so connect there first. In the editor:
+
+- Click a character under **wiki characters** to place them on the chart. All characters come from `content/ocs/`; you never upload them by hand.
+- Drag a character to move it. Click a character to change its subtitle or remove it from the chart.
+- Press **+ group** to add a group, type a name, pick a color, and tick its members.
+- Use **arrows** to pick two characters, a label, a color type, and a one-way or two-way arrow.
+- Press **save chart**. It saves `content/chart.json` in the repo, and the live site updates in about a minute.
+
+The chart file only stores positions, groups, and arrows. Names and portraits are read from the OC wiki files at build time, so changes to a character page show on the chart after the next build. The default chart is 1300 × 850 units; drag the background or use + / − to zoom on the live page.
+
 ## Markdown you can use
 
 `## heading`, `### heading`, `> quote`, `- list item`, `---` (divider), `**bold**`, `*italic*`, `***bold italic***`, `~~strikethrough~~`, `__underline__`, `` `code` ``, `[text](https://link)`, `[[wiki link]]`, `![caption](/assets/images/name.jpg)` (photo, on its own line), and `<!-- comments -->` (hidden). Use `##` headings in OC pages to build the automatic table of contents. In the chapter editor, the **add photo in chapter** button uploads a photo to `assets/images/` and inserts the photo line at the cursor.

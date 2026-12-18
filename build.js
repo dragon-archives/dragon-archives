@@ -224,11 +224,65 @@ function loadOcs() {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+function loadChart(ocs) {
+  const path = join(CONTENT, 'chart.json');
+  let raw = { width: 1300, height: 850, nodes: [], groups: [], links: [] };
+  if (existsSync(path)) {
+    const data = readJson(path, 'content/chart.json');
+    raw = {
+      width: Number(data.width) > 0 ? Number(data.width) : 1300,
+      height: Number(data.height) > 0 ? Number(data.height) : 850,
+      nodes: (Array.isArray(data.nodes) ? data.nodes : [])
+        .map((node) => ({
+          slug: String(node?.slug || ''),
+          x: Number(node?.x) || 0,
+          y: Number(node?.y) || 0,
+          note: typeof node?.note === 'string' ? node.note : '',
+        }))
+        .filter((node) => node.slug),
+      groups: (Array.isArray(data.groups) ? data.groups : []).map((group, index) => ({
+        id: String(group?.id || `group-${index + 1}`),
+        label: String(group?.label || ''),
+        color: /^#[0-9a-fA-F]{6}$/.test(String(group?.color || ''))
+          ? String(group.color)
+          : '#CDBBF2',
+        members: (Array.isArray(group?.members) ? group.members : []).map(String).filter(Boolean),
+      })),
+      links: (Array.isArray(data.links) ? data.links : [])
+        .map((link) => ({
+          from: String(link?.from || ''),
+          to: String(link?.to || ''),
+          label: String(link?.label || ''),
+          type: String(link?.type || 'friends'),
+          arrows: ['to', 'both', 'none'].includes(link?.arrows) ? link.arrows : 'to',
+        }))
+        .filter((link) => link.from && link.to && link.from !== link.to),
+    };
+  }
+
+  const chars = {};
+  for (const oc of ocs) {
+    chars[oc.slug] = {
+      slug: oc.slug,
+      name: oc.name,
+      role: oc.role || '',
+      short: oc.short || '',
+      subtitle: oc.role || oc.short || '',
+      portrait: oc.portrait || '',
+      color: oc.color || '',
+      href: oc.href,
+    };
+  }
+
+  return { data: raw, chars };
+}
+
 export function build({ quiet = false } = {}) {
   const site = loadSite();
   const posts = loadPosts();
   const fics = loadFics();
   const ocs = loadOcs();
+  const chart = loadChart(ocs);
 
   // --- wiki link resolution ---
   const wikiBySlug = new Map(ocs.map((oc) => [oc.slug, oc]));
@@ -314,6 +368,8 @@ export function build({ quiet = false } = {}) {
   cpSync(join(ROOT, 'src', 'compose.js'), join(DIST, 'assets', 'compose.js'));
   cpSync(join(ROOT, 'src', 'collab.js'), join(DIST, 'assets', 'collab.js'));
   cpSync(join(ROOT, 'src', 'reader.js'), join(DIST, 'assets', 'reader.js'));
+  cpSync(join(ROOT, 'src', 'chart.js'), join(DIST, 'assets', 'chart.js'));
+  cpSync(join(ROOT, 'src', 'chart-editor.js'), join(DIST, 'assets', 'chart-editor.js'));
   // Service worker must sit at the site root so it can control every page.
   cpSync(join(ROOT, 'src', 'sw.js'), join(DIST, 'sw.js'));
 
@@ -325,6 +381,8 @@ export function build({ quiet = false } = {}) {
     .update(readFileSync(join(ROOT, 'src', 'compose.js')))
     .update(readFileSync(join(ROOT, 'src', 'collab.js')))
     .update(readFileSync(join(ROOT, 'src', 'reader.js')))
+    .update(readFileSync(join(ROOT, 'src', 'chart.js')))
+    .update(readFileSync(join(ROOT, 'src', 'chart-editor.js')))
     .digest('hex')
     .slice(0, 8);
 
@@ -336,6 +394,7 @@ export function build({ quiet = false } = {}) {
     fics,
     ocs,
     art,
+    chart,
     wikiBySlug,
     backlinks,
   };

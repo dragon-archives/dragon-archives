@@ -1,0 +1,744 @@
+// Relationship chart editor on /chart/edit/.
+// Uses the wiki characters already saved in the repo, and saves the layout to
+// content/chart.json with the same GitHub token that /compose/ uses.
+
+(function () {
+  'use strict';
+
+  var root = document.querySelector('[data-chart-editor]');
+  if (!root) return;
+
+  var REPO = root.getAttribute('data-repo') || '';
+  var BRANCH = root.getAttribute('data-branch') || 'main';
+  var TOKEN_KEY = 'zay-compose-token';
+
+  var gate = root.querySelector('[data-chart-editor-gate]');
+  var gateMsg = root.querySelector('[data-chart-editor-gate-msg]');
+  var app = root.querySelector('[data-chart-editor-app]');
+  var stage = root.querySelector('[data-chart-stage]');
+  var viewport = root.querySelector('[data-chart-viewport]');
+  var saveBtn = root.querySelector('[data-chart-editor-save]');
+  var statusEl = root.querySelector('[data-chart-editor-status]');
+  var userEl = root.querySelector('[data-chart-editor-user]');
+  var wikiList = root.querySelector('[data-chart-wiki-list]');
+  var nodePanel = root.querySelector('[data-chart-node-panel]');
+  var nodeNameEl = root.querySelector('[data-chart-node-name]');
+  var noteInput = root.querySelector('[data-chart-node-note]');
+  var nodeRemoveBtn = root.querySelector('[data-chart-node-remove]');
+  var groupAddBtn = root.querySelector('[data-chart-group-add]');
+  var groupsList = root.querySelector('[data-chart-groups-list]');
+  var groupsEmpty = root.querySelector('[data-chart-groups-empty]');
+  var linkFrom = root.querySelector('[data-chart-link-from]');
+  var linkTo = root.querySelector('[data-chart-link-to]');
+  var linkLabel = root.querySelector('[data-chart-link-label]');
+  var linkType = root.querySelector('[data-chart-link-type]');
+  var linkArrows = root.querySelector('[data-chart-link-arrows]');
+  var linkAddBtn = root.querySelector('[data-chart-link-add]');
+  var linksList = root.querySelector('[data-chart-links-list]');
+  var linksEmpty = root.querySelector('[data-chart-links-empty]');
+
+  var dataEl = document.getElementById('chart-editor-data');
+  var payload = { chart: {}, chars: {}, wiki: [] };
+  try {
+    payload = JSON.parse((dataEl && dataEl.textContent) || '{}');
+  } catch (error) {
+    payload = { chart: {}, chars: {}, wiki: [] };
+  }
+
+  function prepareChart(raw) {
+    var chart = raw && typeof raw === 'object' ? raw : {};
+    chart.width = Number(chart.width) > 0 ? Number(chart.width) : 1300;
+    chart.height = Number(chart.height) > 0 ? Number(chart.height) : 850;
+    chart.nodes = Array.isArray(chart.nodes) ? chart.nodes : [];
+    chart.groups = Array.isArray(chart.groups) ? chart.groups : [];
+    chart.links = Array.isArray(chart.links) ? chart.links : [];
+    chart.nodes = chart.nodes
+      .filter(function (node) {
+        return node && node.slug;
+      })
+      .map(function (node) {
+        return {
+          slug: String(node.slug),
+          x: Number(node.x) || 0,
+          y: Number(node.y) || 0,
+          note: node.note ? String(node.note) : '',
+        };
+      });
+    chart.groups = chart.groups.map(function (group, index) {
+      return {
+        id: String(group.id || 'group-' + (index + 1)),
+        label: String(group.label || ''),
+        color: /^#[0-9a-fA-F]{6}$/.test(String(group.color || ''))
+          ? String(group.color)
+          : window.ZayChart.GROUP_PALETTE[index % window.ZayChart.GROUP_PALETTE.length],
+        members: Array.isArray(group.members) ? group.members.map(String) : [],
+      };
+    });
+    chart.links = chart.links
+      .filter(function (link) {
+        return link && link.from && link.to;
+      })
+      .map(function (link) {
+        return {
+          from: String(link.from),
+          to: String(link.to),
+          label: String(link.label || ''),
+          type: window.ZayChart.typeOf(link.type).id,
+          arrows: link.arrows === 'both' || link.arrows === 'none' ? link.arrows : 'to',
+        };
+      });
+    return chart;
+  }
+
+  var state = {
+    token: storedToken(),
+    chart: prepareChart(JSON.parse(JSON.stringify(payload.chart || {}))),
+    chars: payload.chars || {},
+    wiki: Array.isArray(payload.wiki) ? payload.wiki : [],
+    selected: '',
+    dirty: false,
+    saving: false,
+    ready: false,
+  };
+
+  var view = null;
+  var pz = null;
+
+  function storedToken() {
+    try {
+      return localStorage.getItem(TOKEN_KEY) || '';
+    } catch (error) {
+      return '';
+    }
+  }
+
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+  }
+
+  function findNode(slug) {
+    for (var i = 0; i < state.chart.nodes.length; i++) {
+      if (state.chart.nodes[i].slug === slug) return state.chart.nodes[i];
+    }
+    return null;
+  }
+
+  function placedNodes() {
+    return state.chart.nodes.filter(function (node) {
+      return !!state.chars[node.slug];
+    });
+  }
+
+  function charName(slug) {
+    var char = state.chars[slug];
+    return (char && char.name) || slug;
+  }
+
+  function setStatus(text, kind) {
+    if (!statusEl) return;
+    statusEl.textContent = text || '';
+    statusEl.className = 'chart-editor-status' + (kind ? ' is-' + kind : '');
+  }
+
+  function markDirty() {
+    state.dirty = true;
+    setStatus('unsaved changes', '');
+  }
+
+  /* ---------- GitHub API ---------- */
+
+  function utf8ToBase64(text) {
+    var bytes = new TextEncoder().encode(text);
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function api(path, options) {
+    options = options || {};
+    var headers = {
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+    };
+    if (state.token) headers.Authorization = 'Bearer ' + state.token;
+    if (options.body) headers['Content-Type'] = 'application/json';
+    return fetch('https://api.github.com' + path, {
+      method: options.method || 'GET',
+      headers: headers,
+      body: options.body ? JSON.stringify(options.body) : undefined,
+    }).then(function (res) {
+      return res.text().then(function (text) {
+        var data = null;
+        try {
+          data = text ? JSON.parse(text) : null;
+        } catch (error) {
+          data = null;
+        }
+        return { ok: res.ok, status: res.status, data: data };
+      });
+    });
+  }
+
+  function saveError(res) {
+    if (res.status === 401) {
+      return 'GitHub did not accept the token. Open the compose editor to reconnect.';
+    }
+    if (res.status === 403) {
+      return 'GitHub refused the save (403). The token needs Contents read and write access.';
+    }
+    if (res.status === 404) {
+      return 'Could not open ' + REPO + '. Check the token and repo access.';
+    }
+    if (res.status === 409) {
+      return 'The chart file changed since you opened the editor. Reload this page, then save again.';
+    }
+    var detail = res.data && res.data.message ? ' GitHub says: ' + res.data.message : '';
+    return 'GitHub request failed (' + res.status + ').' + detail;
+  }
+
+  function getFileSha() {
+    return api('/repos/' + REPO + '/contents/content/chart.json?ref=' + encodeURIComponent(BRANCH)).then(function (res) {
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(saveError(res));
+      return res.data && res.data.sha;
+    });
+  }
+
+  function exportChart() {
+    return {
+      width: state.chart.width,
+      height: state.chart.height,
+      nodes: state.chart.nodes.map(function (node) {
+        return {
+          slug: node.slug,
+          x: Math.round(node.x),
+          y: Math.round(node.y),
+          note: String(node.note || '').trim(),
+        };
+      }),
+      groups: state.chart.groups.map(function (group) {
+        return {
+          id: group.id,
+          label: String(group.label || '').trim(),
+          color: group.color,
+          members: group.members.slice(),
+        };
+      }),
+      links: state.chart.links.map(function (link) {
+        return {
+          from: link.from,
+          to: link.to,
+          label: String(link.label || '').trim(),
+          type: link.type,
+          arrows: link.arrows || 'to',
+        };
+      }),
+    };
+  }
+
+  function save() {
+    if (state.saving) return;
+    state.saving = true;
+    if (saveBtn) saveBtn.disabled = true;
+    setStatus('saving…', '');
+    var text = JSON.stringify(exportChart(), null, 2) + '\n';
+    getFileSha()
+      .then(function (sha) {
+        var body = {
+          message: 'Update relationship chart',
+          content: utf8ToBase64(text),
+          branch: BRANCH,
+        };
+        if (sha) body.sha = sha;
+        return api('/repos/' + REPO + '/contents/content/chart.json', { method: 'PUT', body: body });
+      })
+      .then(function (res) {
+        state.saving = false;
+        if (saveBtn) saveBtn.disabled = false;
+        if (!res.ok) {
+          setStatus(saveError(res), 'error');
+          return;
+        }
+        state.dirty = false;
+        setStatus('saved! the live site updates in about a minute.', 'ok');
+      })
+      .catch(function (error) {
+        state.saving = false;
+        if (saveBtn) saveBtn.disabled = false;
+        setStatus(
+          error && error.message ? error.message : 'Could not reach GitHub. Check your internet connection and try again.',
+          'error'
+        );
+      });
+  }
+
+  /* ---------- rendering ---------- */
+
+  function renderWikiList() {
+    if (!wikiList) return;
+    wikiList.innerHTML = '';
+    if (!state.wiki.length) {
+      var none = document.createElement('p');
+      none.className = 'compose-hint';
+      none.textContent = 'No characters in the wiki yet. Add one in the compose editor first.';
+      wikiList.appendChild(none);
+      return;
+    }
+    state.wiki.forEach(function (char) {
+      var onChart = !!findNode(char.slug);
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chart-wiki-btn' + (onChart ? ' is-on' : '');
+      btn.setAttribute('data-chart-wiki', char.slug);
+
+      var thumb = document.createElement('span');
+      thumb.className = 'chart-wiki-thumb';
+      if (char.portrait) {
+        var img = document.createElement('img');
+        img.src = char.portrait;
+        img.alt = '';
+        img.loading = 'lazy';
+        thumb.appendChild(img);
+      } else {
+        thumb.textContent = String(char.name || '?').trim().slice(0, 1).toUpperCase();
+      }
+      btn.appendChild(thumb);
+
+      var info = document.createElement('span');
+      info.className = 'chart-wiki-text';
+      var strong = document.createElement('strong');
+      strong.textContent = char.name || char.slug;
+      info.appendChild(strong);
+      if (char.role || char.short) {
+        var small = document.createElement('small');
+        small.textContent = char.role || char.short;
+        info.appendChild(small);
+      }
+      btn.appendChild(info);
+
+      var stateEl = document.createElement('span');
+      stateEl.className = 'chart-wiki-state';
+      stateEl.textContent = onChart ? 'on chart' : '+ add';
+      btn.appendChild(stateEl);
+
+      btn.addEventListener('click', function () {
+        addOrSelect(char.slug);
+      });
+      wikiList.appendChild(btn);
+    });
+  }
+
+  function renderNodePanel() {
+    if (!nodePanel) return;
+    var node = state.selected ? findNode(state.selected) : null;
+    if (!node) {
+      nodePanel.hidden = true;
+      return;
+    }
+    nodePanel.hidden = false;
+    var char = state.chars[node.slug] || {};
+    if (nodeNameEl) nodeNameEl.textContent = char.name || node.slug;
+    if (noteInput) {
+      noteInput.value = node.note || '';
+      noteInput.placeholder = char.subtitle || char.role || 'like Moroccan, or team captain';
+    }
+  }
+
+  function renderGroups() {
+    if (!groupsList) return;
+    groupsList.innerHTML = '';
+    if (groupsEmpty) groupsEmpty.hidden = state.chart.groups.length > 0;
+    var nodes = placedNodes();
+    state.chart.groups.forEach(function (group) {
+      var row = document.createElement('div');
+      row.className = 'chart-group-row';
+
+      var head = document.createElement('div');
+      head.className = 'chart-group-head';
+      var colorInput = document.createElement('input');
+      colorInput.type = 'color';
+      colorInput.className = 'chart-color-input';
+      colorInput.value = group.color;
+      colorInput.setAttribute('aria-label', 'Group color');
+      colorInput.addEventListener('input', function () {
+        group.color = colorInput.value;
+        view.redraw();
+        markDirty();
+      });
+      head.appendChild(colorInput);
+
+      var labelInput = document.createElement('input');
+      labelInput.type = 'text';
+      labelInput.className = 'compose-input chart-group-label';
+      labelInput.maxLength = 40;
+      labelInput.placeholder = 'group name';
+      labelInput.value = group.label;
+      labelInput.addEventListener('input', function () {
+        group.label = labelInput.value;
+        view.redraw();
+        markDirty();
+      });
+      head.appendChild(labelInput);
+
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'link-btn chart-row-delete';
+      del.textContent = 'remove';
+      del.addEventListener('click', function () {
+        state.chart.groups = state.chart.groups.filter(function (item) {
+          return item !== group;
+        });
+        renderGroups();
+        view.redraw();
+        markDirty();
+      });
+      head.appendChild(del);
+      row.appendChild(head);
+
+      var members = document.createElement('div');
+      members.className = 'chart-group-members';
+      if (!nodes.length) {
+        var hint = document.createElement('p');
+        hint.className = 'compose-hint';
+        hint.textContent = 'Add characters to the chart first.';
+        members.appendChild(hint);
+      } else {
+        nodes.forEach(function (node) {
+          var label = document.createElement('label');
+          label.className = 'chart-member-chip';
+          var box = document.createElement('input');
+          box.type = 'checkbox';
+          box.checked = group.members.indexOf(node.slug) !== -1;
+          box.addEventListener('change', function () {
+            if (box.checked) {
+              if (group.members.indexOf(node.slug) === -1) group.members.push(node.slug);
+            } else {
+              group.members = group.members.filter(function (slug) {
+                return slug !== node.slug;
+              });
+            }
+            view.redraw();
+            markDirty();
+          });
+          label.appendChild(box);
+          var span = document.createElement('span');
+          span.textContent = charName(node.slug);
+          label.appendChild(span);
+          members.appendChild(label);
+        });
+      }
+      row.appendChild(members);
+      groupsList.appendChild(row);
+    });
+  }
+
+  function fillLinkSelect(select, nodes, fallbackIndex) {
+    if (!select) return;
+    var previous = select.value;
+    select.innerHTML = '';
+    nodes.forEach(function (node) {
+      var option = document.createElement('option');
+      option.value = node.slug;
+      option.textContent = charName(node.slug);
+      select.appendChild(option);
+    });
+    var stillThere = nodes.some(function (node) {
+      return node.slug === previous;
+    });
+    if (previous && stillThere) {
+      select.value = previous;
+    } else if (nodes[fallbackIndex <= nodes.length - 1 ? fallbackIndex : 0]) {
+      select.value = nodes[fallbackIndex <= nodes.length - 1 ? fallbackIndex : 0].slug;
+    }
+  }
+
+  function renderLinkControls() {
+    var nodes = placedNodes();
+    fillLinkSelect(linkFrom, nodes, 0);
+    fillLinkSelect(linkTo, nodes, nodes.length > 1 ? 1 : 0);
+    if (linkTo && linkFrom && nodes.length > 1 && linkTo.value === linkFrom.value) {
+      linkTo.value = nodes[0].slug === linkFrom.value ? nodes[1].slug : nodes[0].slug;
+    }
+    if (linkAddBtn) linkAddBtn.disabled = nodes.length < 2;
+  }
+
+  function renderLinks() {
+    if (!linksList) return;
+    linksList.innerHTML = '';
+    if (linksEmpty) linksEmpty.hidden = state.chart.links.length > 0;
+    state.chart.links.forEach(function (link) {
+      var row = document.createElement('div');
+      row.className = 'chart-link-row';
+      var type = window.ZayChart.typeOf(link.type);
+      var who = document.createElement('span');
+      who.className = 'chart-link-who';
+      var arrow = link.arrows === 'both' ? '↔' : link.arrows === 'none' ? '—' : '→';
+      who.textContent = charName(link.from) + ' ' + arrow + ' ' + charName(link.to);
+      row.appendChild(who);
+
+      var tag = document.createElement('span');
+      tag.className = 'chart-link-tag';
+      var dot = document.createElement('span');
+      dot.className = 'chart-link-dot';
+      dot.style.background = type.color;
+      dot.textContent = type.symbol || '';
+      tag.appendChild(dot);
+      var text = document.createElement('span');
+      text.textContent = (link.label || type.label) + ' · ' + type.label.toLowerCase();
+      tag.appendChild(text);
+      row.appendChild(tag);
+
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'link-btn chart-row-delete';
+      del.textContent = 'remove';
+      del.addEventListener('click', function () {
+        state.chart.links = state.chart.links.filter(function (item) {
+          return item !== link;
+        });
+        renderLinks();
+        view.redraw();
+        markDirty();
+      });
+      row.appendChild(del);
+      linksList.appendChild(row);
+    });
+  }
+
+  function renderSidebars() {
+    renderWikiList();
+    renderNodePanel();
+    renderGroups();
+    renderLinkControls();
+    renderLinks();
+  }
+
+  function renderAll() {
+    view.setData(state.chart, state.chars);
+    if (pz) pz.apply();
+    renderSidebars();
+  }
+
+  function selectNode(slug) {
+    state.selected = slug || '';
+    if (view) view.selectNode(state.selected);
+    renderNodePanel();
+  }
+
+  function addOrSelect(slug) {
+    if (findNode(slug)) {
+      selectNode(slug);
+      return;
+    }
+    var char = state.chars[slug];
+    if (!char) return;
+    var count = state.chart.nodes.length;
+    var cols = 4;
+    var x = state.chart.width / 2 + ((count % cols) - (cols - 1) / 2) * 200;
+    var y = state.chart.height / 2 + ((Math.floor(count / cols) % 3) - 1) * 170;
+    x = clamp(x, 90, state.chart.width - 90);
+    y = clamp(y, 90, state.chart.height - 90);
+    state.chart.nodes.push({ slug: slug, x: x, y: y, note: '' });
+    state.selected = slug;
+    renderAll();
+    selectNode(slug);
+    markDirty();
+  }
+
+  function removeSelected() {
+    var slug = state.selected;
+    if (!slug) return;
+    state.chart.nodes = state.chart.nodes.filter(function (node) {
+      return node.slug !== slug;
+    });
+    state.chart.groups.forEach(function (group) {
+      group.members = group.members.filter(function (member) {
+        return member !== slug;
+      });
+    });
+    state.chart.links = state.chart.links.filter(function (link) {
+      return link.from !== slug && link.to !== slug;
+    });
+    state.selected = '';
+    renderAll();
+    markDirty();
+  }
+
+  /* ---------- events ---------- */
+
+  var drag = null;
+
+  function bindControls() {
+    if (noteInput) {
+      noteInput.addEventListener('input', function () {
+        var node = state.selected ? findNode(state.selected) : null;
+        if (!node) return;
+        node.note = noteInput.value;
+        view.updateNodeNote(node.slug, node.note);
+        markDirty();
+      });
+    }
+    if (nodeRemoveBtn) nodeRemoveBtn.addEventListener('click', removeSelected);
+    if (groupAddBtn) {
+      groupAddBtn.addEventListener('click', function () {
+        var colors = window.ZayChart.GROUP_PALETTE;
+        var group = {
+          id: 'group-' + Date.now().toString(36) + Math.floor(Math.random() * 1000),
+          label: 'New group',
+          color: colors[state.chart.groups.length % colors.length],
+          members: state.selected ? [state.selected] : [],
+        };
+        state.chart.groups.push(group);
+        renderGroups();
+        view.redraw();
+        markDirty();
+      });
+    }
+    if (linkAddBtn) {
+      linkAddBtn.addEventListener('click', function () {
+        var from = linkFrom ? linkFrom.value : '';
+        var to = linkTo ? linkTo.value : '';
+        if (!from || !to) {
+          setStatus('pick two characters first.', 'error');
+          return;
+        }
+        if (from === to) {
+          setStatus('pick two different characters for an arrow.', 'error');
+          return;
+        }
+        state.chart.links.push({
+          from: from,
+          to: to,
+          label: linkLabel ? linkLabel.value.trim() : '',
+          type: linkType ? window.ZayChart.typeOf(linkType.value).id : 'friends',
+          arrows: linkArrows ? linkArrows.value : 'to',
+        });
+        if (linkLabel) linkLabel.value = '';
+        renderLinks();
+        view.redraw();
+        markDirty();
+      });
+    }
+    if (saveBtn) saveBtn.addEventListener('click', save);
+
+    stage.addEventListener('pointerdown', function (event) {
+      var el = event.target && event.target.closest ? event.target.closest('[data-chart-node]') : null;
+      if (!el) return;
+      var slug = el.getAttribute('data-chart-node');
+      var node = findNode(slug);
+      if (!node) return;
+      event.preventDefault();
+      event.stopPropagation();
+      selectNode(slug);
+      var rect = stage.getBoundingClientRect();
+      var scale = rect.width / state.chart.width || 1;
+      var lx = (event.clientX - rect.left) / scale;
+      var ly = (event.clientY - rect.top) / scale;
+      drag = {
+        slug: slug,
+        pointerId: event.pointerId,
+        offsetX: lx - node.x,
+        offsetY: ly - node.y,
+      };
+      try {
+        el.setPointerCapture(event.pointerId);
+      } catch (error) {
+        /* pointer capture is optional */
+      }
+    });
+
+    stage.addEventListener('pointermove', function (event) {
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      var node = findNode(drag.slug);
+      if (!node) return;
+      var rect = stage.getBoundingClientRect();
+      var scale = rect.width / state.chart.width || 1;
+      var lx = (event.clientX - rect.left) / scale;
+      var ly = (event.clientY - rect.top) / scale;
+      var x = clamp(lx - drag.offsetX, 90, state.chart.width - 90);
+      var y = clamp(ly - drag.offsetY, 90, state.chart.height - 90);
+      x = Math.round(x);
+      y = Math.round(y);
+      if (x === node.x && y === node.y) return;
+      view.updateNode(drag.slug, x, y);
+      markDirty();
+    });
+
+    function endDrag(event) {
+      if (!drag) return;
+      if (event && event.pointerId != null && event.pointerId !== drag.pointerId) return;
+      drag = null;
+    }
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
+
+    window.addEventListener('beforeunload', function (event) {
+      if (!state.dirty) return;
+      event.preventDefault();
+      event.returnValue = '';
+    });
+  }
+
+  function buildTypeOptions() {
+    if (!linkType) return;
+    linkType.innerHTML = '';
+    window.ZayChart.TYPES.forEach(function (type) {
+      var option = document.createElement('option');
+      option.value = type.id;
+      option.textContent = type.label + ' (' + type.symbol + ')';
+      linkType.appendChild(option);
+    });
+    linkType.value = 'friends';
+  }
+
+  function initEditor() {
+    view = window.ZayChart.mount(stage, { editor: true });
+    view.setData(state.chart, state.chars);
+    pz = window.ZayChart.panZoom(viewport, stage, view.getSize);
+    buildTypeOptions();
+    bindControls();
+    renderAll();
+    setStatus('', '');
+  }
+
+  function showGate(message) {
+    if (gate) gate.hidden = false;
+    if (app) app.hidden = true;
+    if (gateMsg) gateMsg.textContent = message;
+  }
+
+  function checkAuth() {
+    if (!state.token) {
+      showGate('Open the compose page and connect your GitHub token first. Then come back here to edit the chart.');
+      return;
+    }
+    api('/repos/' + REPO)
+      .then(function (res) {
+        if (!res.ok) {
+          showGate('The saved token cannot open ' + REPO + '. Open the compose page to reconnect.');
+          return;
+        }
+        if (gate) gate.hidden = true;
+        if (app) app.hidden = false;
+        if (!state.ready) {
+          state.ready = true;
+          initEditor();
+        }
+        if (pz) pz.apply();
+        api('/user')
+          .then(function (userRes) {
+            if (userRes.ok && userRes.data && userRes.data.login && userEl) {
+              userEl.textContent = userRes.data.login;
+            }
+          })
+          .catch(function () {
+            /* name is optional */
+          });
+      })
+      .catch(function () {
+        showGate('Could not reach GitHub. Check your internet connection and reload.');
+      });
+  }
+
+  checkAuth();
+})();
