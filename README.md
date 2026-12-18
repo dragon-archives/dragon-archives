@@ -168,7 +168,7 @@ Link to other OCs with `[[slug|Label]]` or `[[Name]]` inside any chapter, post, 
 
 ## Markdown you can use
 
-`## heading`, `### heading`, `> quote`, `- list item`, `---` (divider), `**bold**`, `*italic*`, `***bold italic***`, `~~strikethrough~~`, `__underline__`, `` `code` ``, `[text](https://link)`, `[[wiki link]]`, and `<!-- comments -->` (hidden). Use `##` headings in OC pages to build the automatic table of contents.
+`## heading`, `### heading`, `> quote`, `- list item`, `---` (divider), `**bold**`, `*italic*`, `***bold italic***`, `~~strikethrough~~`, `__underline__`, `` `code` ``, `[text](https://link)`, `[[wiki link]]`, `![caption](/assets/images/name.jpg)` (photo, on its own line), and `<!-- comments -->` (hidden). Use `##` headings in OC pages to build the automatic table of contents. In the chapter editor, the **add photo in chapter** button uploads a photo to `assets/images/` and inserts the photo line at the cursor.
 
 ## Theme
 

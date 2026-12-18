@@ -63,6 +63,8 @@
   var coverKeepHint = root.querySelector('[data-cover-keep]');
   var chapterTitleInput = byId('compose-chapter-title');
   var chapterTextInput = byId('compose-chapter-text');
+  var chapterPhotoInput = byId('compose-chapter-photo');
+  var chapterPhotoNote = root.querySelector('[data-chapter-photo-note]');
   var modesFieldset = root.querySelector('[data-compose-modes]');
   var editingBanner = root.querySelector('[data-compose-editing]');
   var editingLabel = root.querySelector('[data-compose-editing-label]');
@@ -119,6 +121,10 @@
     portraitUrl: '',
     portraitBusy: false,
     portraitRun: 0,
+    chapterPhotoPreviews: {},
+    chapterPhotoBusy: false,
+    chapterPhotoRun: 0,
+    chapterCursor: null,
     publishing: false,
     loadingEdit: false,
     manageKind: 'post',
@@ -409,17 +415,37 @@
     });
   }
 
+  var chapterImageRe =
+    /^!\[([^\]]*)\]\((\/assets\/images\/[A-Za-z0-9][A-Za-z0-9._-]*\.(?:jpe?g|png|webp|gif)|https?:\/\/[^\s)]+)\)$/i;
+
   function mdBlock(raw) {
     var lines = String(raw || '').replace(/\r\n/g, '\n').split('\n');
     var html = [];
     var i = 0;
+
+    function imageHtml(line) {
+      var match = chapterImageRe.exec(line.trim());
+      if (!match) return '';
+      var alt = match[1].trim();
+      var src = state.chapterPhotoPreviews[match[2]] || match[2];
+      return (
+        '<figure class="prose-figure"><img src="' +
+        esc(src) +
+        '" alt="' +
+        esc(alt) +
+        '" loading="lazy">' +
+        (alt ? '<figcaption>' + mdInline(alt) + '</figcaption>' : '') +
+        '</figure>'
+      );
+    }
 
     function isStart(line) {
       return (
         /^(#{2,3})\s+/.test(line) ||
         /^>\s?/.test(line) ||
         /^\s*[-*]\s+/.test(line) ||
-        /^(-{3,}|\*{3,})\s*$/.test(line)
+        /^(-{3,}|\*{3,})\s*$/.test(line) ||
+        chapterImageRe.test(line.trim())
       );
     }
 
@@ -439,6 +465,12 @@
       }
       if (/^(-{3,}|\*{3,})\s*$/.test(line)) {
         html.push('<hr>');
+        i++;
+        continue;
+      }
+      var figure = imageHtml(line);
+      if (figure) {
+        html.push(figure);
         i++;
         continue;
       }
@@ -1149,6 +1181,129 @@
     });
   }
 
+  function setChapterPhotoNote(message, kind) {
+    if (!chapterPhotoNote) return;
+    chapterPhotoNote.textContent = message || '';
+    chapterPhotoNote.hidden = !message;
+    chapterPhotoNote.className =
+      'compose-hint' + (kind === 'error' ? ' is-error' : kind === 'ok' ? ' is-ok' : '');
+  }
+
+  function rememberChapterCursor() {
+    if (!chapterTextInput) return;
+    state.chapterCursor = {
+      start: chapterTextInput.selectionStart,
+      end: chapterTextInput.selectionEnd,
+    };
+  }
+
+  function clearChapterPhotoPreviews() {
+    state.chapterPhotoRun++;
+    state.chapterPhotoBusy = false;
+    state.chapterCursor = null;
+    if (chapterPhotoInput) chapterPhotoInput.value = '';
+    Object.keys(state.chapterPhotoPreviews).forEach(function (path) {
+      URL.revokeObjectURL(state.chapterPhotoPreviews[path]);
+    });
+    state.chapterPhotoPreviews = {};
+    setChapterPhotoNote('', '');
+  }
+
+  function insertChapterPhotoMarkdown(path) {
+    if (!chapterTextInput) return;
+    var text = chapterTextInput.value;
+    var start = state.chapterCursor ? state.chapterCursor.start : text.length;
+    var end = state.chapterCursor ? state.chapterCursor.end : text.length;
+    start = Math.max(0, Math.min(text.length, start));
+    end = Math.max(start, Math.min(text.length, end));
+    var before = text.slice(0, start);
+    var after = text.slice(end);
+    var snippet = '![](' + path + ')';
+    var lead = '';
+    if (before) {
+      if (/\n\n$/.test(before)) lead = '';
+      else if (/\n$/.test(before)) lead = '\n';
+      else lead = '\n\n';
+    }
+    var afterLead = (after.match(/^\n*/) || [''])[0];
+    var afterRest = after.slice(afterLead.length);
+    var trail = '';
+    var skip = 0;
+    if (!afterRest) {
+      trail = '\n\n';
+      skip = after.length;
+    } else if (afterLead.length >= 2) {
+      trail = '';
+      skip = 2;
+    } else if (afterLead.length === 1) {
+      trail = '\n';
+      skip = 1;
+    } else {
+      trail = '\n\n';
+      skip = 0;
+    }
+    var head = before + lead + snippet;
+    chapterTextInput.value = head + trail + after.slice(0, skip) + afterRest;
+    var caret = head.length + trail.length + skip;
+    chapterTextInput.focus();
+    chapterTextInput.setSelectionRange(caret, caret);
+    state.chapterCursor = { start: caret, end: caret };
+    updatePreview();
+  }
+
+  function addChapterPhoto(file) {
+    var run = ++state.chapterPhotoRun;
+    state.chapterPhotoBusy = true;
+    setChapterPhotoNote('preparing photo…', '');
+    prepareImage(file)
+      .then(function (out) {
+        if (run !== state.chapterPhotoRun) return;
+        setChapterPhotoNote('uploading photo…', '');
+        var title = chapterTitleInput ? chapterTitleInput.value.trim() : '';
+        var base = 'chapter-' + (slugify(title) || 'photo');
+        var attempt = 1;
+        function chooseName() {
+          var name = (attempt === 1 ? base : base + '-' + attempt) + '.' + out.ext;
+          return fileExists('assets/images/' + name).then(function (found) {
+            if (found) {
+              attempt++;
+              return chooseName();
+            }
+            return name;
+          });
+        }
+        return chooseName().then(function (name) {
+          if (run !== state.chapterPhotoRun) return;
+          var imagePath = 'assets/images/' + name;
+          return uploadImageFile(
+            out.blob,
+            imagePath,
+            'Add photo for chapter ' + (title || 'draft')
+          ).then(function () {
+            if (run !== state.chapterPhotoRun) return;
+            var path = '/' + imagePath;
+            state.chapterPhotoPreviews[path] = URL.createObjectURL(out.blob);
+            insertChapterPhotoMarkdown(path);
+            state.chapterPhotoBusy = false;
+            if (chapterPhotoInput) chapterPhotoInput.value = '';
+            setChapterPhotoNote(
+              (out.note ? out.note + ' ' : '') + 'photo added at the cursor.',
+              'ok'
+            );
+          });
+        });
+      })
+      .catch(function (error) {
+        if (run !== state.chapterPhotoRun) return;
+        state.chapterPhotoBusy = false;
+        if (chapterPhotoInput) chapterPhotoInput.value = '';
+        setChapterPhotoNote(
+          error && error.message ? error.message : 'Could not add that photo. Try another file.',
+          'error'
+        );
+      });
+  }
+
   function clearImages() {
     state.images.forEach(function (item) {
       if (item.url) {
@@ -1665,6 +1820,7 @@
         syncStoryFields();
         if (chapterTitleInput) chapterTitleInput.value = parsed.title || chapterLabelFromFile(file);
         if (chapterTextInput) chapterTextInput.value = parsed.body || '';
+        clearChapterPhotoPreviews();
         setFormMsg('', '');
         showEditingBanner(
           'editing chapter: ' + (parsed.title || chapterLabelFromFile(file)) + ' · ' + fic.title
@@ -2040,6 +2196,7 @@
     clearImages();
     clearCover();
     clearPortrait();
+    clearChapterPhotoPreviews();
     updatePublishLabel();
     updatePreview();
   }
@@ -2076,7 +2233,7 @@
     if (event) event.preventDefault();
     if (state.publishing) return;
     if (state.mode === 'manage') return;
-    if (state.imagesBusy > 0 || state.coverBusy || state.portraitBusy) {
+    if (state.imagesBusy > 0 || state.coverBusy || state.portraitBusy || state.chapterPhotoBusy) {
       setFormMsg('Wait for the image to finish preparing, then publish.', 'error');
       return;
     }
@@ -2951,6 +3108,32 @@
           imageInput.value = '';
           updatePreview();
         });
+    });
+  }
+
+  if (chapterPhotoInput) {
+    chapterPhotoInput.addEventListener('change', function () {
+      if (state.chapterPhotoBusy) {
+        chapterPhotoInput.value = '';
+        return;
+      }
+      var file = chapterPhotoInput.files && chapterPhotoInput.files[0];
+      if (!file) {
+        setChapterPhotoNote('', '');
+        return;
+      }
+      if (!/^image\//.test(file.type)) {
+        chapterPhotoInput.value = '';
+        setChapterPhotoNote('That file is not an image. Pick a JPG, PNG, WebP, or GIF.', 'error');
+        return;
+      }
+      addChapterPhoto(file);
+    });
+  }
+
+  if (chapterTextInput) {
+    ['keyup', 'mouseup', 'touchend', 'input', 'blur'].forEach(function (eventName) {
+      chapterTextInput.addEventListener(eventName, rememberChapterCursor);
     });
   }
 

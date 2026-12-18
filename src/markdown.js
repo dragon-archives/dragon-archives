@@ -1,7 +1,7 @@
 // Small, dependency-free markdown helpers for the archive.
 // Supports: frontmatter, ## / ### headings, > quotes, - lists, --- rules,
 // **bold**, *italic*, ***bold italic***, ~~strike~~, __underline__, `code`,
-// [links](url), and [[wiki links]].
+// [links](url), ![images](/assets/images/file.jpg), and [[wiki links]].
 
 export function escapeHtml(value) {
   return String(value ?? '')
@@ -135,12 +135,16 @@ export function renderMarkdown(raw, ctx = {}) {
   const headings = [];
   let i = 0;
 
+  const imageRe =
+    /^!\[([^\]]*)\]\((\/assets\/images\/[A-Za-z0-9][A-Za-z0-9._-]*\.(?:jpe?g|png|webp|gif)|https?:\/\/[^\s)]+)\)$/i;
+
   const isBlockStart = (line) =>
     /^(#{2,3})\s+/.test(line) ||
     /^>\s?/.test(line) ||
     /^\s*[-*]\s+/.test(line) ||
     /^(-{3,}|\*{3,})\s*$/.test(line) ||
-    /^<!--/.test(line.trim());
+    /^<!--/.test(line.trim()) ||
+    imageRe.test(line.trim());
 
   while (i < lines.length) {
     const line = lines[i];
@@ -170,6 +174,18 @@ export function renderMarkdown(raw, ctx = {}) {
 
     if (/^(-{3,}|\*{3,})\s*$/.test(line)) {
       html.push('<hr>');
+      i++;
+      continue;
+    }
+
+    const image = line.trim().match(imageRe);
+    if (image) {
+      const alt = image[1].trim();
+      html.push(
+        `<figure class="prose-figure"><img src="${escapeHtml(image[2])}" alt="${escapeHtml(alt)}" loading="lazy">${
+          alt ? `<figcaption>${renderInline(alt, ctx)}</figcaption>` : ''
+        }</figure>`
+      );
       i++;
       continue;
     }
@@ -246,6 +262,7 @@ export function stripEmptyHeadings(markdown) {
 export function countWords(markdown) {
   const plain = String(markdown ?? '')
     .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, a, b) => b || a)
     .replace(/[#>*_`\[\]()!-]/g, ' ');
   return plain.split(/\s+/).filter(Boolean).length;

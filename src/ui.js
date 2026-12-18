@@ -1211,7 +1211,13 @@ function renderComposePage(archive) {
                 <div class="compose-field">
                   <label class="compose-label" for="compose-chapter-text">chapter text</label>
                   <textarea class="compose-input compose-textarea compose-textarea--tall" id="compose-chapter-text" rows="14" placeholder="paste or write the chapter here…"></textarea>
-                  <p class="compose-hint">You can use **bold**, *italic*, [links](https://example.com), lists, quotes, and ## headings. Leave a blank line between paragraphs.</p>
+                  <p class="compose-hint">You can use **bold**, *italic*, ***bold italic***, ~~strikethrough~~, __underline__, [links](https://example.com), lists, quotes, and ## headings. Leave a blank line between paragraphs.</p>
+                </div>
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-chapter-photo">add photo in chapter <span class="compose-opt">(optional)</span></label>
+                  <input class="compose-file" id="compose-chapter-photo" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+                  <p class="compose-hint">Adds a photo where your cursor is in the chapter text. JPG, PNG, WebP, or GIF. Big images are shrunk to 1600 px before upload. Add a caption by typing inside the <code>![ ]</code> brackets in the text.</p>
+                  <p class="compose-hint" data-chapter-photo-note hidden></p>
                 </div>
               </div>
             </div>

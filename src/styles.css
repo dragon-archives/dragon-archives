@@ -1975,6 +1975,29 @@ a.reader-nav-btn:hover {
   border-radius: 5px;
 }
 
+.prose-figure {
+  margin: 1.5em 0;
+  text-align: center;
+}
+
+.prose-figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.prose-figure figcaption {
+  margin-top: 8px;
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
 .prose--post {
   margin-top: 4px;
   font-size: 0.97rem;
@@ -3355,6 +3378,16 @@ body.theme-open {
   font-size: 0.82rem;
   line-height: 1.5;
   color: var(--muted);
+}
+
+.compose-hint.is-error {
+  color: var(--italic);
+  font-weight: 600;
+}
+
+.compose-hint.is-ok {
+  color: var(--heading);
+  font-weight: 600;
 }
 
 .compose-check {
