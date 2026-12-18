@@ -2013,8 +2013,8 @@
     });
     if (ocTextInput) ocTextInput.value = OC_TEXT_TEMPLATE;
     if (ocStorySelect) ocStorySelect.value = '';
-    if (ocKindSelect) ocKindSelect.value = 'oc';
-    if (ocCreatorSelect) ocCreatorSelect.value = 'zay';
+    if (ocKindSelect) ocKindSelect.value = '';
+    if (ocCreatorSelect) ocCreatorSelect.value = '';
     if (ocPortraitInput) ocPortraitInput.value = '';
     if (imageInput) imageInput.value = '';
     state.imagesBusy = 0;
@@ -2646,6 +2646,21 @@
       setFormMsg('Give the character a name.', 'error');
       return;
     }
+    var kind = ocKindSelect ? ocKindSelect.value : '';
+    if (kind !== 'oc' && kind !== 'canon') {
+      setFormMsg('Pick whether this character is an OC or canon.', 'error');
+      return;
+    }
+    var creator = ocCreatorSelect ? ocCreatorSelect.value : '';
+    if (creator !== 'zay' && creator !== 'others') {
+      setFormMsg('Pick who made this character: by Zay or by others.', 'error');
+      return;
+    }
+    var ocStory = ocStorySelect ? ocStorySelect.value : '';
+    if (!ocStory) {
+      setFormMsg('Pick which story this character appears in.', 'error');
+      return;
+    }
     var color = ocColorInput ? ocColorInput.value.trim() : '';
     if (color && !/^#[0-9a-fA-F]{3,8}$/.test(color)) {
       setFormMsg('The card colour should look like #189E7E, or leave it blank.', 'error');
@@ -2653,10 +2668,10 @@
     }
     var fields = {
       name: name,
-      kind: ocKindSelect && ocKindSelect.value === 'canon' ? 'canon' : 'oc',
-      creator: ocCreatorSelect && ocCreatorSelect.value === 'others' ? 'others' : 'zay',
+      kind: kind,
+      creator: creator,
       profile: readOcFields(),
-      story: ocStorySelect ? ocStorySelect.value : '',
+      story: ocStory,
       color: color,
       short: ocShortInput ? ocShortInput.value.trim() : '',
       tags: readOcTags(),

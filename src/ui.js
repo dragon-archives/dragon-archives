@@ -1248,15 +1248,17 @@ function renderComposePage(archive) {
               </div>
               <div class="compose-row">
                 <div class="compose-field">
-                  <label class="compose-label" for="compose-oc-kind">Character Type</label>
-                  <select class="compose-input compose-select" id="compose-oc-kind">
+                  <label class="compose-label" for="compose-oc-kind">Character Type <span class="compose-opt">(required)</span></label>
+                  <select class="compose-input compose-select" id="compose-oc-kind" required aria-required="true">
+                    <option value="">choose one…</option>
                     <option value="oc">OC</option>
                     <option value="canon">Canon</option>
                   </select>
                 </div>
                 <div class="compose-field">
-                  <label class="compose-label" for="compose-oc-creator">Created By</label>
-                  <select class="compose-input compose-select" id="compose-oc-creator">
+                  <label class="compose-label" for="compose-oc-creator">Created By <span class="compose-opt">(required)</span></label>
+                  <select class="compose-input compose-select" id="compose-oc-creator" required aria-required="true">
+                    <option value="">choose one…</option>
                     <option value="zay">by Zay</option>
                     <option value="others">by others</option>
                   </select>
@@ -1268,8 +1270,8 @@ function renderComposePage(archive) {
                   <input class="compose-input" id="compose-oc-color" type="text" maxlength="9" placeholder="put hex code here (e.g. #189E7E)" spellcheck="false">
                 </div>
                 <div class="compose-field">
-                  <label class="compose-label" for="compose-oc-story">Story <span class="compose-opt">(optional)</span></label>
-                  <select class="compose-input compose-select" id="compose-oc-story"><option value="">not in a story</option>${ficOptions}</select>
+                  <label class="compose-label" for="compose-oc-story">Story <span class="compose-opt">(required)</span></label>
+                  <select class="compose-input compose-select" id="compose-oc-story" required aria-required="true"><option value="">choose a story…</option>${ficOptions}</select>
                 </div>
               </div>
               <div class="compose-field">
