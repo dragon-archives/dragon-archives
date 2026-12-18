@@ -175,7 +175,7 @@ The chart maker is at `/chart/edit/`. Anyone can open it and make their own char
 - Click a character under **wiki characters** to place them on the chart. All characters come from `content/ocs/`; you never upload them by hand.
 - Drag a character to move it. Click a character to change its subtitle or remove it from the chart.
 - Press **+ group** to add a group, type a name, pick a color, and tick its members.
-- Use **arrows** to pick two characters, a label, a color type, and a one-way or two-way arrow.
+- Use **arrows** to pick two characters, a label, a color, and a one-way or two-way arrow. Arrow colors are red, orange, yellow, green, mint, blue, purple, and pink. The arrow label text uses the same color. Very light colors get a darker shade for the text so it stays easy to read.
 - Press **download image** to save the whole chart as a PNG picture (2600 × 1700 pixels for the default 1300 × 850 chart). The **download image** button on `/chart/` also saves the site chart.
 - Visitors' changes stay in their own browser as a draft. They do not change the site. **reset to site chart** clears the draft and loads the site chart again.
 

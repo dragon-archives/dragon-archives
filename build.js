@@ -253,7 +253,7 @@ function loadChart(ocs) {
           from: String(link?.from || ''),
           to: String(link?.to || ''),
           label: String(link?.label || ''),
-          type: String(link?.type || 'friends'),
+          type: String(link?.type || 'red'),
           arrows: ['to', 'both', 'none'].includes(link?.arrows) ? link.arrows : 'to',
         }))
         .filter((link) => link.from && link.to && link.from !== link.to),

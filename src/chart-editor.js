@@ -100,6 +100,7 @@
   var state = {
     token: storedToken(),
     owner: false,
+    linkColor: 'red',
     chart: cloneSiteChart(),
     chars: payload.chars || {},
     wiki: Array.isArray(payload.wiki) ? payload.wiki : [],
@@ -524,10 +525,10 @@
       var dot = document.createElement('span');
       dot.className = 'chart-link-dot';
       dot.style.background = type.color;
-      dot.textContent = type.symbol || '';
       tag.appendChild(dot);
       var text = document.createElement('span');
       text.textContent = (link.label || type.label) + ' · ' + type.label.toLowerCase();
+      text.style.color = type.ink;
       tag.appendChild(text);
       row.appendChild(tag);
 
@@ -653,7 +654,7 @@
           from: from,
           to: to,
           label: linkLabel ? linkLabel.value.trim() : '',
-          type: linkType ? window.ZayChart.typeOf(linkType.value).id : 'friends',
+          type: window.ZayChart.typeOf(state.linkColor).id,
           arrows: linkArrows ? linkArrows.value : 'to',
         });
         if (linkLabel) linkLabel.value = '';
@@ -750,16 +751,42 @@
     });
   }
 
+  function selectLinkColor(id) {
+    state.linkColor = window.ZayChart.typeOf(id).id;
+    if (!linkType) return;
+    Array.prototype.slice.call(linkType.querySelectorAll('[data-chart-color]')).forEach(function (btn) {
+      var on = btn.getAttribute('data-chart-color') === state.linkColor;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  }
+
   function buildTypeOptions() {
     if (!linkType) return;
     linkType.innerHTML = '';
     window.ZayChart.TYPES.forEach(function (type) {
-      var option = document.createElement('option');
-      option.value = type.id;
-      option.textContent = type.label + ' (' + type.symbol + ')';
-      linkType.appendChild(option);
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chart-swatch';
+      btn.setAttribute('data-chart-color', type.id);
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', 'false');
+      btn.setAttribute('aria-label', type.label + ' arrow color');
+      btn.title = type.label;
+      btn.style.setProperty('--swatch', type.color);
+      var dot = document.createElement('span');
+      dot.className = 'chart-swatch-dot';
+      btn.appendChild(dot);
+      var name = document.createElement('span');
+      name.className = 'chart-swatch-name';
+      name.textContent = type.label;
+      btn.appendChild(name);
+      btn.addEventListener('click', function () {
+        selectLinkColor(type.id);
+      });
+      linkType.appendChild(btn);
     });
-    linkType.value = 'friends';
+    selectLinkColor(state.linkColor);
   }
 
   function initEditor() {

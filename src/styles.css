@@ -4041,16 +4041,11 @@ body.theme-open {
 }
 
 .chart-legend-dot {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
+  display: inline-block;
+  width: 20px;
   height: 20px;
-  padding: 0 4px;
-  font-size: 0.66rem;
-  font-weight: 700;
-  color: #fff;
-  border-radius: 999px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
 }
 
 .chart-empty {
@@ -4394,6 +4389,49 @@ body.theme-open {
   margin-bottom: 10px;
 }
 
+.chart-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chart-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 3px 4px;
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  line-height: 1.2;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.chart-swatch:hover {
+  border-color: var(--primary);
+}
+
+.chart-swatch.is-active {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 24%, transparent);
+}
+
+.chart-swatch-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.chart-swatch-name {
+  text-transform: lowercase;
+}
+
 .chart-links-list {
   display: flex;
   flex-direction: column;
@@ -4426,15 +4464,11 @@ body.theme-open {
 }
 
 .chart-link-dot {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  font-size: 0.62rem;
-  font-weight: 700;
-  color: #fff;
+  display: inline-block;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
 }
 
 .chart-link-row .chart-row-delete {

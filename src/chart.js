@@ -7,16 +7,33 @@
   var NS = 'http://www.w3.org/2000/svg';
 
   var TYPES = [
-    { id: 'love', label: 'Love', color: '#F0507A', symbol: '♥' },
-    { id: 'best-friends', label: 'Best Friends', color: '#E5396B', symbol: '♥' },
-    { id: 'friends', label: 'Friends', color: '#F47C93', symbol: '♡' },
-    { id: 'family', label: 'Family', color: '#3E8ED0', symbol: '★' },
-    { id: 'rivals', label: 'Rivals', color: '#F26A45', symbol: '✕' },
-    { id: 'roommates', label: 'Roommates', color: '#9589EE', symbol: '⌂' },
-    { id: 'acquaintances', label: 'Acquaintances', color: '#3FB98F', symbol: '◆' },
-    { id: 'hate', label: 'Hate', color: '#232329', symbol: '✕' },
-    { id: 'other', label: 'Other', color: '#8A7F9E', symbol: '●' },
+    { id: 'red', label: 'red', color: '#EA6161' },
+    { id: 'orange', label: 'orange', color: '#FEB15B' },
+    { id: 'yellow', label: 'yellow', color: '#FFF889' },
+    { id: 'green', label: 'green', color: '#92E554' },
+    { id: 'mint', label: 'mint', color: '#24CF92' },
+    { id: 'blue', label: 'blue', color: '#3697DD' },
+    { id: 'purple', label: 'purple', color: '#B06EEC' },
+    { id: 'pink', label: 'pink', color: '#FF8FE1' },
   ];
+
+  // Old relationship types from earlier charts map to the new color names.
+  var LEGACY_TYPES = {
+    love: 'red',
+    'best-friends': 'pink',
+    friends: 'orange',
+    family: 'yellow',
+    rivals: 'red',
+    roommates: 'purple',
+    acquaintances: 'mint',
+    hate: 'red',
+    other: 'blue',
+  };
+
+  TYPES.forEach(function (type) {
+    type.symbol = '';
+    type.ink = readableInk(type.color);
+  });
 
   var NODE_PALETTE = ['#F2B8CC', '#CDBBF2', '#B9DCF2', '#F2DCA6', '#BEE6CC', '#F2C4A4', '#E6B8D8'];
   var GROUP_PALETTE = ['#CDBBF2', '#F6B3C8', '#F2DDA2', '#B7DCF3', '#BDE8CD', '#F3C6A6', '#D9D4E8'];
@@ -26,7 +43,13 @@
     for (var i = 0; i < TYPES.length; i++) {
       if (TYPES[i].id === key) return TYPES[i];
     }
-    return TYPES[TYPES.length - 1];
+    var legacy = LEGACY_TYPES[key];
+    if (legacy) {
+      for (var j = 0; j < TYPES.length; j++) {
+        if (TYPES[j].id === legacy) return TYPES[j];
+      }
+    }
+    return TYPES[0];
   }
 
   function clamp(value, min, max) {
@@ -66,6 +89,35 @@
     var rgb = hexToRgb(hex);
     var lum = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
     return lum > 0.6 ? '#2c2638' : '#ffffff';
+  }
+
+  function relativeLuminance(rgb) {
+    var channel = function (value) {
+      var v = value / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * channel(rgb[0]) + 0.7152 * channel(rgb[1]) + 0.0722 * channel(rgb[2]);
+  }
+
+  // Keep text in the same color, but darken very light colors so they read on white.
+  function readableInk(hex) {
+    var rgb = hexToRgb(hex);
+    var bgLum = relativeLuminance([255, 253, 249]);
+    var fgLum = relativeLuminance(rgb);
+    if ((bgLum + 0.05) / (fgLum + 0.05) >= 3) return hex;
+    var lo = 0;
+    var hi = 1;
+    for (var i = 0; i < 24; i++) {
+      var mid = (lo + hi) / 2;
+      var scaled = [rgb[0] * mid, rgb[1] * mid, rgb[2] * mid];
+      if ((bgLum + 0.05) / (relativeLuminance(scaled) + 0.05) >= 3) lo = mid;
+      else hi = mid;
+    }
+    var parts = rgb.map(function (value) {
+      var part = Math.round(value * lo).toString(16);
+      return part.length < 2 ? '0' + part : part;
+    });
+    return '#' + parts.join('');
   }
 
   function svgEl(name, attrs) {
@@ -386,13 +438,13 @@
           var mx = 0.25 * s.x + 0.5 * ctrl.x + 0.25 * e.x;
           var my = 0.25 * s.y + 0.5 * ctrl.y + 0.25 * e.y;
           out.push(
-            exportPill(mx, my, (type.symbol ? type.symbol + ' ' : '') + label, {
+            exportPill(mx, my, label, {
               fontSize: 13,
               weight: 600,
               height: 26,
               padX: 13,
               bg: '#fffdf9',
-              fg: color,
+              fg: type.ink,
               stroke: color,
               strokeWidth: 1.5,
             })
@@ -747,9 +799,9 @@
               gLinks,
               mx,
               my,
-              (type.symbol ? type.symbol + ' ' : '') + label,
+              label,
               '#fffdf9',
-              color,
+              type.ink,
               {
                 className: 'chart-link-pill',
                 stroke: color,
@@ -989,10 +1041,10 @@
       var dot = document.createElement('span');
       dot.className = 'chart-legend-dot';
       dot.style.background = type.color;
-      dot.textContent = type.symbol || '';
       item.appendChild(dot);
       var text = document.createElement('span');
       text.textContent = type.label;
+      text.style.color = type.ink;
       item.appendChild(text);
       legendEl.appendChild(item);
     });

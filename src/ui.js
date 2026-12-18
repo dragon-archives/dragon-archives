@@ -1104,19 +1104,6 @@ function renderChartEditPage(archive) {
     href: oc.href,
   }));
   const payload = JSON.stringify({ chart: chart.data, chars: chart.chars, wiki }).replace(/</g, '\\u003c');
-  const typeOptions = [
-    ['love', 'Love (♥)'],
-    ['best-friends', 'Best Friends (♥)'],
-    ['friends', 'Friends (♡)'],
-    ['family', 'Family (★)'],
-    ['rivals', 'Rivals (✕)'],
-    ['roommates', 'Roommates (⌂)'],
-    ['acquaintances', 'Acquaintances (◆)'],
-    ['hate', 'Hate (✕)'],
-    ['other', 'Other (●)'],
-  ]
-    .map(([value, label]) => `<option value="${value}">${esc(label)}</option>`)
-    .join('');
   const body = `
     ${pageHead({
       eyebrow: 'chart maker',
@@ -1178,8 +1165,8 @@ function renderChartEditPage(archive) {
                 </div>
                 <div class="compose-row">
                   <div class="compose-field">
-                    <label class="compose-label" for="chart-link-type">color</label>
-                    <select class="compose-input compose-select" id="chart-link-type" data-chart-link-type>${typeOptions}</select>
+                    <span class="compose-label">color</span>
+                    <div class="chart-swatches" data-chart-link-type role="radiogroup" aria-label="Arrow color"></div>
                   </div>
                   <div class="compose-field">
                     <label class="compose-label" for="chart-link-arrows">arrow</label>
