@@ -535,9 +535,9 @@ function renderStoriesPage(archive, ctx) {
 
   const body = `
     ${pageHead({
-      eyebrow: 'the archive',
-      title: 'story shelf',
-      lead: 'every fic in one place — summaries, chapters, and links to the original on Wattpad.',
+      eyebrow: 'The Archive',
+      title: 'Story Shelf',
+      lead: 'All of Zay's fics in one place plus link to Wattpad!!',
     })}
     ${
       fics.length
@@ -546,7 +546,7 @@ function renderStoriesPage(archive, ctx) {
     }`;
 
   return layout(archive, {
-    title: 'story shelf',
+    title: 'Story Shelf',
     description: 'All of the fics in the archive.',
     active: 'stories',
     body,
@@ -741,16 +741,16 @@ function renderFanartPage(archive) {
 
   const body = `
     ${pageHead({
-      eyebrow: 'made for the stories',
-      title: 'fanart wall',
-      lead: 'art made for zay\'s stories and ocs. click any piece to see it full size.',
+      eyebrow: 'Made for the Stories',
+      title: 'Fanwork Corner',
+      lead: 'Mostly artworks made for Zay's fics!! Click any piece to see it full size teehee.',
     })}
     ${filterBar}
     ${
       art.length
         ? `<div class="art-wall" data-art-wall>${cards}</div>
     <p class="empty-note" data-art-empty hidden>no art with that tag yet.</p>`
-        : `<p class="empty-note">no fanart yet. post an image with the <code>fanart</code> tag and it lands here.</p>`
+        : `<p class="empty-note">No fanart yet. Post an image with the <code>fanart</code> tag and it lands here.</p>`
     }
     <dialog class="lightbox" id="lightbox" aria-label="Artwork viewer">
       <div class="lightbox-inner">
@@ -766,8 +766,8 @@ function renderFanartPage(archive) {
     </dialog>`;
 
   return layout(archive, {
-    title: 'fanart wall',
-    description: 'Fanart made for the stories and OCs in the archive.',
+    title: 'Fanwork Corner',
+    description: 'Fanart made for Zay!!',
     active: 'fanart',
     body,
   });
@@ -806,9 +806,9 @@ function renderWikiPage(archive, ctx) {
 
   const body = `
     ${pageHead({
-      eyebrow: 'the oc wiki',
-      title: 'characters & lore',
-      lead: 'original characters from zay\'s stories. open a card to read the full entry.',
+      eyebrow: 'The OC Wiki',
+      title: 'Characters & Lore',
+      lead: 'Check out Zay's super awesome OCs in here and tidbits about them!!,
     })}
     ${
       ocs.length
@@ -818,7 +818,7 @@ function renderWikiPage(archive, ctx) {
 
   return layout(archive, {
     title: 'oc wiki',
-    description: 'Original characters and lore from the stories.',
+    description: 'Original characters and lore from the fics.',
     active: 'wiki',
     body,
   });
@@ -964,14 +964,14 @@ function renderComposePage(archive) {
 
   const body = `
     ${pageHead({
-      eyebrow: 'quick post',
-      title: 'new post',
-      lead: 'write a post, a story chapter, or a character page and publish it right here. it shows up on the site in about a minute.',
+      eyebrow: 'Quick post',
+      title: 'New post',
+      lead: 'Write a post, a story chapter, or a character page and publish it right here. It shows up on the site in about a minute!!',
     })}
     <section class="compose" data-compose data-repo="${esc(repo)}" data-branch="main">
       <div class="compose-gate" data-compose-gate>
-        <p class="eyebrow">one-time setup</p>
-        <h2 class="compose-gate-title">connect github</h2>
+        <p class="eyebrow">One-time Setup</p>
+        <h2 class="compose-gate-title">Connect Github (Ask Rue since she handles it!!)</h2>
         <p class="compose-gate-text">Posting saves your post, chapter, or character to the shared archive folder for you, so you never edit files by hand. Do this setup once on each device.</p>
         <ol class="compose-steps">
           <li>Open <a class="text-link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">github.com/settings/personal-access-tokens/new</a>.</li>
