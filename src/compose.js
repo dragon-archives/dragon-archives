@@ -1166,28 +1166,34 @@
   function galleryPreview(images, alt) {
     var count = images.length;
     var size = count === 1 ? '1' : count === 2 ? '2' : count === 3 ? '3' : count === 4 ? '4' : 'many';
+    var hiddenCount = count > 6 ? count - 6 : 0;
     return (
       '<div class="post-gallery post-gallery--' +
       size +
       '" data-gallery>' +
       images
         .map(function (src, i) {
+          var hidden = hiddenCount > 0 && i >= 6;
+          var more = hiddenCount > 0 && i === 5;
           return (
             '<button type="button" class="post-tile' +
-            (count > 4 && count % 2 === 1 && i === count - 1 ? ' post-tile--wide' : '') +
+            (count === 5 && i === count - 1 ? ' post-tile--wide' : '') +
+            (more ? ' post-tile--more' : '') +
             '" data-gallery-open data-full="' +
             esc(src) +
             '" data-alt="' +
             esc(alt) +
-            '" aria-label="view image ' +
-            (i + 1) +
-            ' of ' +
-            count +
-            ' full size"><img src="' +
+            '" aria-label="' +
+            (more ? 'view all ' + count + ' images full size' : 'view image ' + (i + 1) + ' of ' + count + ' full size') +
+            '"' +
+            (hidden ? ' hidden' : '') +
+            '><img src="' +
             esc(src) +
             '" alt="' +
             esc(alt) +
-            '"></button>'
+            '">' +
+            (more ? '<span class="post-more" aria-hidden="true">+' + hiddenCount + '</span>' : '') +
+            '</button>'
           );
         })
         .join('') +

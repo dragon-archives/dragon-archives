@@ -283,18 +283,27 @@ function postGallery(images, alt, title) {
   const count = images.length;
   const size = count === 1 ? '1' : count === 2 ? '2' : count === 3 ? '3' : count === 4 ? '4' : 'many';
   const label = alt || title || 'artwork';
-  const wideLast = count > 4 && count % 2 === 1;
+  const wideLast = count === 5;
+  const hiddenCount = count > 6 ? count - 6 : 0;
   const tiles = images
-    .map(
-      (src, index) =>
-        `<button type="button" class="post-tile${
-          wideLast && index === count - 1 ? ' post-tile--wide' : ''
-        }" data-gallery-open data-full="${esc(src)}" data-alt="${esc(
-          label
-        )}" aria-label="view image ${index + 1} of ${count} full size"><img src="${esc(src)}" alt="${esc(
-          label
-        )}" loading="lazy"></button>`
-    )
+    .map((src, index) => {
+      const hidden = hiddenCount > 0 && index >= 6;
+      const more = hiddenCount > 0 && index === 5;
+      const classes =
+        'post-tile' +
+        (wideLast && index === count - 1 ? ' post-tile--wide' : '') +
+        (more ? ' post-tile--more' : '');
+      const aria = more
+        ? `view all ${count} images full size`
+        : `view image ${index + 1} of ${count} full size`;
+      return `<button type="button" class="${classes}" data-gallery-open data-full="${esc(
+        src
+      )}" data-alt="${esc(label)}" aria-label="${aria}"${
+        hidden ? ' hidden' : ''
+      }><img src="${esc(src)}" alt="${esc(label)}" loading="lazy">${
+        more ? `<span class="post-more" aria-hidden="true">+${hiddenCount}</span>` : ''
+      }</button>`;
+    })
     .join('');
   return `<div class="post-gallery post-gallery--${size}" data-gallery>${tiles}</div>`;
 }
