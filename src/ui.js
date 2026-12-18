@@ -316,7 +316,7 @@ function renderPost(post, archive, ctx) {
           <p class="eyebrow">${status.label} · ${plural(fic.chapters.length, 'chapter')}</p>
           <h2 class="fic-embed-title"><a href="${fic.href}">${esc(fic.title)}</a></h2>
           <p class="fic-embed-note">${note}</p>
-          <a class="btn btn-small btn-primary" href="${fic.href}">read it <span aria-hidden="true">→</span></a>
+          <a class="btn btn-small btn-primary" href="${fic.href}">read it</a>
         </div>
       </div>`;
     } else {
@@ -366,7 +366,7 @@ function renderHome(archive, ctx) {
       const cls = index === 0 ? 'btn-accent' : 'btn-ghost';
       return `<a class="btn btn-small ${cls}" href="${esc(link.url || '#')}"${
         external ? ' target="_blank" rel="noopener noreferrer"' : ''
-      }>${esc(link.label || 'link')}${external ? ' <span aria-hidden="true">↗</span>' : ''}</a>`;
+      }>${esc(link.label || 'link')}</a>`;
     })
     .join('');
 
@@ -384,7 +384,7 @@ function renderHome(archive, ctx) {
           <p class="hero-tagline">${esc(site.tagline)}</p>
           <p class="hero-desc">${esc(site.description)}</p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="/stories/">browse the shelf <span aria-hidden="true">→</span></a>
+            <a class="btn btn-primary" href="/stories/">browse the shelf</a>
             <a class="btn btn-secondary" href="/wiki/">meet the ocs</a>
           </div>
         </div>
@@ -406,7 +406,7 @@ function renderHome(archive, ctx) {
     .map(([label, slug]) => {
       const fic = fics.find((item) => item.slug === slug);
       if (!fic) return '';
-      return `<a class="story-btn" href="${fic.href}" title="${esc(fic.title)}" aria-label="open ${esc(fic.title)}">${label} <span aria-hidden="true">→</span></a>`;
+      return `<a class="story-btn" href="${fic.href}" title="${esc(fic.title)}" aria-label="open ${esc(fic.title)}">${label}</a>`;
     })
     .join('');
 
@@ -480,7 +480,7 @@ function renderHome(archive, ctx) {
               )
               .join('')}
           </ul>
-          <a class="side-more" href="/wiki/">open the wiki <span aria-hidden="true">→</span></a>
+          <a class="side-more" href="/wiki/">open the wiki</a>
         </section>`
             : ''
         }
@@ -521,7 +521,7 @@ function renderStoriesPage(archive, ctx) {
           <h2 class="fic-title"><a href="${fic.href}">${esc(fic.title)}</a></h2>
           ${fic.summary ? `<p class="fic-summary">${esc(fic.summary)}</p>` : ''}
           ${fic.tags.length ? `<div class="fic-tags">${staticTags(fic.tags, ctx)}</div>` : ''}
-          <a class="fic-open" href="${fic.href}">open story <span aria-hidden="true">→</span></a>
+          <a class="fic-open" href="${fic.href}">open story</a>
         </div>
       </article>`;
     })
@@ -600,10 +600,10 @@ function renderFicPage(archive, fic, ctx) {
         </div>
         ${fic.tags.length ? `<div class="fic-tags">${staticTags(fic.tags, ctx)}</div>` : ''}
         <div class="fic-actions">
-          ${first ? `<a class="btn btn-primary" href="${first.href}">start reading <span aria-hidden="true">→</span></a>` : ''}
+          ${first ? `<a class="btn btn-primary" href="${first.href}">start reading</a>` : ''}
           ${
             fic.wattpad
-              ? `<a class="btn btn-dark" href="${esc(fic.wattpad)}" target="_blank" rel="noopener noreferrer">read on wattpad <span aria-hidden="true">↗</span></a>`
+              ? `<a class="btn btn-dark" href="${esc(fic.wattpad)}" target="_blank" rel="noopener noreferrer">read on wattpad</a>`
               : ''
           }
         </div>
@@ -790,7 +790,7 @@ function renderWikiPage(archive, ctx) {
               : oc.story
                 ? `story: ${esc(oc.story)}`
                 : 'wiki entry'
-          } <span class="oc-card-go" aria-hidden="true">→</span></span>
+          }</span>
         </span>
       </a>`;
     })

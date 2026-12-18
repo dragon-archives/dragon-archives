@@ -381,7 +381,7 @@ ul {
   padding: 9px 16px;
   font-family: var(--font-caps);
   font-size: 0.78rem;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   text-decoration: none;
@@ -584,7 +584,7 @@ button.tag:hover,
 
 .text-link {
   color: var(--link);
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-decoration-color: var(--link-underline);
@@ -599,7 +599,7 @@ button.tag:hover,
 
 .wiki-link {
   color: var(--link);
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: underline;
   text-decoration-style: dotted;
   text-decoration-thickness: 1px;
@@ -970,7 +970,7 @@ button.tag:hover,
   padding: 4px 2px;
   font-family: var(--font-caps);
   font-size: 0.82rem;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   text-decoration: none;
@@ -1166,7 +1166,7 @@ button.tag:hover,
   margin-top: 12px;
   font-family: var(--font-caps);
   font-size: 0.7rem;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--link);
@@ -1561,7 +1561,7 @@ button.tag:hover,
   padding-top: 6px;
   font-family: var(--font-caps);
   font-size: 0.72rem;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--link);
