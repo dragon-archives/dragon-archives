@@ -163,48 +163,238 @@
     return data;
   }
 
-  function convexHull(points) {
-    var pts = points.slice().sort(function (a, b) {
-      return a.x - b.x || a.y - b.y;
-    });
-    if (pts.length <= 2) return pts;
-    var cross = function (o, a, b) {
-      return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
-    };
-    var lower = [];
-    pts.forEach(function (p) {
-      while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) {
-        lower.pop();
-      }
-      lower.push(p);
-    });
-    var upper = [];
-    for (var i = pts.length - 1; i >= 0; i--) {
-      var p = pts[i];
-      while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) {
-        upper.pop();
-      }
-      upper.push(p);
-    }
-    lower.pop();
-    upper.pop();
-    return lower.concat(upper);
+  /* ---------- group slime shape ---------- */
+
+  // Groups are one soft blob. Each member gets a round halo, and the halo
+  // stretches toward the other members along a thin band, like slime.
+  var SLIME_NODE_R = 96;
+  var SLIME_BAND_R = 44;
+  var SLIME_BLEND = 36;
+  var SLIME_CELL = 6;
+  var SLIME_MAX_CELLS = 40000;
+
+  // Edges for marching squares: 0 = top, 1 = right, 2 = bottom, 3 = left.
+  var SLIME_TABLE = [
+    [], [[3, 0]], [[0, 1]], [[3, 1]], [[1, 2]], [[3, 0], [1, 2]], [[0, 2]], [[3, 2]],
+    [[2, 3]], [[0, 2]], [[0, 1], [2, 3]], [[1, 2]], [[1, 3]], [[0, 1]], [[3, 0]], [],
+  ];
+
+  function smoothMin(a, b, k) {
+    var h = clamp(0.5 + (0.5 * (b - a)) / k, 0, 1);
+    return b + (a - b) * h - k * h * (1 - h);
   }
 
-  function smoothClosedPath(pts) {
-    var count = pts.length;
-    if (count < 3) return '';
+  function segmentDistance(px, py, x1, y1, x2, y2) {
+    var vx = x2 - x1;
+    var vy = y2 - y1;
+    var len2 = vx * vx + vy * vy;
+    var t = len2 > 0 ? clamp(((px - x1) * vx + (py - y1) * vy) / len2, 0, 1) : 0;
+    var dx = px - (x1 + vx * t);
+    var dy = py - (y1 + vy * t);
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  function slimePrimitives(nodes) {
+    var prims = nodes.map(function (node) {
+      return { type: 'circle', x: node.x, y: node.y, r: SLIME_NODE_R };
+    });
+    if (nodes.length < 2) return prims;
+    // Connect every member to the closest member that is already connected.
+    var used = [0];
+    var left = [];
+    for (var i = 1; i < nodes.length; i++) left.push(i);
+    while (left.length) {
+      var best = null;
+      var bestIndex = -1;
+      for (var u = 0; u < used.length; u++) {
+        for (var l = 0; l < left.length; l++) {
+          var a = nodes[used[u]];
+          var b = nodes[left[l]];
+          var dx = a.x - b.x;
+          var dy = a.y - b.y;
+          var dist = dx * dx + dy * dy;
+          if (!best || dist < best.dist) {
+            best = { dist: dist, a: a, b: b };
+            bestIndex = l;
+          }
+        }
+      }
+      if (!best) break;
+      used.push(left[bestIndex]);
+      left.splice(bestIndex, 1);
+      prims.push({
+        type: 'band',
+        x1: best.a.x,
+        y1: best.a.y,
+        x2: best.b.x,
+        y2: best.b.y,
+        r: SLIME_BAND_R,
+      });
+    }
+    return prims;
+  }
+
+  // Distance to the blob edge. Negative values are inside the blob.
+  function slimeField(prims, x, y) {
+    var value = Infinity;
+    for (var i = 0; i < prims.length; i++) {
+      var prim = prims[i];
+      var dist;
+      if (prim.type === 'circle') {
+        var dx = x - prim.x;
+        var dy = y - prim.y;
+        dist = Math.sqrt(dx * dx + dy * dy) - prim.r;
+      } else {
+        dist = segmentDistance(x, y, prim.x1, prim.y1, prim.x2, prim.y2) - prim.r;
+      }
+      value = value === Infinity ? dist : smoothMin(value, dist, SLIME_BLEND);
+    }
+    return value;
+  }
+
+  function slimeShape(nodes) {
+    if (!nodes || !nodes.length) return null;
+    var prims = slimePrimitives(nodes);
+    var minX = Infinity;
+    var maxX = -Infinity;
+    var minY = Infinity;
+    var maxY = -Infinity;
+    nodes.forEach(function (node) {
+      if (node.x - SLIME_NODE_R < minX) minX = node.x - SLIME_NODE_R;
+      if (node.x + SLIME_NODE_R > maxX) maxX = node.x + SLIME_NODE_R;
+      if (node.y - SLIME_NODE_R < minY) minY = node.y - SLIME_NODE_R;
+      if (node.y + SLIME_NODE_R > maxY) maxY = node.y + SLIME_NODE_R;
+    });
+    var pad = 16;
+    minX -= pad;
+    maxX += pad;
+    minY -= pad;
+    maxY += pad;
+
+    var step = Math.max(
+      SLIME_CELL,
+      Math.sqrt(((maxX - minX) * (maxY - minY)) / SLIME_MAX_CELLS)
+    );
+    var nx = Math.max(2, Math.ceil((maxX - minX) / step));
+    var ny = Math.max(2, Math.ceil((maxY - minY) / step));
+    var cols = nx + 1;
+    var values = new Float64Array(cols * (ny + 1));
+    var i;
+    var j;
+    for (j = 0; j <= ny; j++) {
+      var y = minY + j * step;
+      for (i = 0; i <= nx; i++) {
+        values[j * cols + i] = slimeField(prims, minX + i * step, y);
+      }
+    }
+
+    var points = {};
+    var segments = [];
+    function edgePoint(key, va, vb, xa, ya, xb, yb) {
+      if (!points[key]) {
+        var t = va / (va - vb);
+        if (!isFinite(t)) t = 0.5;
+        t = clamp(t, 0, 1);
+        points[key] = { x: xa + (xb - xa) * t, y: ya + (yb - ya) * t };
+      }
+      return key;
+    }
+
+    for (j = 0; j < ny; j++) {
+      var y0 = minY + j * step;
+      var y1 = y0 + step;
+      for (i = 0; i < nx; i++) {
+        var a = values[j * cols + i];
+        var b = values[j * cols + i + 1];
+        var c = values[(j + 1) * cols + i + 1];
+        var d = values[(j + 1) * cols + i];
+        var idx = (a < 0 ? 1 : 0) | (b < 0 ? 2 : 0) | (c < 0 ? 4 : 0) | (d < 0 ? 8 : 0);
+        var pairs = SLIME_TABLE[idx];
+        if (!pairs.length) continue;
+        var x0 = minX + i * step;
+        var x1 = x0 + step;
+        var keys = [null, null, null, null];
+        if ((a < 0) !== (b < 0)) {
+          keys[0] = edgePoint('h' + i + ',' + j, a, b, x0, y0, x1, y0);
+        }
+        if ((b < 0) !== (c < 0)) {
+          keys[1] = edgePoint('v' + (i + 1) + ',' + j, b, c, x1, y0, x1, y1);
+        }
+        if ((d < 0) !== (c < 0)) {
+          keys[2] = edgePoint('h' + i + ',' + (j + 1), d, c, x0, y1, x1, y1);
+        }
+        if ((a < 0) !== (d < 0)) {
+          keys[3] = edgePoint('v' + i + ',' + j, a, d, x0, y0, x0, y1);
+        }
+        for (var p = 0; p < pairs.length; p++) {
+          var k0 = keys[pairs[p][0]];
+          var k1 = keys[pairs[p][1]];
+          if (k0 && k1) segments.push([k0, k1]);
+        }
+      }
+    }
+
+    var adjacency = {};
+    segments.forEach(function (segment, index) {
+      [segment[0], segment[1]].forEach(function (key) {
+        if (!adjacency[key]) adjacency[key] = [];
+        adjacency[key].push(index);
+      });
+    });
+    var visited = {};
+    var loops = [];
+    segments.forEach(function (segment, index) {
+      if (visited[index]) return;
+      var startKey = segment[0];
+      var currentKey = segment[1];
+      visited[index] = true;
+      var loop = [points[startKey], points[currentKey]];
+      var guard = 0;
+      while (currentKey !== startKey && guard++ < segments.length + 4) {
+        var around = adjacency[currentKey] || [];
+        var nextIndex = -1;
+        for (var n = 0; n < around.length; n++) {
+          if (!visited[around[n]]) {
+            nextIndex = around[n];
+            break;
+          }
+        }
+        if (nextIndex === -1) break;
+        visited[nextIndex] = true;
+        var nextSegment = segments[nextIndex];
+        currentKey = nextSegment[0] === currentKey ? nextSegment[1] : nextSegment[0];
+        loop.push(points[currentKey]);
+      }
+      if (loop.length > 1) {
+        var first = loop[0];
+        var last = loop[loop.length - 1];
+        if (Math.abs(first.x - last.x) < 0.01 && Math.abs(first.y - last.y) < 0.01) loop.pop();
+      }
+      if (loop.length >= 3) loops.push(loop);
+    });
+    if (!loops.length) return null;
+
     var mid = function (a, b) {
       return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     };
-    var start = mid(pts[count - 1], pts[0]);
-    var d = 'M ' + f(start.x) + ' ' + f(start.y);
-    for (var i = 0; i < count; i++) {
-      var p = pts[i];
-      var m = mid(p, pts[(i + 1) % count]);
-      d += ' Q ' + f(p.x) + ' ' + f(p.y) + ' ' + f(m.x) + ' ' + f(m.y);
-    }
-    return d + ' Z';
+    var path = '';
+    var bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
+    loops.forEach(function (loop) {
+      var count = loop.length;
+      var start = mid(loop[count - 1], loop[0]);
+      path += 'M ' + f(start.x) + ' ' + f(start.y);
+      for (var k = 0; k < count; k++) {
+        var point = loop[k];
+        var next = mid(point, loop[(k + 1) % count]);
+        path += ' Q ' + f(point.x) + ' ' + f(point.y) + ' ' + f(next.x) + ' ' + f(next.y);
+        if (point.x < bounds.minX) bounds.minX = point.x;
+        if (point.x > bounds.maxX) bounds.maxX = point.x;
+        if (point.y < bounds.minY) bounds.minY = point.y;
+        if (point.y > bounds.maxY) bounds.maxY = point.y;
+      }
+      path += ' Z';
+    });
+    return { d: path, bounds: bounds };
   }
 
   function addPill(parent, cx, cy, text, bg, fg, opts) {
@@ -344,30 +534,19 @@
         return (group.members || []).indexOf(entry.node.slug) !== -1;
       });
       if (!members.length) return;
-      var points = [];
-      members.forEach(function (entry) {
-        var node = entry.node;
-        for (var k = 0; k < 18; k++) {
-          var angle = (Math.PI * 2 * k) / 18;
-          points.push({ x: node.x + Math.cos(angle) * 98, y: node.y + Math.sin(angle) * 98 });
-        }
-      });
-      var hull = convexHull(points);
-      if (hull.length < 3) return;
+      var shape = slimeShape(
+        members.map(function (entry) {
+          return entry.node;
+        })
+      );
+      if (!shape) return;
       var color = isHex(group.color) ? group.color : GROUP_PALETTE[0];
-      out.push('<path d="' + smoothClosedPath(hull) + '" fill="' + color + '" fill-opacity="0.48" stroke="' + color + '" stroke-opacity="0.38" stroke-width="2"/>');
+      out.push('<path d="' + shape.d + '" fill="' + color + '" fill-opacity="0.48" stroke="' + color + '" stroke-opacity="0.38" stroke-width="2" stroke-linejoin="round"/>');
       var label = String(group.label || '').trim();
       if (label) {
-        var minX = Infinity;
-        var maxX = -Infinity;
-        var minY = Infinity;
-        hull.forEach(function (p) {
-          if (p.x < minX) minX = p.x;
-          if (p.x > maxX) maxX = p.x;
-          if (p.y < minY) minY = p.y;
-        });
+        var bounds = shape.bounds;
         out.push(
-          exportPill((minX + maxX) / 2, minY + 34, label, {
+          exportPill((bounds.minX + bounds.maxX) / 2, bounds.minY + 34, label, {
             fontSize: 14,
             weight: 700,
             height: 28,
@@ -686,41 +865,31 @@
           return !!placed[slug];
         });
         if (!members.length) return;
-        var points = [];
-        members.forEach(function (slug) {
-          var node = placed[slug].node;
-          for (var k = 0; k < 18; k++) {
-            var angle = (Math.PI * 2 * k) / 18;
-            points.push({ x: node.x + Math.cos(angle) * 98, y: node.y + Math.sin(angle) * 98 });
-          }
-        });
-        var hull = convexHull(points);
-        if (hull.length < 3) return;
+        var shape = slimeShape(
+          members.map(function (slug) {
+            return placed[slug].node;
+          })
+        );
+        if (!shape) return;
         var color = isHex(group.color) ? group.color : GROUP_PALETTE[0];
         gGroups.appendChild(
           svgEl('path', {
-            d: smoothClosedPath(hull),
+            d: shape.d,
             fill: color,
             'fill-opacity': '0.48',
             stroke: color,
             'stroke-opacity': '0.38',
             'stroke-width': '2',
+            'stroke-linejoin': 'round',
           })
         );
         var label = String(group.label || '').trim();
         if (!label) return;
-        var minX = Infinity;
-        var maxX = -Infinity;
-        var minY = Infinity;
-        hull.forEach(function (p) {
-          if (p.x < minX) minX = p.x;
-          if (p.x > maxX) maxX = p.x;
-          if (p.y < minY) minY = p.y;
-        });
+        var bounds = shape.bounds;
         addPill(
           gGroups,
-          (minX + maxX) / 2,
-          minY + 34,
+          (bounds.minX + bounds.maxX) / 2,
+          bounds.minY + 34,
           label,
           color,
           textColorFor(color),
