@@ -1034,6 +1034,27 @@ function renderOcPage(archive, oc, ctx) {
 
 /* ---------- compose page ---------- */
 
+function formattingGuide() {
+  return `
+                <div class="compose-help">
+                  <p class="compose-help-title">formatting you can use</p>
+                  <p class="compose-hint">Text uses Markdown, not HTML. Type these exactly, and they turn into formatting on the site:</p>
+                  <ul class="compose-help-list">
+                    <li><code>## Heading</code> or <code>### Subheading</code> — section titles.</li>
+                    <li><code>**bold**</code>, <code>*italic*</code>, or <code>***bold italic***</code> — text styles.</li>
+                    <li><code>~~strikethrough~~</code> or <code>__underline__</code> — crossed-out and underlined text.</li>
+                    <li><code>\`code\`</code> — monospace code text.</li>
+                    <li><code>- item</code> — bullet list. Put each item on its own line.</li>
+                    <li><code>&gt; quote</code> — quote block. Put <code>&gt;</code> at the start of each line.</li>
+                    <li><code>---</code> — divider line. Put it on its own line.</li>
+                    <li><code>[link text](https://example.com)</code> — clickable link to a web page.</li>
+                    <li><code>[[Name]]</code> — link to another character on the wiki by name.</li>
+                    <li><code>[[slug|Name]]</code> — link to a character by slug, shown with your own label. Example: <code>[[rowan-vale|Rowan Vale]]</code>. The slug is the page address: the character name in lowercase, with hyphens instead of spaces.</li>
+                  </ul>
+                  <p class="compose-hint">Leave a blank line between paragraphs. If a character link has no matching wiki page yet, it shows as plain text. Characters like <code>["..."]</code> show as typed.</p>
+                </div>`;
+}
+
 function renderComposePage(archive) {
   const repo = archive.site.repo || 'dragon-archives/dragon-archives';
   const ficOptions = archive.fics
@@ -1121,7 +1142,7 @@ function renderComposePage(archive) {
             <div class="compose-field" data-for="text quote">
               <label class="compose-label" for="compose-text" data-compose-text-label>post text</label>
               <textarea class="compose-input compose-textarea" id="compose-text" name="text" rows="7" placeholder="write your post…"></textarea>
-              <p class="compose-hint" data-for="text">You can use **bold**, *italic*, [links](https://example.com), lists, and quotes.</p>
+              <div data-for="text">${formattingGuide()}</div>
             </div>
             <div class="compose-field" data-for="quote">
               <label class="compose-label" for="compose-source">source <span class="compose-opt">(optional)</span></label>
@@ -1211,7 +1232,7 @@ function renderComposePage(archive) {
                 <div class="compose-field">
                   <label class="compose-label" for="compose-chapter-text">chapter text</label>
                   <textarea class="compose-input compose-textarea compose-textarea--tall" id="compose-chapter-text" rows="14" placeholder="paste or write the chapter here…"></textarea>
-                  <p class="compose-hint">You can use **bold**, *italic*, ***bold italic***, ~~strikethrough~~, __underline__, [links](https://example.com), lists, quotes, and ## headings. Leave a blank line between paragraphs.</p>
+                  ${formattingGuide()}
                 </div>
                 <div class="compose-field">
                   <label class="compose-label" for="compose-chapter-photo">add photo in chapter <span class="compose-opt">(optional)</span></label>
@@ -1307,23 +1328,7 @@ function renderComposePage(archive) {
                 <label class="compose-label" for="compose-oc-text">Character Text</label>
                 <textarea class="compose-input compose-textarea compose-textarea--tall" id="compose-oc-text" rows="12" placeholder="## appearance&#10;text here…&#10;&#10;## relationships&#10;- [[rowan-vale|Rowan Vale]] — rival."></textarea>
                 <p class="compose-hint">The text starts with <code>## appearance</code>, <code>## personality</code>, <code>## history</code>, <code>## relationships</code>, and <code>## trivia</code>. Fill only the parts you want; empty sections do not show on the wiki page. Add or remove headings as you like.</p>
-                <div class="compose-help">
-                  <p class="compose-help-title">formatting you can use</p>
-                  <p class="compose-hint">Character text uses Markdown, not HTML. Type these exactly, and they turn into formatting on the wiki page:</p>
-                  <ul class="compose-help-list">
-                    <li><code>## Heading</code> or <code>### Subheading</code> — section titles.</li>
-                    <li><code>**bold**</code>, <code>*italic*</code>, or <code>***bold italic***</code> — text styles.</li>
-                    <li><code>~~strikethrough~~</code> or <code>__underline__</code> — crossed-out and underlined text.</li>
-                    <li><code>\`code\`</code> — monospace code text.</li>
-                    <li><code>- item</code> — bullet list. Put each item on its own line.</li>
-                    <li><code>&gt; quote</code> — quote block. Put <code>&gt;</code> at the start of each line.</li>
-                    <li><code>---</code> — divider line. Put it on its own line.</li>
-                    <li><code>[link text](https://example.com)</code> — clickable link to a web page.</li>
-                    <li><code>[[Name]]</code> — link to another character on the wiki by name.</li>
-                    <li><code>[[slug|Name]]</code> — link to a character by slug, shown with your own label. Example: <code>[[rowan-vale|Rowan Vale]]</code>. The slug is the page address: the character name in lowercase, with hyphens instead of spaces.</li>
-                  </ul>
-                  <p class="compose-hint">Leave a blank line between paragraphs. If a character link has no matching wiki page yet, it shows as plain text. Characters like <code>["..."]</code> show as typed.</p>
-                </div>
+                ${formattingGuide()}
               </div>
             </div>
             <div data-mode-body="manage" hidden>
