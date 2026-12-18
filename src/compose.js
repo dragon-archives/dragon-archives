@@ -447,6 +447,14 @@
       return put('<a class="text-link" href="' + url + '"' + ext + '>' + label + '</a>');
     });
     s = s.replace(
+      /\[([^\]\n]+)\]\{(#[0-9a-fA-F]{3,4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|[a-zA-Z]+)\}/g,
+      function (_, inner, color) {
+        return (
+          '<span class="md-color" style="color:' + color.toLowerCase() + '">' + inner + '</span>'
+        );
+      }
+    );
+    s = s.replace(
       /\[color\s*=\s*(#[0-9a-fA-F]{3,4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|[a-zA-Z]+)\]([\s\S]+?)\[\/color\]/gi,
       function (_, color, inner) {
         return (

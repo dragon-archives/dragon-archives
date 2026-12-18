@@ -1,7 +1,7 @@
 // Small, dependency-free markdown helpers for the archive.
 // Supports: frontmatter, ## / ### headings, > quotes, - lists, --- rules,
 // **bold**, *italic*, ***bold italic***, ~~strike~~, __underline__, `code`,
-// ||spoiler||, [color=red]colored text[/color],
+// ||spoiler||, [colored text]{#c94a72}, [color=red]colored text[/color],
 // [links](url), ![images](/assets/images/file.jpg), and [[wiki links]].
 
 export function escapeHtml(value) {
@@ -121,6 +121,11 @@ export function renderInline(text, ctx = {}) {
     return put(`<a class="text-link" href="${url}"${ext}>${label}</a>`);
   });
 
+  s = s.replace(
+    /\[([^\]\n]+)\]\{(#[0-9a-fA-F]{3,4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|[a-zA-Z]+)\}/g,
+    (_, inner, color) =>
+      `<span class="md-color" style="color:${color.toLowerCase()}">${inner}</span>`
+  );
   s = s.replace(
     /\[color\s*=\s*(#[0-9a-fA-F]{3,4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|[a-zA-Z]+)\]([\s\S]+?)\[\/color\]/gi,
     (_, color, inner) =>
@@ -275,6 +280,7 @@ export function countWords(markdown) {
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, a, b) => b || a)
+    .replace(/\[([^\]]+)\]\{[^}]+\}/g, '$1')
     .replace(/\[\/?color(?:=[^\]]+)?\]/gi, ' ')
     .replace(/\|\|/g, ' ')
     .replace(/[#>*_`\[\]()!-]/g, ' ');

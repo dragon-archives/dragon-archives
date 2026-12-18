@@ -185,7 +185,7 @@ The chart file only stores positions, groups, and arrows. Names and portraits ar
 
 ## Markdown you can use
 
-`## heading`, `### heading`, `> quote`, `- list item`, `---` (divider), `**bold**`, `*italic*`, `***bold italic***`, `~~strikethrough~~`, `__underline__`, `||spoiler||` (hidden until clicked), `[color=#c94a72]colored text[/color]` or `[color=red]colored text[/color]` (colored text), `` `code` ``, `[text](https://link)`, `[[wiki link]]`, `![caption](/assets/images/name.jpg)` (photo, on its own line), and `<!-- comments -->` (hidden). Use `##` headings in OC pages to build the automatic table of contents. In the chapter editor, the **add photo in chapter** button uploads a photo to `assets/images/` and inserts the photo line at the cursor.
+`## heading`, `### heading`, `> quote`, `- list item`, `---` (divider), `**bold**`, `*italic*`, `***bold italic***`, `~~strikethrough~~`, `__underline__`, `||Spoilers||` (hidden until clicked), `[Color text]{#c94a72}` or `[Color text]{red}` (colored text), `` `code` ``, `[text](https://link)`, `[[wiki link]]`, `![caption](/assets/images/name.jpg)` (photo, on its own line), and `<!-- comments -->` (hidden). Use `##` headings in OC pages to build the automatic table of contents. In the chapter editor, the **add photo in chapter** button uploads a photo to `assets/images/` and inserts the photo line at the cursor.
 
 ## Theme
 
