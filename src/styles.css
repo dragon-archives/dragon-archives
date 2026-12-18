@@ -3395,7 +3395,49 @@ body.theme-open {
 
   .infobox {
     position: static;
-    max-width: 360px;
+  }
+
+  .infobox--inline {
+    float: right;
+    width: clamp(190px, 32vw, 270px);
+    margin: 2px 0 18px 22px;
+  }
+
+  .infobox--inline .infobox-body {
+    padding: 12px 14px 14px;
+  }
+
+  .infobox--inline .infobox-name {
+    font-size: 1.05rem;
+  }
+
+  .infobox--inline .facts {
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .infobox--inline .fact {
+    grid-template-columns: 62px minmax(0, 1fr);
+    gap: 8px;
+    padding-bottom: 6px;
+    font-size: 0.82rem;
+  }
+
+  .infobox--inline .fact dt {
+    font-size: 0.58rem;
+  }
+
+  .infobox--inline .fact dd {
+    overflow-wrap: anywhere;
+  }
+
+  .infobox--inline .infobox-block {
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+
+  .infobox--inline + .toc {
+    overflow: hidden;
   }
 
   .fic-hero {
@@ -3525,8 +3567,22 @@ body.theme-open {
     grid-template-columns: 1fr;
   }
 
-  .infobox {
-    max-width: none;
+  .infobox--inline {
+    width: clamp(150px, 36vw, 230px);
+    margin-left: 16px;
+  }
+
+  .infobox--inline .infobox-body {
+    padding: 10px 12px 12px;
+  }
+
+  .infobox--inline .facts .fact {
+    grid-template-columns: 1fr;
+    gap: 1px;
+  }
+
+  .infobox--inline .facts .fact dt {
+    padding-top: 0;
   }
 
   .footer-inner {
@@ -3555,6 +3611,23 @@ body.theme-open {
 
   .facts .fact {
     grid-template-columns: 68px minmax(0, 1fr);
+  }
+
+  .infobox--inline {
+    width: clamp(120px, 38vw, 150px);
+    margin: 2px 0 12px 12px;
+  }
+
+  .infobox--inline .infobox-body {
+    padding: 10px 10px 12px;
+  }
+
+  .infobox--inline .infobox-name {
+    font-size: 0.95rem;
+  }
+
+  .infobox--inline .infobox-art-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 

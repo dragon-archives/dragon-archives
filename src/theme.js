@@ -488,5 +488,32 @@
     });
   }
 
+  /* ---------- OC infobox: float top-right inside the article on tablet/mobile ---------- */
+
+  var ocLayout = document.querySelector('.oc-layout');
+  if (ocLayout) {
+    var ocArticle = ocLayout.querySelector('.oc-article');
+    var ocInfobox = ocLayout.querySelector('.infobox');
+    var ocHead = ocArticle ? ocArticle.querySelector('.oc-head') : null;
+    var compactQuery = window.matchMedia('(max-width: 960px)');
+
+    var placeInfobox = function () {
+      if (!ocArticle || !ocInfobox || !ocHead) return;
+      if (compactQuery.matches) {
+        if (ocInfobox.parentNode !== ocArticle || ocInfobox.previousElementSibling !== ocHead) {
+          ocHead.insertAdjacentElement('afterend', ocInfobox);
+        }
+        ocInfobox.classList.add('infobox--inline');
+      } else {
+        if (ocInfobox.parentNode !== ocLayout) ocLayout.appendChild(ocInfobox);
+        ocInfobox.classList.remove('infobox--inline');
+      }
+    };
+
+    placeInfobox();
+    if (compactQuery.addEventListener) compactQuery.addEventListener('change', placeInfobox);
+    else if (compactQuery.addListener) compactQuery.addListener(placeInfobox);
+  }
+
   apply();
 })();
