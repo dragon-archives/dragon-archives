@@ -283,10 +283,13 @@ function postGallery(images, alt, title) {
   const count = images.length;
   const size = count === 1 ? '1' : count === 2 ? '2' : count === 3 ? '3' : count === 4 ? '4' : 'many';
   const label = alt || title || 'artwork';
+  const wideLast = count > 4 && count % 2 === 1;
   const tiles = images
     .map(
       (src, index) =>
-        `<button type="button" class="post-tile" data-gallery-open data-full="${esc(src)}" data-alt="${esc(
+        `<button type="button" class="post-tile${
+          wideLast && index === count - 1 ? ' post-tile--wide' : ''
+        }" data-gallery-open data-full="${esc(src)}" data-alt="${esc(
           label
         )}" aria-label="view image ${index + 1} of ${count} full size"><img src="${esc(src)}" alt="${esc(
           label

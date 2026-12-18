@@ -1169,7 +1169,9 @@
       images
         .map(function (src, i) {
           return (
-            '<button type="button" class="post-tile" data-gallery-open data-full="' +
+            '<button type="button" class="post-tile' +
+            (count > 4 && count % 2 === 1 && i === count - 1 ? ' post-tile--wide' : '') +
+            '" data-gallery-open data-full="' +
             esc(src) +
             '" data-alt="' +
             esc(alt) +
