@@ -168,7 +168,7 @@ Link to other OCs with `[[slug|Label]]` or `[[Name]]` inside any chapter, post, 
 
 ## Markdown you can use
 
-`## heading`, `### heading`, `> quote`, `- list item`, `---` (divider), `**bold**`, `*italic*`, `` `code` ``, `[text](https://link)`, `[[wiki link]]`, and `<!-- comments -->` (hidden). Use `##` headings in OC pages to build the automatic table of contents.
+`## heading`, `### heading`, `> quote`, `- list item`, `---` (divider), `**bold**`, `*italic*`, `***bold italic***`, `~~strikethrough~~`, `__underline__`, `` `code` ``, `[text](https://link)`, `[[wiki link]]`, and `<!-- comments -->` (hidden). Use `##` headings in OC pages to build the automatic table of contents.
 
 ## Theme
 

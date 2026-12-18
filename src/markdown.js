@@ -1,6 +1,7 @@
 // Small, dependency-free markdown helpers for the archive.
 // Supports: frontmatter, ## / ### headings, > quotes, - lists, --- rules,
-// **bold**, *italic*, `code`, [links](url), and [[wiki links]].
+// **bold**, *italic*, ***bold italic***, ~~strike~~, __underline__, `code`,
+// [links](url), and [[wiki links]].
 
 export function escapeHtml(value) {
   return String(value ?? '')
@@ -119,8 +120,11 @@ export function renderInline(text, ctx = {}) {
     return put(`<a class="text-link" href="${url}"${ext}>${label}</a>`);
   });
 
+  s = s.replace(/\*\*\*([^*\n]+)\*\*\*/g, '<strong><em>$1</em></strong>');
   s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   s = s.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+  s = s.replace(/~~([^~\n]+)~~/g, '<del>$1</del>');
+  s = s.replace(/__([^_\n]+)__/g, '<u>$1</u>');
 
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => stash[Number(i)]);
 }

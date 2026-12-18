@@ -1306,7 +1306,9 @@ function renderComposePage(archive) {
                   <p class="compose-hint">Character text uses Markdown, not HTML. Type these exactly, and they turn into formatting on the wiki page:</p>
                   <ul class="compose-help-list">
                     <li><code>## Heading</code> or <code>### Subheading</code> — section titles.</li>
-                    <li><code>**bold**</code>, <code>*italic*</code>, or <code>\`code\`</code> — text styles.</li>
+                    <li><code>**bold**</code>, <code>*italic*</code>, or <code>***bold italic***</code> — text styles.</li>
+                    <li><code>~~strikethrough~~</code> or <code>__underline__</code> — crossed-out and underlined text.</li>
+                    <li><code>\`code\`</code> — monospace code text.</li>
                     <li><code>- item</code> — bullet list. Put each item on its own line.</li>
                     <li><code>&gt; quote</code> — quote block. Put <code>&gt;</code> at the start of each line.</li>
                     <li><code>---</code> — divider line. Put it on its own line.</li>
