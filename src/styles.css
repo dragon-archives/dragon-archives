@@ -1728,6 +1728,17 @@ button.tag:hover,
   transform: translateX(4px);
 }
 
+.chapter-row.is-read .chapter-num {
+  background: var(--secondary);
+  color: var(--secondary-ink);
+}
+
+.chapter-row.is-read .chapter-name {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  color: var(--muted);
+}
+
 /* ---------- chapter reader ---------- */
 
 .reader {

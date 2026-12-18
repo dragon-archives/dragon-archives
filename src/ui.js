@@ -630,6 +630,7 @@ function renderFicPage(archive, fic, ctx) {
     description: fic.summary,
     active: 'stories',
     body,
+    scripts: ['/assets/reader.js'],
   });
 }
 
@@ -680,6 +681,7 @@ function renderChapterPage(archive, fic, chapter) {
     description: `Chapter ${chapter.number} of ${fic.title}.`,
     active: 'stories',
     body,
+    scripts: ['/assets/reader.js'],
   });
 }
 
