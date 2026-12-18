@@ -797,11 +797,41 @@ function renderFanartPage(archive) {
 
 function renderWikiPage(archive, ctx) {
   const { ocs } = archive;
+  const storyFilters = Object.entries(FIC_TAG_ALIASES)
+    .map(([label, slug]) => {
+      const fic = ctx.ficBySlug.get(slug);
+      return fic ? { label, slug, title: fic.title } : null;
+    })
+    .filter(Boolean);
+  const kindOf = (oc) => (oc.kind === 'canon' ? 'canon' : 'oc');
+  const creatorOf = (oc) => (oc.creator === 'others' ? 'others' : 'zay');
+  const creatorLabel = (creator) => (creator === 'others' ? 'by others' : 'by zay');
 
   const cards = ocs
     .map((oc) => {
       const fic = oc.story ? ctx.ficBySlug.get(oc.story) : null;
-      return `<a class="oc-card" href="${oc.href}"${oc.color ? ` style="--oc-color:${oc.color}"` : ''}>
+      const alias = storyFilters.find((item) => item.slug === oc.story);
+      const kind = kindOf(oc);
+      const creator = creatorOf(oc);
+      const search = [
+        oc.name,
+        oc.role,
+        oc.short,
+        oc.pronouns,
+        oc.age,
+        ...(oc.tags || []),
+        fic ? fic.title : oc.story || '',
+        alias ? alias.label : '',
+        kind === 'canon' ? 'canon' : 'oc original character',
+        creatorLabel(creator),
+      ]
+        .join(' ')
+        .toLowerCase();
+      return `<a class="oc-card" href="${oc.href}"${
+        oc.color ? ` style="--oc-color:${oc.color}"` : ''
+      } data-wiki-card data-story="${esc(oc.story || '')}" data-kind="${kind}" data-creator="${creator}" data-search="${esc(
+        search
+      )}">
         <span class="oc-card-stripe" aria-hidden="true"></span>
         <span class="oc-card-portrait">${
           oc.portrait
@@ -824,6 +854,49 @@ function renderWikiPage(archive, ctx) {
     })
     .join('\n');
 
+  const filterGroup = (title, group, items) => `<div class="wiki-filter-group" role="group" aria-label="Filter by ${esc(
+    title
+  )}">
+      <span class="wiki-filter-label">${esc(title)}</span>
+      <div class="wiki-filter-row">
+        <button type="button" class="filter-chip is-active" data-wiki-filter="${group}" data-wiki-value="" aria-pressed="true">all</button>
+        ${items
+          .map(
+            (item) =>
+              `<button type="button" class="filter-chip" data-wiki-filter="${group}" data-wiki-value="${esc(
+                item.value
+              )}" aria-pressed="false"${
+                item.title ? ` title="${esc(item.title)}"` : ''
+              }>${esc(item.label)}</button>`
+          )
+          .join('')}
+      </div>
+    </div>`;
+
+  const tools = `
+    <div class="wiki-tools" data-wiki-tools>
+      <label class="wiki-search">
+        <span class="wiki-search-label">search</span>
+        <input class="wiki-search-input" type="search" placeholder="search characters…" data-wiki-search autocomplete="off">
+      </label>
+      <button type="button" class="filter-chip wiki-filter-toggle" data-wiki-filter-toggle aria-expanded="false" aria-controls="wiki-filters">filters <span class="tag-count" data-wiki-filter-count hidden></span></button>
+    </div>
+    <div class="wiki-filters" id="wiki-filters" data-wiki-filters hidden>
+      ${filterGroup(
+        'story',
+        'story',
+        storyFilters.map((item) => ({ value: item.slug, label: item.label, title: item.title }))
+      )}
+      ${filterGroup('type', 'kind', [
+        { value: 'oc', label: 'oc' },
+        { value: 'canon', label: 'canon' },
+      ])}
+      ${filterGroup('creator', 'creator', [
+        { value: 'zay', label: 'by zay' },
+        { value: 'others', label: 'by others' },
+      ])}
+    </div>`;
+
   const body = `
     ${pageHead({
       eyebrow: 'The OC Wiki',
@@ -832,7 +905,9 @@ function renderWikiPage(archive, ctx) {
     })}
     ${
       ocs.length
-        ? `<div class="oc-grid">${cards}</div>`
+        ? `${tools}
+    <div class="oc-grid" data-wiki-grid>${cards}</div>
+    <p class="empty-note wiki-empty" data-wiki-empty hidden>no characters match that search or those filters.</p>`
         : `<p class="empty-note">no characters yet. add a <code>.md</code> file in <code>content/ocs/</code>.</p>`
     }`;
 
@@ -1161,6 +1236,22 @@ function renderComposePage(archive) {
               <div class="compose-field">
                 <label class="compose-label" for="compose-oc-role">Role <span class="compose-opt">(optional)</span></label>
                 <input class="compose-input" id="compose-oc-role" type="text" maxlength="80" data-oc-field="role" data-oc-label="role" placeholder="The Shining Dragon">
+              </div>
+              <div class="compose-row">
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-oc-kind">Character Type</label>
+                  <select class="compose-input compose-select" id="compose-oc-kind">
+                    <option value="oc">OC</option>
+                    <option value="canon">Canon</option>
+                  </select>
+                </div>
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-oc-creator">Created By</label>
+                  <select class="compose-input compose-select" id="compose-oc-creator">
+                    <option value="zay">by Zay</option>
+                    <option value="others">by others</option>
+                  </select>
+                </div>
               </div>
               <div class="compose-row">
                 <div class="compose-field">

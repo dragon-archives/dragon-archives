@@ -195,6 +195,8 @@ function loadOcs() {
         pronouns: data.pronouns || '',
         age: data.age || '',
         role: data.role || '',
+        kind: String(data.kind || 'oc').trim().toLowerCase() === 'canon' ? 'canon' : 'oc',
+        creator: /other|not.?zay/i.test(String(data.creator || 'zay')) ? 'others' : 'zay',
         story: data.story || '',
         portrait: data.portrait || '',
         color: /^#[0-9a-fA-F]{3,8}$/.test(String(data.color || ''))

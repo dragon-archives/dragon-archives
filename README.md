@@ -135,6 +135,8 @@ name: Nyx Arden
 pronouns: she/her
 age: 19
 role: the reluctant heir
+kind: oc
+creator: zay
 height: 172 cm
 hair: silver
 residence: the hollow crown
@@ -160,7 +162,7 @@ Text here.
 ## trivia
 ```
 
-The profile fields are optional: `height`, `weight`, `build`, `date_of_birth`, `gender`, `hair`, `eyes`, `skin`, `marks`, `accent`, `residence`, `relationship_status`, `social_status`, `languages`, `hometown`, `education`, `social_class`, `significant_other`, `children`, `friends`, `enemies`, `parents`, `other`, `hobbies`, `habits`, `religion`, `goals`, `fears`, `flaws`, `strengths`, and `orientation`. Blank fields do not show on the wiki page. Headings in the character text with no text under them (like an empty `## history`) also do not show.
+`kind` is `oc` or `canon` (default `oc`). `creator` is `zay` or `others` (default `zay`). The wiki page uses them for the search and filters, along with `story`. The profile fields are optional: `height`, `weight`, `build`, `date_of_birth`, `gender`, `hair`, `eyes`, `skin`, `marks`, `accent`, `residence`, `relationship_status`, `social_status`, `languages`, `hometown`, `education`, `social_class`, `significant_other`, `children`, `friends`, `enemies`, `parents`, `other`, `hobbies`, `habits`, `religion`, `goals`, `fears`, `flaws`, `strengths`, and `orientation`. Blank fields do not show on the wiki page. Headings in the character text with no text under them (like an empty `## history`) also do not show.
 
 Link to other OCs with `[[slug|Label]]` or `[[Name]]` inside any chapter, post, or OC text. The OC page lists related characters ("see also") and pages that link back to it ("linked from"). The `color` field tints the card stripe and infobox accent.
 

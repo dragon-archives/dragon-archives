@@ -335,6 +335,78 @@
 
   }
 
+  /* ---------- wiki search and filters ---------- */
+
+  var wikiTools = document.querySelector('[data-wiki-tools]');
+  if (wikiTools) {
+    var wikiCards = Array.prototype.slice.call(document.querySelectorAll('[data-wiki-card]'));
+    var wikiSearch = wikiTools.querySelector('[data-wiki-search]');
+    var wikiToggle = wikiTools.querySelector('[data-wiki-filter-toggle]');
+    var wikiPanel = document.querySelector('[data-wiki-filters]');
+    var wikiEmpty = document.querySelector('[data-wiki-empty]');
+    var wikiCount = wikiTools.querySelector('[data-wiki-filter-count]');
+    var wikiFilterButtons = Array.prototype.slice.call(document.querySelectorAll('[data-wiki-filter]'));
+    var wikiState = { story: '', kind: '', creator: '', query: '' };
+
+    var applyWiki = function () {
+      var shown = 0;
+      var q = wikiState.query.trim().toLowerCase();
+      var parts = q ? q.split(/\s+/) : [];
+      wikiCards.forEach(function (card) {
+        var ok = true;
+        if (wikiState.story && card.getAttribute('data-story') !== wikiState.story) ok = false;
+        if (wikiState.kind && card.getAttribute('data-kind') !== wikiState.kind) ok = false;
+        if (wikiState.creator && card.getAttribute('data-creator') !== wikiState.creator) ok = false;
+        if (ok && parts.length) {
+          var hay = (card.getAttribute('data-search') || '').toLowerCase();
+          ok = parts.every(function (part) {
+            return hay.indexOf(part) !== -1;
+          });
+        }
+        card.hidden = !ok;
+        if (ok) shown++;
+      });
+      if (wikiEmpty) wikiEmpty.hidden = shown !== 0;
+      var active =
+        (wikiState.story ? 1 : 0) + (wikiState.kind ? 1 : 0) + (wikiState.creator ? 1 : 0);
+      if (wikiCount) {
+        wikiCount.hidden = active === 0;
+        wikiCount.textContent = String(active);
+      }
+      if (wikiToggle) wikiToggle.classList.toggle('is-active', active > 0);
+      wikiFilterButtons.forEach(function (button) {
+        var group = button.getAttribute('data-wiki-filter');
+        var value = button.getAttribute('data-wiki-value') || '';
+        var on = (wikiState[group] || '') === value;
+        button.classList.toggle('is-active', on);
+        button.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    };
+
+    if (wikiSearch) {
+      wikiSearch.addEventListener('input', function () {
+        wikiState.query = wikiSearch.value || '';
+        applyWiki();
+      });
+    }
+    if (wikiToggle && wikiPanel) {
+      wikiToggle.addEventListener('click', function () {
+        var open = wikiPanel.hidden;
+        wikiPanel.hidden = !open;
+        wikiToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+    }
+    wikiFilterButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        var group = button.getAttribute('data-wiki-filter');
+        if (!group) return;
+        wikiState[group] = button.getAttribute('data-wiki-value') || '';
+        applyWiki();
+      });
+    });
+    applyWiki();
+  }
+
   /* ---------- image viewer ---------- */
 
   var galleryDialog = document.getElementById('gallery-lightbox');

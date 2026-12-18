@@ -83,6 +83,8 @@
   var OC_TEXT_TEMPLATE =
     '## Appearance\n\n## Personality\n\n## History\n\n## Relationships\n\n## Trivia\n';
   var ocStorySelect = byId('compose-oc-story');
+  var ocKindSelect = byId('compose-oc-kind');
+  var ocCreatorSelect = byId('compose-oc-creator');
   var ocColorInput = byId('compose-oc-color');
   var ocShortInput = byId('compose-oc-short');
   var ocTagsInput = byId('compose-oc-tags');
@@ -274,6 +276,8 @@
   function ocMarkdown(fields) {
     var lines = ['---'];
     lines.push('name: ' + yamlScalar(fields.name));
+    if (fields.kind) lines.push('kind: ' + yamlScalar(fields.kind));
+    if (fields.creator) lines.push('creator: ' + yamlScalar(fields.creator));
     var profile = fields.profile || {};
     ocFieldInputs.forEach(function (el) {
       var key = el.getAttribute('data-oc-field');
@@ -1747,6 +1751,10 @@
             ocStorySelect.value = data.story;
           }
         }
+        if (ocKindSelect) ocKindSelect.value = data.kind === 'canon' ? 'canon' : 'oc';
+        if (ocCreatorSelect) {
+          ocCreatorSelect.value = /other|not.?zay/i.test(String(data.creator || '')) ? 'others' : 'zay';
+        }
         if (ocColorInput) ocColorInput.value = data.color || '';
         if (ocShortInput) ocShortInput.value = data.short || '';
         if (ocTagsInput) ocTagsInput.value = Array.isArray(data.tags) ? data.tags.join(', ') : '';
@@ -1999,6 +2007,8 @@
     });
     if (ocTextInput) ocTextInput.value = OC_TEXT_TEMPLATE;
     if (ocStorySelect) ocStorySelect.value = '';
+    if (ocKindSelect) ocKindSelect.value = 'oc';
+    if (ocCreatorSelect) ocCreatorSelect.value = 'zay';
     if (ocPortraitInput) ocPortraitInput.value = '';
     if (imageInput) imageInput.value = '';
     state.imagesBusy = 0;
@@ -2637,6 +2647,8 @@
     }
     var fields = {
       name: name,
+      kind: ocKindSelect && ocKindSelect.value === 'canon' ? 'canon' : 'oc',
+      creator: ocCreatorSelect && ocCreatorSelect.value === 'others' ? 'others' : 'zay',
       profile: readOcFields(),
       story: ocStorySelect ? ocStorySelect.value : '',
       color: color,
