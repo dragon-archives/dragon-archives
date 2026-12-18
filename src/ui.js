@@ -385,7 +385,7 @@ function renderHome(archive, ctx) {
           <p class="hero-desc">${esc(site.description)}</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="/stories/">browse the shelf <span aria-hidden="true">→</span></a>
-            <a class="btn btn-ghost" href="/wiki/">meet the ocs</a>
+            <a class="btn btn-secondary" href="/wiki/">meet the ocs</a>
           </div>
         </div>
         <div class="hero-stats" role="group" aria-label="Archive numbers">

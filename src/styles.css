@@ -848,15 +848,13 @@ button.tag:hover,
 
 .hero-desc {
   max-width: 50ch;
-  margin-top: 18px;
-  padding: 14px 18px;
-  font-size: 0.96rem;
-  color: var(--bubble-ink);
-  background: color-mix(in srgb, var(--bubble) 86%, transparent);
-  border: 1px solid color-mix(in srgb, var(--surface) 45%, transparent);
-  border-radius: var(--radius);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
+  margin-top: 8px;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-style: italic;
+  line-height: 1.45;
+  color: var(--hero-ink);
+  opacity: 0.88;
 }
 
 .hero-actions {
