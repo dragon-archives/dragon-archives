@@ -1229,7 +1229,7 @@ function renderTierlistPage(archive) {
     ${pageHead({
       eyebrow: 'ranking',
       title: 'Tier List',
-      lead: 'Now it's time you drag and drop the characters and make an amazing tierlist! I wonder what you'll make today? Oh and don't forget to save! You're only able to make a tier list from characters that exists in the wiki do don't forget to make them!',
+      lead: "Now it's time you drag and drop the characters and make an amazing tierlist! I wonder what you'll make today? Oh and don't forget to save! You're only able to make a tier list from characters that exists in the wiki do don't forget to make them!",
     })}
     <section class="tierlist-page" data-tierlist>
       <div class="tierlist-toolbar">
