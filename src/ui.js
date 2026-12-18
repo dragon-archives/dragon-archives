@@ -1142,7 +1142,7 @@ function renderChartEditPage(archive) {
                 <h2 class="chart-editor-title">groups</h2>
                 <button type="button" class="btn btn-ghost btn-small" data-chart-group-add>+ group</button>
               </div>
-              <p class="compose-hint">Groups draw a soft slime shape that joins the members you tick to their shared center. Tick members below, and drag a group name on the chart to move its label.</p>
+              <p class="compose-hint">You can group the same character more than once.</p>
               <div class="chart-groups-list" data-chart-groups-list></div>
               <p class="compose-hint" data-chart-groups-empty>no groups yet.</p>
             </section>
