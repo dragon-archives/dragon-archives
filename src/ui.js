@@ -1222,6 +1222,8 @@ function formattingGuide() {
                     <li><code>## Heading</code> or <code>### Subheading</code> — section titles.</li>
                     <li><code>**bold**</code>, <code>*italic*</code>, or <code>***bold italic***</code> — text styles.</li>
                     <li><code>~~strikethrough~~</code> or <code>__underline__</code> — crossed-out and underlined text.</li>
+                    <li><code>||hidden text||</code> — spoiler. The text stays hidden until the reader clicks it.</li>
+                    <li><code>[color=#c94a72]colored text[/color]</code> — colored text. Use a hex color like <code>#c94a72</code>, or a color name like <code>red</code>, <code>blue</code>, or <code>pink</code>.</li>
                     <li><code>\`code\`</code> — monospace code text.</li>
                     <li><code>- item</code> — bullet list. Put each item on its own line.</li>
                     <li><code>&gt; quote</code> — quote block. Put <code>&gt;</code> at the start of each line.</li>

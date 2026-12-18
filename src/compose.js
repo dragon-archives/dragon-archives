@@ -446,6 +446,18 @@
       var ext = /^https?:\/\//.test(url) ? ' target="_blank" rel="noopener noreferrer"' : '';
       return put('<a class="text-link" href="' + url + '"' + ext + '>' + label + '</a>');
     });
+    s = s.replace(
+      /\[color\s*=\s*(#[0-9a-fA-F]{3,4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|[a-zA-Z]+)\]([\s\S]+?)\[\/color\]/gi,
+      function (_, color, inner) {
+        return (
+          '<span class="md-color" style="color:' + color.toLowerCase() + '">' + inner + '</span>'
+        );
+      }
+    );
+    s = s.replace(
+      /\|\|([\s\S]+?)\|\|/g,
+      '<label class="md-spoiler"><input type="checkbox" class="md-spoiler-toggle"><span class="md-spoiler-text">$1</span></label>'
+    );
     s = s.replace(/\*\*\*([^*\n]+)\*\*\*/g, '<strong><em>$1</em></strong>');
     s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     s = s.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
