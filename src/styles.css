@@ -3890,6 +3890,21 @@ body.theme-open {
   font-family: var(--font-ui);
 }
 
+.chart-labels-svg {
+  z-index: 5;
+  pointer-events: none;
+}
+
+.chart-group-label.is-editable {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+.chart-group-label.is-editable:active {
+  cursor: grabbing;
+}
+
 .chart-nodes-layer {
   position: absolute;
   inset: 0;
@@ -4374,6 +4389,10 @@ body.theme-open {
 
 .chart-row-delete:hover {
   color: var(--italic);
+}
+
+.chart-group-options {
+  margin-bottom: 8px;
 }
 
 .chart-group-members {

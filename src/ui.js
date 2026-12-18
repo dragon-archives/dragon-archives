@@ -1142,7 +1142,7 @@ function renderChartEditPage(archive) {
                 <h2 class="chart-editor-title">groups</h2>
                 <button type="button" class="btn btn-ghost btn-small" data-chart-group-add>+ group</button>
               </div>
-              <p class="compose-hint">Groups draw a soft color shape behind the members you tick.</p>
+              <p class="compose-hint">Groups draw a soft slime shape that joins the members you tick to their shared center. Tick members below, and drag a group name on the chart to move its label.</p>
               <div class="chart-groups-list" data-chart-groups-list></div>
               <p class="compose-hint" data-chart-groups-empty>no groups yet.</p>
             </section>
@@ -1194,7 +1194,7 @@ function renderChartEditPage(archive) {
                 <button type="button" class="chart-zoom-btn" data-chart-zoom-in aria-label="Zoom in">+</button>
               </div>
             </div>
-            <p class="compose-hint chart-editor-tip">Drag a character to move it. Click a character to edit its subtitle or remove it. Drag the background or use + / − to look around. Your changes are kept in this browser as a draft.</p>
+            <p class="compose-hint chart-editor-tip">Drag a character to move it. Drag a group name to move its label. Click a character to edit its subtitle or remove it. Drag the background or use + / − to look around. Your changes are kept in this browser as a draft.</p>
           </div>
         </div>
       </div>

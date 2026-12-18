@@ -247,6 +247,11 @@ function loadChart(ocs) {
           ? String(group.color)
           : '#CDBBF2',
         members: (Array.isArray(group?.members) ? group.members : []).map(String).filter(Boolean),
+        showName: group?.showName !== false,
+        labelOffset: {
+          dx: Number(group?.labelOffset?.dx) || 0,
+          dy: Number(group?.labelOffset?.dy) || 0,
+        },
       })),
       links: (Array.isArray(data.links) ? data.links : [])
         .map((link) => ({

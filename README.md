@@ -168,13 +168,13 @@ Link to other OCs with `[[slug|Label]]` or `[[Name]]` inside any chapter, post, 
 
 ## Relationship chart
 
-The wiki has a character relationship chart at `/chart/`. It shows wiki characters as cards with their portrait, name, wiki page link, and an optional subtitle (like nationality or role). Colored arrows show how characters know each other, and groups draw a soft color shape behind their members.
+The wiki has a character relationship chart at `/chart/`. It shows wiki characters as cards with their portrait, name, wiki page link, and an optional subtitle (like nationality or role). Colored arrows show how characters know each other. Groups draw a soft color slime shape that joins each member to the group's center, and the group name pill sits above the chart.
 
 The chart maker is at `/chart/edit/`. Anyone can open it and make their own chart in the browser. In the editor:
 
 - Click a character under **wiki characters** to place them on the chart. All characters come from `content/ocs/`; you never upload them by hand.
 - Drag a character to move it. Click a character to change its subtitle or remove it from the chart.
-- Press **+ group** to add a group, type a name, pick a color, and tick its members.
+- Press **+ group** to add a group, type a name, pick a color, and tick its members. Drag a group name on the chart to move its label, and untick **show name on chart** to hide it. The label position is saved with the group.
 - Use **arrows** to pick two characters, a label, a color, and a one-way or two-way arrow. Arrow colors are red, orange, yellow, green, mint, blue, purple, and pink. The arrow label text uses the same color. Very light colors get a darker shade for the text so it stays easy to read.
 - Press **download image** to save the whole chart as a PNG picture (2600 × 1700 pixels for the default 1300 × 850 chart). The **download image** button on `/chart/` also saves the site chart.
 - Visitors' changes stay in their own browser as a draft. They do not change the site. **reset to site chart** clears the draft and loads the site chart again.

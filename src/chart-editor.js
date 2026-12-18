@@ -68,6 +68,7 @@
         };
       });
     chart.groups = chart.groups.map(function (group, index) {
+      var offset = group.labelOffset && typeof group.labelOffset === 'object' ? group.labelOffset : {};
       return {
         id: String(group.id || 'group-' + (index + 1)),
         label: String(group.label || ''),
@@ -75,6 +76,11 @@
           ? String(group.color)
           : window.ZayChart.GROUP_PALETTE[index % window.ZayChart.GROUP_PALETTE.length],
         members: Array.isArray(group.members) ? group.members.map(String) : [],
+        showName: group.showName !== false,
+        labelOffset: {
+          dx: Number(offset.dx) || 0,
+          dy: Number(offset.dy) || 0,
+        },
       };
     });
     chart.links = chart.links
@@ -261,11 +267,17 @@
         };
       }),
       groups: state.chart.groups.map(function (group) {
+        var offset = group.labelOffset || { dx: 0, dy: 0 };
         return {
           id: group.id,
           label: String(group.label || '').trim(),
           color: group.color,
           members: group.members.slice(),
+          showName: group.showName !== false,
+          labelOffset: {
+            dx: Math.round(Number(offset.dx) || 0),
+            dy: Math.round(Number(offset.dy) || 0),
+          },
         };
       }),
       links: state.chart.links.map(function (link) {
@@ -438,6 +450,25 @@
       });
       head.appendChild(del);
       row.appendChild(head);
+
+      var options = document.createElement('div');
+      options.className = 'chart-group-options';
+      var showLabel = document.createElement('label');
+      showLabel.className = 'chart-member-chip chart-group-showname';
+      var showBox = document.createElement('input');
+      showBox.type = 'checkbox';
+      showBox.checked = group.showName !== false;
+      showBox.addEventListener('change', function () {
+        group.showName = showBox.checked;
+        view.redraw();
+        markDirty();
+      });
+      showLabel.appendChild(showBox);
+      var showText = document.createElement('span');
+      showText.textContent = 'show name on chart';
+      showLabel.appendChild(showText);
+      options.appendChild(showLabel);
+      row.appendChild(options);
 
       var members = document.createElement('div');
       members.className = 'chart-group-members';
@@ -631,6 +662,8 @@
           label: 'New group',
           color: colors[state.chart.groups.length % colors.length],
           members: state.selected ? [state.selected] : [],
+          showName: true,
+          labelOffset: { dx: 0, dy: 0 },
         };
         state.chart.groups.push(group);
         renderGroups();
@@ -790,7 +823,12 @@
   }
 
   function initEditor() {
-    view = window.ZayChart.mount(stage, { editor: true });
+    view = window.ZayChart.mount(stage, {
+      editor: true,
+      onGroupLabelMove: function () {
+        markDirty();
+      },
+    });
     view.setData(state.chart, state.chars);
     pz = window.ZayChart.panZoom(viewport, stage, view.getSize);
     buildTypeOptions();

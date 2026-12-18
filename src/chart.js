@@ -152,6 +152,12 @@
       group.color = isHex(group.color) ? String(group.color) : GROUP_PALETTE[index % GROUP_PALETTE.length];
       if (!Array.isArray(group.members)) group.members = [];
       group.members = group.members.map(String).filter(Boolean);
+      group.showName = group.showName !== false;
+      var offset = group.labelOffset && typeof group.labelOffset === 'object' ? group.labelOffset : {};
+      group.labelOffset = {
+        dx: Number.isFinite(Number(offset.dx)) ? Number(offset.dx) : 0,
+        dy: Number.isFinite(Number(offset.dy)) ? Number(offset.dy) : 0,
+      };
     });
     data.links.forEach(function (link) {
       link.from = String(link.from || '');
@@ -165,13 +171,13 @@
 
   /* ---------- group slime shape ---------- */
 
-  // Groups are one soft blob. Each member gets a round halo, and the halo
-  // stretches toward the other members along a thin band, like slime.
-  var SLIME_NODE_R = 96;
-  var SLIME_BAND_R = 44;
-  var SLIME_BLEND = 36;
-  var SLIME_CELL = 6;
-  var SLIME_MAX_CELLS = 40000;
+  // Groups are one soft blob. Each member gets a round halo, and a thick
+  // spoke joins every member to the group's center, like the AMIX tool.
+  var SLIME_NODE_R = 55;
+  var SLIME_BAND_R = 35;
+  var SLIME_BLEND = 26;
+  var SLIME_CELL = 4;
+  var SLIME_MAX_CELLS = 50000;
 
   // Edges for marching squares: 0 = top, 1 = right, 2 = bottom, 3 = left.
   var SLIME_TABLE = [
@@ -199,39 +205,40 @@
       return { type: 'circle', x: node.x, y: node.y, r: SLIME_NODE_R };
     });
     if (nodes.length < 2) return prims;
-    // Connect every member to the closest member that is already connected.
-    var used = [0];
-    var left = [];
-    for (var i = 1; i < nodes.length; i++) left.push(i);
-    while (left.length) {
-      var best = null;
-      var bestIndex = -1;
-      for (var u = 0; u < used.length; u++) {
-        for (var l = 0; l < left.length; l++) {
-          var a = nodes[used[u]];
-          var b = nodes[left[l]];
-          var dx = a.x - b.x;
-          var dy = a.y - b.y;
-          var dist = dx * dx + dy * dy;
-          if (!best || dist < best.dist) {
-            best = { dist: dist, a: a, b: b };
-            bestIndex = l;
-          }
-        }
-      }
-      if (!best) break;
-      used.push(left[bestIndex]);
-      left.splice(bestIndex, 1);
+    // Every member gets a thick spoke to the average center of the group.
+    // This lets spread-out groups read as one shape.
+    var cx = 0;
+    var cy = 0;
+    nodes.forEach(function (node) {
+      cx += node.x;
+      cy += node.y;
+    });
+    cx /= nodes.length;
+    cy /= nodes.length;
+    nodes.forEach(function (node) {
       prims.push({
         type: 'band',
-        x1: best.a.x,
-        y1: best.a.y,
-        x2: best.b.x,
-        y2: best.b.y,
+        x1: node.x,
+        y1: node.y,
+        x2: cx,
+        y2: cy,
         r: SLIME_BAND_R,
       });
-    }
+    });
     return prims;
+  }
+
+  // The group name sits at the top center of the members' area.
+  function groupLabelBase(nodes) {
+    var minX = Infinity;
+    var maxX = -Infinity;
+    var minY = Infinity;
+    nodes.forEach(function (node) {
+      if (node.x - SLIME_NODE_R < minX) minX = node.x - SLIME_NODE_R;
+      if (node.x + SLIME_NODE_R > maxX) maxX = node.x + SLIME_NODE_R;
+      if (node.y - SLIME_NODE_R < minY) minY = node.y - SLIME_NODE_R;
+    });
+    return { x: (minX + maxX) / 2, y: minY + 12 };
   }
 
   // Distance to the blob edge. Negative values are inside the blob.
@@ -378,7 +385,6 @@
       return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     };
     var path = '';
-    var bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
     loops.forEach(function (loop) {
       var count = loop.length;
       var start = mid(loop[count - 1], loop[0]);
@@ -387,14 +393,10 @@
         var point = loop[k];
         var next = mid(point, loop[(k + 1) % count]);
         path += ' Q ' + f(point.x) + ' ' + f(point.y) + ' ' + f(next.x) + ' ' + f(next.y);
-        if (point.x < bounds.minX) bounds.minX = point.x;
-        if (point.x > bounds.maxX) bounds.maxX = point.x;
-        if (point.y < bounds.minY) bounds.minY = point.y;
-        if (point.y > bounds.maxY) bounds.maxY = point.y;
       }
       path += ' Z';
     });
-    return { d: path, bounds: bounds };
+    return { d: path };
   }
 
   function addPill(parent, cx, cy, text, bg, fg, opts) {
@@ -541,21 +543,7 @@
       );
       if (!shape) return;
       var color = isHex(group.color) ? group.color : GROUP_PALETTE[0];
-      out.push('<path d="' + shape.d + '" fill="' + color + '" fill-opacity="0.48" stroke="' + color + '" stroke-opacity="0.38" stroke-width="2" stroke-linejoin="round"/>');
-      var label = String(group.label || '').trim();
-      if (label) {
-        var bounds = shape.bounds;
-        out.push(
-          exportPill((bounds.minX + bounds.maxX) / 2, bounds.minY + 34, label, {
-            fontSize: 14,
-            weight: 700,
-            height: 28,
-            padX: 16,
-            bg: color,
-            fg: textColorFor(color),
-          })
-        );
-      }
+      out.push('<path d="' + shape.d + '" fill="' + color + '" fill-opacity="0.42"/>');
     });
 
     var placedBySlug = {};
@@ -658,6 +646,36 @@
         out.push('<text x="' + f(node.x) + '" y="' + f(node.y + 68.5) + '" text-anchor="middle" dominant-baseline="central" font-family="' + escXml(EXPORT_FONT) + '" font-size="12.5" font-weight="500" fill="#75677f">' + escXml(sub) + '</text>');
       }
       out.push('</g>');
+    });
+
+    // Group name pills sit on top of every node and arrow.
+    (chart.groups || []).forEach(function (group) {
+      if (group.showName === false) return;
+      var label = String(group.label || '').trim();
+      if (!label) return;
+      var members = placed.filter(function (entry) {
+        return (group.members || []).indexOf(entry.node.slug) !== -1;
+      });
+      if (!members.length) return;
+      var color = isHex(group.color) ? group.color : GROUP_PALETTE[0];
+      var base = groupLabelBase(
+        members.map(function (entry) {
+          return entry.node;
+        })
+      );
+      var offset = group.labelOffset || { dx: 0, dy: 0 };
+      out.push(
+        exportPill(base.x + (offset.dx || 0), base.y + (offset.dy || 0), label, {
+          fontSize: 13,
+          weight: 700,
+          height: 26,
+          padX: 14,
+          bg: color,
+          fg: textColorFor(color),
+          stroke: '#fffdf9',
+          strokeWidth: 3,
+        })
+      );
     });
     out.push('</svg>');
     return out.join('');
@@ -776,10 +794,31 @@
     var svg = null;
     var gGroups = null;
     var gLinks = null;
+    var labelsSvg = null;
+    var gGroupLabels = null;
     var nodesLayer = null;
     var placed = {};
     var nodeEls = {};
+    var groupLabelBases = {};
+    var labelDrag = null;
     var selectedSlug = '';
+
+    function findGroup(id) {
+      var groups = chart.groups || [];
+      for (var i = 0; i < groups.length; i++) {
+        if (groups[i].id === id) return groups[i];
+      }
+      return null;
+    }
+
+    function placeGroupLabel(id, offset) {
+      var el = gGroupLabels.querySelector('[data-chart-group-label="' + id + '"]');
+      var base = groupLabelBases[id];
+      if (!el || !base) return;
+      var dx = offset && Number.isFinite(Number(offset.dx)) ? Number(offset.dx) : 0;
+      var dy = offset && Number.isFinite(Number(offset.dy)) ? Number(offset.dy) : 0;
+      el.setAttribute('transform', 'translate(' + f(base.x + dx) + ',' + f(base.y + dy) + ')');
+    }
 
     function initDom() {
       stage.innerHTML = '';
@@ -793,6 +832,66 @@
       nodesLayer = document.createElement('div');
       nodesLayer.className = 'chart-nodes-layer';
       stage.appendChild(nodesLayer);
+      labelsSvg = svgEl('svg', { class: 'chart-svg chart-labels-svg', 'aria-hidden': 'true' });
+      gGroupLabels = svgEl('g', { class: 'chart-group-labels' });
+      labelsSvg.appendChild(gGroupLabels);
+      stage.appendChild(labelsSvg);
+
+      if (editor) {
+        labelsSvg.addEventListener('pointerdown', function (event) {
+          var el =
+            event.target && event.target.closest
+              ? event.target.closest('[data-chart-group-label]')
+              : null;
+          if (!el || (event.button != null && event.button !== 0)) return;
+          var id = el.getAttribute('data-chart-group-label');
+          var group = findGroup(id);
+          if (!group) return;
+          event.preventDefault();
+          event.stopPropagation();
+          var offset = group.labelOffset || { dx: 0, dy: 0 };
+          labelDrag = {
+            id: id,
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            offsetX: offset.dx || 0,
+            offsetY: offset.dy || 0,
+          };
+          try {
+            labelsSvg.setPointerCapture(event.pointerId);
+          } catch (error) {
+            /* pointer capture is optional */
+          }
+        });
+
+        labelsSvg.addEventListener('pointermove', function (event) {
+          if (!labelDrag || event.pointerId !== labelDrag.pointerId) return;
+          var group = findGroup(labelDrag.id);
+          if (!group) return;
+          var rect = stage.getBoundingClientRect();
+          var scale = rect.width / chart.width || 1;
+          var dx = Math.round(labelDrag.offsetX + (event.clientX - labelDrag.startX) / scale);
+          var dy = Math.round(labelDrag.offsetY + (event.clientY - labelDrag.startY) / scale);
+          if (group.labelOffset && group.labelOffset.dx === dx && group.labelOffset.dy === dy) return;
+          group.labelOffset = { dx: dx, dy: dy };
+          placeGroupLabel(group.id, group.labelOffset);
+          if (opts.onGroupLabelMove) opts.onGroupLabelMove(group);
+        });
+
+        function endLabelDrag(event) {
+          if (!labelDrag) return;
+          if (event && event.pointerId != null && event.pointerId !== labelDrag.pointerId) return;
+          try {
+            labelsSvg.releasePointerCapture(labelDrag.pointerId);
+          } catch (error) {
+            /* pointer capture is optional */
+          }
+          labelDrag = null;
+        }
+        labelsSvg.addEventListener('pointerup', endLabelDrag);
+        labelsSvg.addEventListener('pointercancel', endLabelDrag);
+      }
     }
 
     function buildNodeEl(entry) {
@@ -876,25 +975,46 @@
           svgEl('path', {
             d: shape.d,
             fill: color,
-            'fill-opacity': '0.48',
-            stroke: color,
-            'stroke-opacity': '0.38',
-            'stroke-width': '2',
-            'stroke-linejoin': 'round',
+            'fill-opacity': '0.42',
           })
         );
+      });
+    }
+
+    function drawGroupLabels() {
+      gGroupLabels.innerHTML = '';
+      groupLabelBases = {};
+      (chart.groups || []).forEach(function (group) {
+        if (group.showName === false) return;
         var label = String(group.label || '').trim();
         if (!label) return;
-        var bounds = shape.bounds;
-        addPill(
-          gGroups,
-          (bounds.minX + bounds.maxX) / 2,
-          bounds.minY + 34,
-          label,
-          color,
-          textColorFor(color),
-          { className: 'chart-group-pill', fontSize: 14, weight: 700, height: 28, padX: 16 }
+        var members = (group.members || []).filter(function (slug) {
+          return !!placed[slug];
+        });
+        if (!members.length) return;
+        var base = groupLabelBase(
+          members.map(function (slug) {
+            return placed[slug].node;
+          })
         );
+        groupLabelBases[group.id] = base;
+        var offset = group.labelOffset || { dx: 0, dy: 0 };
+        var wrap = svgEl('g', {
+          class: 'chart-group-label' + (editor ? ' is-editable' : ''),
+          transform: 'translate(' + f(base.x + (offset.dx || 0)) + ',' + f(base.y + (offset.dy || 0)) + ')',
+        });
+        if (editor) wrap.setAttribute('data-chart-group-label', group.id);
+        var color = isHex(group.color) ? group.color : GROUP_PALETTE[0];
+        addPill(wrap, 0, 0, label, color, textColorFor(color), {
+          className: 'chart-group-pill',
+          stroke: '#fffdf9',
+          strokeWidth: 3,
+          fontSize: 13,
+          weight: 700,
+          height: 26,
+          padX: 14,
+        });
+        gGroupLabels.appendChild(wrap);
       });
     }
 
@@ -989,8 +1109,11 @@
     function redraw() {
       gGroups.innerHTML = '';
       gLinks.innerHTML = '';
+      gGroupLabels.innerHTML = '';
+      groupLabelBases = {};
       drawGroups();
       drawLinks();
+      drawGroupLabels();
     }
 
     function selectNode(slug) {
@@ -1008,6 +1131,9 @@
       svg.setAttribute('viewBox', '0 0 ' + chart.width + ' ' + chart.height);
       svg.setAttribute('width', chart.width);
       svg.setAttribute('height', chart.height);
+      labelsSvg.setAttribute('viewBox', '0 0 ' + chart.width + ' ' + chart.height);
+      labelsSvg.setAttribute('width', chart.width);
+      labelsSvg.setAttribute('height', chart.height);
       renderNodes();
       redraw();
       selectNode(selectedSlug);
