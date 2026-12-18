@@ -947,7 +947,7 @@ function renderOcPage(archive, oc, ctx) {
 /* ---------- compose page ---------- */
 
 function renderComposePage(archive) {
-  const repo = archive.site.repo || 'Sepheru/dragon-archives';
+  const repo = archive.site.repo || 'dragon-archives/dragon-archives';
   const ficOptions = archive.fics
     .map((fic) => `<option value="${esc(fic.slug)}">${esc(fic.title)}</option>`)
     .join('');
