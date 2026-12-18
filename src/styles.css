@@ -1333,6 +1333,17 @@ button.tag:hover,
   text-transform: uppercase;
 }
 
+.post-pin {
+  padding: 1px 8px;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: color-mix(in srgb, var(--primary-ink) 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary-ink) 40%, transparent);
+  border-radius: 999px;
+}
+
 .kind-text,
 .kind-quote,
 .kind-image,

@@ -74,7 +74,7 @@ function loadPosts() {
   const dir = join(CONTENT, 'posts');
   const types = ['text', 'quote', 'image', 'fic'];
 
-  return listFiles(dir, '.json')
+  const posts = listFiles(dir, '.json')
     .map((file) => {
       const slug = file.replace(/\.json$/, '');
       const data = readJson(join(dir, file), `content/posts/${file}`);
@@ -102,9 +102,20 @@ function loadPosts() {
         note: data.note || '',
         images,
         image: images[0] || '',
+        pinned: data.pinned === true,
       };
     })
     .sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
+
+  const pinnedPost = posts.find((post) => post.pinned);
+  if (pinnedPost) {
+    posts.forEach((post) => {
+      post.pinned = post === pinnedPost;
+    });
+    posts.splice(posts.indexOf(pinnedPost), 1);
+    posts.unshift(pinnedPost);
+  }
+  return posts;
 }
 
 function loadFics() {

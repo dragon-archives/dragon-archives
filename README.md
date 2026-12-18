@@ -82,13 +82,13 @@ Create `content/posts/YYYY-MM-DD-name.json`. Post types:
 - **image**: `type`, `date`, `title`, `image` (`/assets/images/name.jpg`), or `images` (a list like `["/assets/images/a.jpg", "/assets/images/b.jpg"]`) for several pictures, `alt`, `caption`, `author`, `tags`
 - **fic**: `type`, `date`, `fic` (story slug), `note` (optional text), `author`, `tags`
 
-`author` is optional (`"you"` or `"zay"`) and is not shown on the site.
+`author` is optional (`"you"` or `"zay"`) and is not shown on the site. Add `"pinned": true` to one post to keep it at the top of the feed with a pinned badge. Pinning a post in the editor removes the pin from the old one.
 
 Fanart: use an `image` post and put `"fanart"` in `tags`. It shows on the feed and on the fanart wall. Add `"oc:nyx-arden"` to connect it to an OC page, or `"fic:the-hollow-crown"` to connect it to a story.
 
 Short story tags: use `storm` for Inabikari Storm, `altered` for Altered Season 1, and `atlas` for Inazuma Eleven: Journey of Atlas. Plain `storm`, `altered`, and `atlas` tags link to those stories, just like `fic:inabikari-storm`, `fic:altered-season-1`, and `fic:inazuma-eleven-journey-of-atlas`.
 
-The newest posts show first. Tags on the feed filter the stream when clicked.
+The newest posts show first, except the pinned post stays at the top. Tags on the feed filter the stream when clicked.
 
 ## Add a story
 

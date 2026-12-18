@@ -43,6 +43,7 @@
   var altInput = byId('compose-alt');
   var captionInput = byId('compose-caption');
   var fanartCheck = byId('compose-fanart');
+  var pinCheck = byId('compose-pin');
   var tagsInput = byId('compose-tags');
   var typeButtons = Array.prototype.slice.call(root.querySelectorAll('[data-post-type]'));
   var forEls = Array.prototype.slice.call(root.querySelectorAll('[data-for]'));
@@ -1045,6 +1046,7 @@
       '">' +
       kindLabel +
       '</span>' +
+      (pinCheck && pinCheck.checked ? '<span class="post-pin">pinned</span>' : '') +
       '<time class="post-date">' +
       esc(formatDate(date)) +
       '</time>' +
@@ -1605,6 +1607,7 @@
       fanartCheck.checked =
         type === 'image' && Array.isArray(data.tags) && data.tags.indexOf('fanart') !== -1;
     }
+    if (pinCheck) pinCheck.checked = !!data.pinned;
     if (ficSelect && type === 'fic') ficSelect.value = data.fic || '';
     if (imageInput) imageInput.value = '';
     clearImages();
@@ -2019,6 +2022,7 @@
     if (imageInput) imageInput.value = '';
     state.imagesBusy = 0;
     if (fanartCheck) fanartCheck.checked = false;
+    if (pinCheck) pinCheck.checked = false;
     if (storyStatusSelect) storyStatusSelect.value = 'ongoing';
     if (storyCoverInput) storyCoverInput.value = '';
     clearImages();
@@ -2124,6 +2128,50 @@
     }
   }
 
+  function unpinOtherPosts(keepPath) {
+    return api('/repos/' + REPO + '/contents/content/posts?ref=' + encodeURIComponent(BRANCH)).then(function (res) {
+      if (res.status === 404) return;
+      if (!res.ok) throw new Error(apiError(res));
+      var files = (res.data || []).filter(function (entry) {
+        return entry && entry.type === 'file' && /\.json$/i.test(entry.name);
+      });
+      var chain = Promise.resolve();
+      files.forEach(function (entry) {
+        chain = chain.then(function () {
+          if (entry.path === keepPath) return;
+          return api(
+            '/repos/' + REPO + '/contents/' + encodeURI(entry.path) + '?ref=' + encodeURIComponent(BRANCH)
+          ).then(function (fileRes) {
+            if (!fileRes.ok) return;
+            var text = b64ToUtf8(
+              fileRes.data && typeof fileRes.data.content === 'string' ? fileRes.data.content : ''
+            );
+            var data = null;
+            try {
+              data = JSON.parse(text);
+            } catch (error) {
+              data = null;
+            }
+            if (!data || data.pinned !== true) return;
+            delete data.pinned;
+            return api('/repos/' + REPO + '/contents/' + encodeURI(entry.path), {
+              method: 'PUT',
+              body: {
+                message: 'Unpin post: ' + entry.name.replace(/\.json$/, ''),
+                content: utf8ToBase64(JSON.stringify(data, null, 2) + '\n'),
+                branch: BRANCH,
+                sha: fileRes.data.sha,
+              },
+            }).then(function (putRes) {
+              if (!putRes.ok) throw new Error(apiError(putRes));
+            });
+          });
+        });
+      });
+      return chain;
+    });
+  }
+
   function publishPost() {
     var type = state.type;
     var date = dateInput ? dateInput.value : '';
@@ -2175,6 +2223,7 @@
       if (note) post.note = note;
     }
     post.tags = tags;
+    if (pinCheck && pinCheck.checked) post.pinned = true;
 
     if (editingPost) {
       startBusy();
@@ -2193,6 +2242,9 @@
       };
 
       saveEditedPost()
+        .then(function () {
+          if (post.pinned) return unpinOtherPosts(editingPost.path);
+        })
         .then(function () {
           return api('/repos/' + REPO + '/contents/' + encodeURI(editingPost.path), {
             method: 'PUT',
@@ -2251,6 +2303,10 @@
         return uploadImages(chosenBase, 'Add image for post').then(function (paths) {
           setPostImages(post, paths);
         });
+      })
+      .then(function () {
+        if (!post.pinned) return null;
+        return unpinOtherPosts('content/posts/' + chosenBase + '.json');
       })
       .then(function () {
         var postPath = 'content/posts/' + chosenBase + '.json';

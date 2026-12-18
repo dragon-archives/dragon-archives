@@ -372,11 +372,12 @@ function renderPost(post, archive, ctx) {
     }
   }
 
-  return `<article class="post post--${post.type}" id="post-${esc(post.slug)}" data-post data-tags="${esc(
-    JSON.stringify(post.tags)
-  )}">
+  return `<article class="post post--${post.type}${post.pinned ? ' post--pinned' : ''}" id="post-${esc(
+    post.slug
+  )}" data-post data-tags="${esc(JSON.stringify(post.tags))}">
     <header class="post-head">
       <span class="post-kind kind-${post.type}">${kindLabel}</span>
+      ${post.pinned ? '<span class="post-pin">pinned</span>' : ''}
       <time class="post-date" datetime="${esc(post.date)}">${esc(formatDate(post.date))}</time>
       <a class="post-anchor" href="#post-${esc(post.slug)}" aria-label="Link to this post">#</a>
     </header>
@@ -1167,6 +1168,10 @@ function renderComposePage(archive) {
             <label class="compose-check" data-for="image">
               <input type="checkbox" id="compose-fanart" name="fanart">
               <span>put this on the fanart wall too</span>
+            </label>
+            <label class="compose-check" data-for="text quote image fic">
+              <input type="checkbox" id="compose-pin" name="pinned">
+              <span>pin this post to the top of the feed</span>
             </label>
             <div class="compose-field">
               <label class="compose-label" for="compose-tags">tags <span class="compose-opt">(separate with commas)</span></label>
