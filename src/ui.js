@@ -155,7 +155,6 @@ const PLAYER_ICONS = {
   next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.6 5H17v14h-2.4zM5 5.6v12.8L14.4 12z"/></svg>',
   play: '<svg class="player-icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.4v13.2L19 12z"/></svg>',
   pause: '<svg class="player-icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>',
-  collapse: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h12.2l-4.6-4.6L13 5l7 7-7 7-1.4-1.4 4.6-4.6H4z"/></svg>',
 };
 
 function playerCoverImg(track) {
@@ -183,7 +182,7 @@ function playerSeek() {
       </div>`;
 }
 
-function playerTrackList(tracks, { id = '', popover = false } = {}) {
+function playerTrackList(tracks, { id = '', hidden = false } = {}) {
   const items = tracks
     .map(
       (track, index) => `<li>
@@ -197,66 +196,32 @@ function playerTrackList(tracks, { id = '', popover = false } = {}) {
         </li>`
     )
     .join('\n        ');
-  return `<ol class="player-list${popover ? ' player-list--pop' : ''}"${id ? ` id="${id}"` : ''} data-player-list${popover ? ' hidden' : ''}>
+  return `<ol class="player-list"${id ? ` id="${id}"` : ''} data-player-list${hidden ? ' hidden' : ''}>
         ${items}
       </ol>`;
 }
 
-function playerInfo(tracks) {
-  const first = tracks[0];
-  return `<p class="player-title" data-player-title>${esc(first.title)}</p>
-        ${first.artist ? `<p class="player-artist" data-player-artist>${esc(first.artist)}</p>` : '<p class="player-artist" data-player-artist hidden></p>'}`;
-}
-
-function topPlayer(tracks) {
+function musicPlayer(tracks) {
   const first = tracks[0];
   return `
-  <div class="player player--top" data-player>
-    <div class="player-top-inner">
-      ${playerDisc(first)}
-      ${playerControls()}
-      <div class="player-info">
-        <span class="player-title" data-player-title>${esc(first.title)}</span>
-        ${first.artist ? `<span class="player-artist" data-player-artist>${esc(first.artist)}</span>` : '<span class="player-artist" data-player-artist hidden></span>'}
-      </div>
-      ${playerSeek()}
-      <div class="player-top-menu">
-        <button type="button" class="player-btn player-btn-text" data-player-tracks-toggle aria-expanded="false" aria-controls="player-top-list" aria-label="Pick a song" title="Pick a song">tracks</button>
-        ${playerTrackList(tracks, { id: 'player-top-list', popover: true })}
-      </div>
-      <button type="button" class="player-btn" data-player-collapse aria-label="Collapse player to a floating vinyl" title="Collapse to floating vinyl">${PLAYER_ICONS.collapse}</button>
-    </div>
-  </div>`;
-}
-
-function footerPlayer(tracks) {
-  const first = tracks[0];
-  return `
-    <div class="player player--footer" data-player>
-      <div class="player-deck">
-        ${playerDisc(first)}
-        <div class="player-main">
+  <div class="player-dock" data-player>
+    <section class="player-panel" id="player-panel" aria-label="Music player">
+      <div class="player-panel-head">
+        <div class="player-info">
           <p class="player-kicker">now playing</p>
-          ${playerInfo(tracks)}
-          <div class="player-row">
-            ${playerControls()}
-            ${playerSeek()}
-          </div>
+          <p class="player-title" data-player-title>${esc(first.title)}</p>
+          ${first.artist ? `<p class="player-artist" data-player-artist>${esc(first.artist)}</p>` : '<p class="player-artist" data-player-artist hidden></p>'}
         </div>
-        <button type="button" class="player-btn player-btn-collapse" data-player-collapse aria-label="Collapse player to a floating vinyl" title="Collapse to floating vinyl">${PLAYER_ICONS.collapse}</button>
+        <button type="button" class="player-btn player-btn-text" data-player-tracks-toggle aria-expanded="false" aria-controls="player-track-list" aria-label="Pick a song" title="Pick a song">tracks</button>
       </div>
-      <div class="player-list-wrap">
-        <p class="player-kicker">track list</p>
-        ${playerTrackList(tracks)}
-      </div>
-    </div>`;
-}
-
-function floatPlayer(tracks) {
-  return `
-  <button type="button" class="player-float" id="player-float" data-player-expand aria-label="Open music player" title="Open music player">
-    ${playerDisc(tracks[0], ' player-disc--float')}
-  </button>`;
+      ${playerControls()}
+      ${playerSeek()}
+      ${playerTrackList(tracks, { id: 'player-track-list', hidden: true })}
+    </section>
+    <button type="button" class="player-vinyl" id="player-vinyl" data-player-toggle aria-expanded="false" aria-controls="player-panel" aria-label="Open music player" title="Open music player">
+      ${playerDisc(first, ' player-disc--float')}
+    </button>
+  </div>`;
 }
 
 function layout(archive, { title = '', description = '', active = '', body = '', hero = '', subnav = '', scripts = [], wide = false }) {
@@ -318,14 +283,14 @@ function layout(archive, { title = '', description = '', active = '', body = '',
       <button type="button" class="theme-btn" id="theme-open" aria-haspopup="dialog" aria-controls="theme-panel" aria-expanded="false">
         <span class="theme-btn-icon" aria-hidden="true">◐</span><span class="theme-btn-text">theme</span>
       </button>
-    </div>${hasMusic ? topPlayer(music) : ''}
+    </div>
   </header>
   ${hero}
   ${subnav}
   <main id="main" class="shell${wide ? ' shell--wide' : ''}">
 ${body}
   </main>
-  <footer class="footer">${hasMusic ? footerPlayer(music) : ''}
+  <footer class="footer">
     <div class="footer-inner">
       <p class="footer-note">${site.note ? `<span class="footer-star" aria-hidden="true">★</span> ${esc(site.note)}` : ''}</p>
       <p class="footer-meta">
@@ -348,7 +313,7 @@ ${body}
       </div>
     </div>
   </dialog>
-  ${hasMusic ? `${floatPlayer(music)}\n  <audio id="player-audio" preload="metadata"></audio>` : ''}
+  ${hasMusic ? `${musicPlayer(music)}\n  <audio id="player-audio" preload="metadata"></audio>` : ''}
   ${themePanel(theme)}
   <script src="/assets/theme.js?v=${esc(archive.assetVersion || '1')}" defer></script>
   <script src="/assets/player.js?v=${esc(archive.assetVersion || '1')}" defer></script>

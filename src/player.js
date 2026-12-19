@@ -1,7 +1,8 @@
-// Mini vinyl music player.
-// One audio element drives the player in the top bar, the footer deck, and the
-// floating vinyl cover. The song, time played, playing state, and folded state
-// are saved in this browser so the music carries on across pages.
+// Mini vinyl overlay player.
+// A round vinyl record sits in the bottom right corner on every page. Click it
+// to open a small panel with the song, buttons, seek bar, and track list.
+// The song, time played, playing state, and open state are saved in this
+// browser so the music carries on across pages.
 // The track list comes from content/music.json and is rendered by src/ui.js.
 
 (function () {
@@ -28,13 +29,14 @@
   if (!tracks.length) return;
 
   var index = 0;
-  var collapsed = false;
+  var open = false;
   var pendingTime = 0;
   var pendingPlay = false;
   var lastSaved = 0;
 
-  var popList = document.getElementById('player-top-list');
-  var popToggle = document.querySelector('[data-player-tracks-toggle]');
+  var listEl = document.getElementById('player-track-list');
+  var listToggle = document.querySelector('[data-player-tracks-toggle]');
+  var vinyl = document.querySelector('[data-player-toggle]');
 
   function each(selector, fn) {
     var nodes = document.querySelectorAll(selector);
@@ -50,7 +52,7 @@
       var time = Number(raw.time);
       if (isFinite(time) && time > 0) pendingTime = time;
       pendingPlay = raw.playing === true;
-      collapsed = raw.collapsed === true;
+      open = raw.open === true;
     } catch (error) {}
   }
 
@@ -62,7 +64,7 @@
           track: index,
           time: audio.currentTime || pendingTime || 0,
           playing: pendingPlay || !audio.paused,
-          collapsed: collapsed,
+          open: open,
         })
       );
       lastSaved = Date.now();
@@ -134,8 +136,12 @@
     });
   }
 
-  function syncCollapsed() {
-    root.classList.toggle('player-collapsed', collapsed);
+  function syncOpen() {
+    root.classList.toggle('player-open', open);
+    if (!vinyl) return;
+    vinyl.setAttribute('aria-expanded', open ? 'true' : 'false');
+    vinyl.setAttribute('aria-label', open ? 'Close music player' : 'Open music player');
+    vinyl.setAttribute('title', open ? 'Close music player' : 'Open music player');
   }
 
   function applyPendingTime() {
@@ -200,23 +206,23 @@
     save();
   }
 
-  function closePopover() {
-    if (!popList) return;
-    popList.hidden = true;
-    if (popToggle) popToggle.setAttribute('aria-expanded', 'false');
+  function closeList() {
+    if (!listEl) return;
+    listEl.hidden = true;
+    if (listToggle) listToggle.setAttribute('aria-expanded', 'false');
   }
 
-  function togglePopover() {
-    if (!popList) return;
-    var open = popList.hidden;
-    popList.hidden = !open;
-    if (popToggle) popToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  function toggleList() {
+    if (!listEl) return;
+    var show = listEl.hidden;
+    listEl.hidden = !show;
+    if (listToggle) listToggle.setAttribute('aria-expanded', show ? 'true' : 'false');
   }
 
-  function setCollapsed(on) {
-    collapsed = !!on;
-    syncCollapsed();
-    closePopover();
+  function setOpen(next) {
+    open = !!next;
+    if (!open) closeList();
+    syncOpen();
     save();
   }
 
@@ -262,6 +268,10 @@
     var target = event.target;
     if (!target || !target.closest) return;
 
+    if (target.closest('[data-player-toggle]')) {
+      setOpen(!open);
+      return;
+    }
     if (target.closest('[data-player-play]')) {
       togglePlay();
       return;
@@ -274,12 +284,8 @@
       selectTrack(index + 1, 0, true);
       return;
     }
-    if (target.closest('[data-player-collapse]')) {
-      setCollapsed(true);
-      return;
-    }
-    if (target.closest('[data-player-expand]')) {
-      setCollapsed(false);
+    if (target.closest('[data-player-tracks-toggle]')) {
+      toggleList();
       return;
     }
 
@@ -287,7 +293,7 @@
     if (trackBtn) {
       var n = parseInt(trackBtn.getAttribute('data-track'), 10);
       if (isFinite(n) && n >= 0 && n < tracks.length) {
-        closePopover();
+        closeList();
         if (n === index && audio.getAttribute('src')) {
           pendingTime = 0;
           if (audio.currentTime > 0) {
@@ -302,15 +308,7 @@
         }
         save();
       }
-      return;
     }
-
-    if (target.closest('[data-player-tracks-toggle]')) {
-      togglePopover();
-      return;
-    }
-
-    if (!target.closest('.player-list--pop')) closePopover();
   });
 
   each('[data-player-seek]', function (range) {
@@ -320,7 +318,9 @@
   });
 
   document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape' || event.keyCode === 27) closePopover();
+    if (event.key !== 'Escape' && event.keyCode !== 27) return;
+    if (listEl && !listEl.hidden) closeList();
+    else if (open) setOpen(false);
   });
 
   window.addEventListener('pagehide', save);
@@ -331,7 +331,7 @@
   /* ---------- start ---------- */
 
   loadState();
-  syncCollapsed();
+  syncOpen();
   selectTrack(index, pendingTime, pendingPlay);
   syncPlaying();
   syncTime();
