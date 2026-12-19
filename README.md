@@ -27,6 +27,7 @@ content/
 assets/
   favicon.svg
   cursors/               Floradinn mouse cursor images (.png)
+  music/                 songs and cover images for the vinyl music player
   images/                real art, covers, portraits, etc.
 src/                     template, styles, browser scripts (theme, compose), markdown helpers
 build.js                 turns content/ into dist/
@@ -219,6 +220,31 @@ On computers with a mouse, the site uses the Floradinn cursor set from `assets/c
 Touch devices keep their normal behavior. The trail is off when the system asks for reduced motion; the cursor images still show on desktop.
 
 Cursor set: "Basic Floradinn Cursor Set" by Dashat (https://www.rw-designer.com/cursor-set/floradinn), with sprites by ViperPXLS from The Spriters Resource. Released to the public domain.
+
+## Music player
+
+Every page has a vinyl music player: a strip in the top bar and a larger deck in the footer. The record turns while a song plays. Visitors can pick a song from the track list, skip to the next or previous song, and drag the progress bar. When a song ends, the next song starts by itself; after the last song, it goes back to the first one.
+
+The arrow button folds the player into a small turning vinyl cover on the right side of the screen. Click the cover to open the full player again.
+
+The player remembers the song, the time played, whether it was playing, and the folded state in the visitor's browser (key `zay-player`). When a visitor opens another page, the player returns to the same spot and tries to keep playing. If the browser blocks sound until a click, the visitor presses play to continue.
+
+Edit `content/music.json` to set the songs:
+
+```json
+{
+  "tracks": [
+    {
+      "title": "song name",
+      "artist": "artist name",
+      "src": "/assets/music/song.mp3",
+      "cover": "/assets/music/song-cover.jpg"
+    }
+  ]
+}
+```
+
+Put song files and cover images in `assets/music/`. Use `.mp3` or `.ogg` files, about 3–5 MB each. The songs are public files, so anyone can download them. The player script is `src/player.js`. The current track is a placeholder tune made for testing (`placeholder.wav` and `placeholder-cover.svg`).
 
 ## Images
 

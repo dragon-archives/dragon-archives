@@ -282,12 +282,31 @@ function loadChart(ocs) {
   return { data: raw, chars };
 }
 
+function loadMusic() {
+  const path = join(CONTENT, 'music.json');
+  if (!existsSync(path)) return [];
+  const data = readJson(path, 'content/music.json');
+  const list = Array.isArray(data.tracks) ? data.tracks : [];
+  return list
+    .filter((track) => track && typeof track.src === 'string' && track.src.trim())
+    .map((track, index) => {
+      const title = String(track.title || '').trim() || `track ${index + 1}`;
+      return {
+        title,
+        artist: typeof track.artist === 'string' ? track.artist.trim() : '',
+        src: track.src.trim(),
+        cover: typeof track.cover === 'string' ? track.cover.trim() : '',
+      };
+    });
+}
+
 export function build({ quiet = false } = {}) {
   const site = loadSite();
   const posts = loadPosts();
   const fics = loadFics();
   const ocs = loadOcs();
   const chart = loadChart(ocs);
+  const music = loadMusic();
 
   // --- wiki link resolution ---
   const wikiBySlug = new Map(ocs.map((oc) => [oc.slug, oc]));
@@ -371,6 +390,7 @@ export function build({ quiet = false } = {}) {
   cpSync(join(ROOT, 'src', 'styles.css'), join(DIST, 'assets', 'styles.css'));
   cpSync(join(ROOT, 'src', 'theme.js'), join(DIST, 'assets', 'theme.js'));
   cpSync(join(ROOT, 'src', 'cursor.js'), join(DIST, 'assets', 'cursor.js'));
+  cpSync(join(ROOT, 'src', 'player.js'), join(DIST, 'assets', 'player.js'));
   cpSync(join(ROOT, 'src', 'compose.js'), join(DIST, 'assets', 'compose.js'));
   cpSync(join(ROOT, 'src', 'collab.js'), join(DIST, 'assets', 'collab.js'));
   cpSync(join(ROOT, 'src', 'reader.js'), join(DIST, 'assets', 'reader.js'));
@@ -386,6 +406,7 @@ export function build({ quiet = false } = {}) {
     .update(readFileSync(join(ROOT, 'src', 'styles.css')))
     .update(readFileSync(join(ROOT, 'src', 'theme.js')))
     .update(readFileSync(join(ROOT, 'src', 'cursor.js')))
+    .update(readFileSync(join(ROOT, 'src', 'player.js')))
     .update(readFileSync(join(ROOT, 'src', 'compose.js')))
     .update(readFileSync(join(ROOT, 'src', 'collab.js')))
     .update(readFileSync(join(ROOT, 'src', 'reader.js')))
@@ -404,6 +425,7 @@ export function build({ quiet = false } = {}) {
     ocs,
     art,
     chart,
+    music,
     wikiBySlug,
     backlinks,
   };

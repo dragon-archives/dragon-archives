@@ -1,0 +1,10 @@
+{
+  "tracks": [
+    {
+      "title": "placeholder song",
+      "artist": "zay's archive",
+      "src": "/assets/music/placeholder.wav",
+      "cover": "/assets/music/placeholder-cover.svg"
+    }
+  ]
+}
