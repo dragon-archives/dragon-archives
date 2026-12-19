@@ -1,0 +1,78 @@
+{
+  "name": "Aurora Storm",
+  "story": "inabikari-storm",
+  "details": "",
+  "coach": null,
+  "captain": null,
+  "members": [
+    {
+      "name": "Liquid",
+      "oc": "liquid"
+    },
+    {
+      "name": "Rendo",
+      "oc": "rendo"
+    },
+    {
+      "name": "JPfan",
+      "oc": "jpfan"
+    },
+    {
+      "name": "Yusu",
+      "oc": "yusu"
+    },
+    {
+      "name": "Greedy",
+      "oc": "greedy"
+    },
+    {
+      "name": "Fritz",
+      "oc": "fritz"
+    },
+    {
+      "name": "Con",
+      "oc": "con"
+    },
+    {
+      "name": "Ken",
+      "oc": "ken"
+    },
+    {
+      "name": "Marty",
+      "oc": "marty"
+    },
+    {
+      "name": "Quill",
+      "oc": "quill"
+    },
+    {
+      "name": "Zayn",
+      "oc": "zayn"
+    },
+    {
+      "name": "Shark",
+      "oc": "shark"
+    },
+    {
+      "name": "Kari",
+      "oc": "kari"
+    },
+    {
+      "name": "Artemis",
+      "oc": "artemis"
+    },
+    {
+      "name": "Silver",
+      "oc": "silver"
+    },
+    {
+      "name": "Fulmer",
+      "oc": "fulmer"
+    }
+  ],
+  "logo": "/assets/images/team-aurora-storm-logo.png",
+  "formations": [],
+  "tactics": "Balanced",
+  "tacticItems": [],
+  "kit": []
+}
