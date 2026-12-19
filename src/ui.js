@@ -1652,8 +1652,11 @@ function renderFormationsPage(archive) {
         <p class="compose-hint" data-fm-msg role="status" aria-live="polite"></p>
       </div>
     </section>
-    <section class="fm-saved-list" aria-label="Saved formations">
-      <h2 class="section-title">saved formations <span class="section-count">${formations.length}</span></h2>
+    <section class="fm-saved-list" aria-label="Saved formations" data-fm-saved-list>
+      <div class="fm-saved-list-head">
+        <h2 class="section-title">saved formations <span class="section-count">${formations.length}</span></h2>
+        ${formations.length ? '<button type="button" class="btn btn-ghost btn-small compose-danger fm-clear-saved" data-fm-clear-saved hidden>clear all saved formations</button>' : ''}
+      </div>
       ${formations.length ? `<div class="fm-saved-grid">${boards}</div>` : '<p class="empty-note">no formations yet. build one above and save it.</p>'}
     </section>
     <script type="application/json" id="formations-data">${clientData}</script>`;

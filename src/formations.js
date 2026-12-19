@@ -26,6 +26,10 @@
   var previewEl = root.querySelector('[data-fm-preview]');
   var saveBtn = root.querySelector('[data-fm-save]');
   var msgEl = root.querySelector('[data-fm-msg]');
+  var clearSavedBtn = document.querySelector('[data-fm-clear-saved]');
+  var savedListEl = document.querySelector('[data-fm-saved-list]');
+  var clearSavedArmed = false;
+  var clearingSaved = false;
 
   if (!data.shapes.length) {
     if (controlsEl) controlsEl.innerHTML = '<p class="compose-hint">The formation list could not load.</p>';
@@ -1321,9 +1325,14 @@
     msgEl.className = 'compose-hint' + (isError ? ' is-error' : text ? ' is-ok' : '');
   }
 
+  function syncSavedClearButton() {
+    if (clearSavedBtn) clearSavedBtn.hidden = !getStored(TOKEN_KEY);
+  }
+
   function syncSaveButton() {
     var token = getStored(TOKEN_KEY);
     if (saveBtn) saveBtn.hidden = !token;
+    syncSavedClearButton();
     if (!token) setMsg('Connect on the compose page to save a formation to the site.', false);
   }
 
@@ -1560,6 +1569,143 @@
       });
   }
 
+  /* ---------- clear all saved formations ---------- */
+
+  function resetClearSaved() {
+    clearSavedArmed = false;
+    if (!clearSavedBtn) return;
+    clearSavedBtn.classList.remove('is-armed');
+    clearSavedBtn.disabled = false;
+    clearSavedBtn.textContent = 'clear all saved formations';
+  }
+
+  function listGithubDir(path) {
+    return api('/repos/' + REPO + '/contents/' + encodeURI(path) + '?ref=' + encodeURIComponent(BRANCH)).then(
+      function (res) {
+        if (res.status === 404) return [];
+        if (!res.ok) throw new Error(ghError(res));
+        return res.json().then(function (data) {
+          return Array.isArray(data)
+            ? data.filter(function (entry) {
+                return entry && entry.type === 'file';
+              })
+            : [];
+        });
+      }
+    );
+  }
+
+  function deleteGithubFile(path, sha, message) {
+    return api('/repos/' + REPO + '/contents/' + encodeURI(path), {
+      method: 'DELETE',
+      body: { message: message, sha: sha, branch: BRANCH },
+    }).then(function (res) {
+      if (res.status === 404) return;
+      if (!res.ok) throw new Error(ghError(res));
+    });
+  }
+
+  function clearAllSavedFormations() {
+    if (clearingSaved) return;
+    if (!clearSavedArmed) {
+      clearSavedArmed = true;
+      if (clearSavedBtn) {
+        clearSavedBtn.classList.add('is-armed');
+        clearSavedBtn.textContent = 'confirm clear all';
+      }
+      setMsg(
+        'Press "confirm clear all" again to delete every saved formation and its uploaded photos. This cannot be undone from this page.',
+        false
+      );
+      return;
+    }
+    clearingSaved = true;
+    clearSavedArmed = false;
+    if (clearSavedBtn) {
+      clearSavedBtn.disabled = true;
+      clearSavedBtn.textContent = 'clearing…';
+    }
+    setMsg('clearing saved formations…', false);
+    listGithubDir('content/formations')
+      .then(function (entries) {
+        var files = entries.filter(function (entry) {
+          return /\.json$/i.test(entry.name);
+        });
+        if (!files.length) return { count: 0 };
+        var slugs = files.map(function (entry) {
+          return String(entry.name)
+            .replace(/\.json$/i, '')
+            .toLowerCase();
+        });
+        return listGithubDir('assets/images')
+          .catch(function () {
+            return [];
+          })
+          .then(function (images) {
+            var photos = images.filter(function (entry) {
+              var base = String(entry.name || '').toLowerCase();
+              if (base.indexOf('formation-') !== 0) return false;
+              return slugs.some(function (slug) {
+                return base.indexOf('formation-' + slug + '-') === 0;
+              });
+            });
+            var jobs = [];
+            files.forEach(function (entry) {
+              jobs.push({
+                path: entry.path,
+                sha: entry.sha,
+                message: 'Delete formation: ' + entry.name.replace(/\.json$/i, ''),
+              });
+            });
+            photos.forEach(function (entry) {
+              jobs.push({
+                path: entry.path,
+                sha: entry.sha,
+                message: 'Delete formation photo: ' + entry.name,
+              });
+            });
+            return jobs
+              .reduce(function (chain, job) {
+                return chain.then(function () {
+                  return deleteGithubFile(job.path, job.sha, job.message);
+                });
+              }, Promise.resolve())
+              .then(function () {
+                return { count: files.length };
+              });
+          });
+      })
+      .then(function (result) {
+        clearingSaved = false;
+        resetClearSaved();
+        if (!result.count) {
+          setMsg('no saved formations to clear.', false);
+          return;
+        }
+        if (savedListEl) {
+          var count = savedListEl.querySelector('.section-count');
+          if (count) count.textContent = '0';
+          var grid = savedListEl.querySelector('.fm-saved-grid');
+          if (grid) {
+            var empty = document.createElement('p');
+            empty.className = 'empty-note';
+            empty.textContent = 'no formations yet. build one above and save it.';
+            grid.parentNode.replaceChild(empty, grid);
+          }
+        }
+        if (clearSavedBtn) clearSavedBtn.hidden = true;
+        if (msgEl) {
+          msgEl.innerHTML =
+            'all saved formations cleared! the page updates in about a minute. <a class="text-link" href="/formations/">open formations</a>';
+        }
+      })
+      .catch(function (error) {
+        clearingSaved = false;
+        resetClearSaved();
+        setMsg(error && error.message ? error.message : 'Could not clear saved formations. Try again.', true);
+      });
+  }
+
   renderControls();
   renderSlots();
   renderCoach();
@@ -1568,6 +1714,7 @@
   renderPreview();
   syncSaveButton();
   if (saveBtn) saveBtn.addEventListener('click', saveFormation);
+  if (clearSavedBtn) clearSavedBtn.addEventListener('click', clearAllSavedFormations);
 
   var downloadBtn = root.querySelector('[data-fm-download]');
   if (downloadBtn) {

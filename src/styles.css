@@ -6599,6 +6599,14 @@ html.player-open .player-vinyl .player-disc {
   margin-top: 32px;
 }
 
+.fm-saved-list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
 .fm-saved-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 280px));
