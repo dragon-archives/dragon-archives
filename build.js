@@ -1,6 +1,7 @@
 // Builds the static site from content/ into dist/.
 // Run: bun build.js
 
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   cpSync,
@@ -70,8 +71,38 @@ function loadSite() {
   return site;
 }
 
+// When each post file was first added to the repo, from git history. This
+// gives same-day posts a real order (newest added first). Falls back to 0 when
+// git history is not available.
+function loadPostTimes() {
+  const times = new Map();
+  try {
+    const out = execFileSync(
+      'git',
+      ['log', '--diff-filter=A', '--format=@@%at', '--name-only', '--', 'content/posts'],
+      { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
+    );
+    let stamp = 0;
+    for (const raw of out.split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line) continue;
+      if (line.startsWith('@@')) {
+        stamp = Number(line.slice(2)) || 0;
+        continue;
+      }
+      if (!stamp) continue;
+      const name = line.replace(/\\/g, '/');
+      if (!name.startsWith('content/posts/')) continue;
+      const slug = name.slice('content/posts/'.length).replace(/\.json$/, '');
+      if (!times.has(slug)) times.set(slug, stamp);
+    }
+  } catch (error) {}
+  return times;
+}
+
 function loadPosts() {
   const dir = join(CONTENT, 'posts');
+  const postTimes = loadPostTimes();
   const types = ['text', 'quote', 'image', 'fic'];
 
   const posts = listFiles(dir, '.json')
@@ -103,9 +134,15 @@ function loadPosts() {
         images,
         image: images[0] || '',
         pinned: data.pinned === true,
+        postedAt: postTimes.get(slug) || 0,
       };
     })
-    .sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
+    .sort(
+      (a, b) =>
+        b.date.localeCompare(a.date) ||
+        b.postedAt - a.postedAt ||
+        a.slug.localeCompare(b.slug)
+    );
 
   const pinnedPost = posts.find((post) => post.pinned);
   if (pinnedPost) {
