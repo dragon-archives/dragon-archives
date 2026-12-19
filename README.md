@@ -253,7 +253,7 @@ Edit `content/music.json` to set the songs:
 }
 ```
 
-Put song files and cover images in `assets/music/`. Use `.mp3` or `.ogg` files, about 3–5 MB each. The songs are public files, so anyone can download them. The player script is `src/player.js`. The current track is a placeholder tune made for testing (`placeholder.wav` and `placeholder-cover.svg`).
+Put song files and cover images in `assets/music/`. Use `.mp3` or `.ogg` files, about 3–5 MB each. The songs are public files, so anyone can download them. The player script is `src/player.js`. The current cover for the vinyl is `vinyl-cover.jpg`.
 
 ## Images
 

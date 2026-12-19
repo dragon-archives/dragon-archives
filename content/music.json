@@ -1,10 +1,34 @@
 {
   "tracks": [
     {
-      "title": "placeholder song",
-      "artist": "zay's archive",
-      "src": "/assets/music/placeholder.wav",
-      "cover": "/assets/music/placeholder-cover.svg"
+      "title": "Raimei! Blue Train",
+      "artist": "",
+      "src": "/assets/music/Raimei!%20Blue%20Train.mp3",
+      "cover": "/assets/music/vinyl-cover.jpg"
+    },
+    {
+      "title": "Jounetsu de Mune ATSU!",
+      "artist": "",
+      "src": "/assets/music/Jounetsu%20de%20Mune%20ATSU!.mp3",
+      "cover": "/assets/music/vinyl-cover.jpg"
+    },
+    {
+      "title": "Ryuusei Boy",
+      "artist": "",
+      "src": "/assets/music/Ryuusei%20Boy.mp3",
+      "cover": "/assets/music/vinyl-cover.jpg"
+    },
+    {
+      "title": "Nepuu! Fire Bird",
+      "artist": "",
+      "src": "/assets/music/Nepuu!%20Fire%20Bird.mp3",
+      "cover": "/assets/music/vinyl-cover.jpg"
+    },
+    {
+      "title": "Shining Power",
+      "artist": "",
+      "src": "/assets/music/Shining%20Power.mp3",
+      "cover": "/assets/music/vinyl-cover.jpg"
     }
   ]
 }
