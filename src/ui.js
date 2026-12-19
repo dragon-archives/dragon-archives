@@ -1023,15 +1023,16 @@ function renderOcGallery(oc) {
   if (!items.length) return '';
   const tiles = items
     .map((item, index) => {
+      const tileCaption = item.postSlug ? item.tileCaption || '' : item.caption || '';
       return `<figure class="oc-gallery-item">
           <button type="button" class="oc-gallery-tile" data-gallery-open data-full="${esc(
             item.src
-          )}" data-alt="${esc(item.alt)}"${
+          )}" data-alt="${esc(item.alt)}"${item.title ? ` data-title="${esc(item.title)}"` : ''}${
             item.caption ? ` data-caption="${esc(item.caption)}"` : ''
           } aria-label="view gallery image ${index + 1} of ${items.length} full size">
             <img src="${esc(item.src)}" alt="${esc(item.alt)}" loading="lazy">
           </button>
-          ${item.caption ? `<figcaption class="oc-gallery-cap">${esc(item.caption)}</figcaption>` : ''}
+          ${tileCaption ? `<figcaption class="oc-gallery-cap">${esc(tileCaption)}</figcaption>` : ''}
         </figure>`;
     })
     .join('');

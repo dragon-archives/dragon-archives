@@ -464,8 +464,9 @@ export function build({ quiet = false } = {}) {
             src,
             alt: post.alt || post.title || `${oc.name} gallery image`,
             postSlug: post.slug,
-            title: '',
-            caption: captions[index] || '',
+            title: post.title || '',
+            caption: post.caption || '',
+            tileCaption: captions[index] || '',
           });
         }
       } else if (token.startsWith('/') || /^https?:\/\//.test(token)) {
@@ -483,6 +484,7 @@ export function build({ quiet = false } = {}) {
           postSlug: '',
           title: '',
           caption: captions[index] || '',
+          tileCaption: captions[index] || '',
         });
       }
     }
