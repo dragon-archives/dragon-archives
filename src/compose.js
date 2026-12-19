@@ -137,6 +137,11 @@
   var teamCaptainSelect = byId('compose-team-captain');
   var teamMemberSelect = byId('compose-team-member');
   var teamMemberOther = byId('compose-team-member-other');
+  var teamMemberPosition = byId('compose-team-member-position');
+  var teamMemberElement = byId('compose-team-member-element');
+  var teamMemberPictureInput = byId('compose-team-member-picture');
+  var teamMemberPictureNote = root.querySelector('[data-team-member-picture-note]');
+  var teamMemberOtherFields = root.querySelector('[data-team-member-other-fields]');
   var teamMemberAddBtn = root.querySelector('[data-team-member-add]');
   var teamMembersList = root.querySelector('[data-team-members-list]');
   var teamLogoInput = byId('compose-team-logo');
@@ -213,6 +218,7 @@
       pendingImages: 0,
       formationImage: null,
       tacticImage: null,
+      memberImage: null,
       kit: [],
       kitBusy: 0,
       kitRun: 0,
@@ -3560,8 +3566,16 @@
             memberName = ocItem ? ocItem.name : oc;
           }
           if (!memberName) return;
+          var memberImage = typeof member.image === 'string' ? member.image.trim() : '';
           state.team.seq += 1;
-          state.team.members.push({ id: 'm' + state.team.seq, name: memberName, oc: oc });
+          state.team.members.push({
+            id: 'm' + state.team.seq,
+            name: memberName,
+            oc: oc,
+            position: String(member.position || '').trim(),
+            element: String(member.element || '').trim(),
+            image: memberImage ? { existing: true, path: memberImage, url: memberImage } : null,
+          });
         });
         syncTeamMembers();
         if (teamCaptainSelect) {
@@ -3988,16 +4002,18 @@
     if (teamTacticName) teamTacticName.value = '';
     if (teamTacticDesc) teamTacticDesc.value = '';
     if (teamTacticImageInput) teamTacticImageInput.value = '';
-    [teamFormationOf, teamFormationDf].forEach(function (el) {
+    [teamFormationOf, teamFormationDf, teamMemberPosition, teamMemberElement].forEach(function (el) {
       if (el) el.value = '';
       if (el && window.zayRefreshPicker) window.zayRefreshPicker(el);
     });
+    if (teamMemberPictureInput) teamMemberPictureInput.value = '';
     state.team.members = [];
     state.team.formations = [];
     state.team.tacticItems = [];
     clearTeamLogo();
     clearTeamFormationImage();
     clearTeamTacticImage();
+    clearTeamMemberPicture();
     clearTeamKit();
     syncTeamOthers();
     syncTeamMembers();
@@ -4890,6 +4906,9 @@
     syncOtherInput(teamTacticsSelect, teamTacticsOther);
     syncOtherInput(teamCoachSelect, teamCoachOther);
     syncOtherInput(teamMemberSelect, teamMemberOther);
+    if (teamMemberOtherFields) {
+      teamMemberOtherFields.hidden = !(teamMemberSelect && teamMemberSelect.value === '__other');
+    }
   }
 
   function readTeamRef(select, other) {
@@ -4937,6 +4956,13 @@
     members.forEach(function (member) {
       var li = document.createElement('li');
       li.className = 'compose-team-item';
+      if (member.image && member.image.url) {
+        var thumb = document.createElement('img');
+        thumb.className = 'compose-team-item-thumb';
+        thumb.src = member.image.url;
+        thumb.alt = '';
+        li.appendChild(thumb);
+      }
       var name = document.createElement('span');
       name.className = 'compose-team-item-name';
       name.textContent = member.name;
@@ -4950,7 +4976,10 @@
       }
       var meta = document.createElement('span');
       meta.className = 'compose-team-item-meta';
-      meta.textContent = member.oc ? 'wiki character' : 'custom';
+      var metaBits = [member.oc ? 'wiki character' : 'custom'];
+      if (member.position) metaBits.push(member.position);
+      if (member.element) metaBits.push(member.element);
+      meta.textContent = metaBits.join(' · ');
       li.appendChild(meta);
       var remove = document.createElement('button');
       remove.type = 'button';
@@ -4982,10 +5011,31 @@
       setFormMsg(ref.name + ' is already on the team.', 'error');
       return;
     }
+    var position = '';
+    var element = '';
+    var image = null;
+    if (!ref.oc) {
+      position = teamMemberPosition ? teamMemberPosition.value : '';
+      element = teamMemberElement ? teamMemberElement.value : '';
+      image = state.team.memberImage || null;
+    }
     state.team.seq += 1;
-    state.team.members.push({ id: 'm' + state.team.seq, name: ref.name, oc: ref.oc || '' });
+    state.team.members.push({
+      id: 'm' + state.team.seq,
+      name: ref.name,
+      oc: ref.oc || '',
+      position: position,
+      element: element,
+      image: image,
+    });
+    state.team.memberImage = null;
     teamMemberSelect.value = '';
     if (teamMemberOther) teamMemberOther.value = '';
+    [teamMemberPosition, teamMemberElement].forEach(function (el) {
+      if (el) el.value = '';
+      if (el && window.zayRefreshPicker) window.zayRefreshPicker(el);
+    });
+    clearTeamMemberPicture();
     syncTeamOthers();
     if (window.zayRefreshPicker) window.zayRefreshPicker(teamMemberSelect);
     setFormMsg('', '');
@@ -5148,6 +5198,20 @@
     syncTeamTacticImage();
   }
 
+  function syncTeamMemberPicture() {
+    if (!teamMemberPictureNote) return;
+    var item = state.team.memberImage;
+    teamMemberPictureNote.textContent = item ? 'member picture ready: will upload with the team.' : '';
+    teamMemberPictureNote.hidden = !item;
+  }
+
+  function clearTeamMemberPicture() {
+    if (state.team.memberImage) revokeTeamItemUrl(state.team.memberImage);
+    state.team.memberImage = null;
+    if (teamMemberPictureInput) teamMemberPictureInput.value = '';
+    syncTeamMemberPicture();
+  }
+
   function syncTeamTactics() {
     var items = state.team.tacticItems || [];
     if (!teamTacticsList) return;
@@ -5231,6 +5295,9 @@
         } else if (target === 'tactic') {
           if (state.team.tacticImage) revokeTeamItemUrl(state.team.tacticImage);
           state.team.tacticImage = item;
+        } else if (target === 'member') {
+          if (state.team.memberImage) revokeTeamItemUrl(state.team.memberImage);
+          state.team.memberImage = item;
         }
         setFormMsg(out.note || '', '');
         after();
@@ -5372,7 +5439,12 @@
       coach: coach ? { name: coach.name, oc: coach.oc || '' } : null,
       captain: captainMember ? { name: captainMember.name, oc: captainMember.oc || '' } : null,
       members: state.team.members.map(function (member) {
-        return { name: member.name, oc: member.oc || '' };
+        var out = { name: member.name, oc: member.oc || '' };
+        if (!member.oc) {
+          if (member.position) out.position = member.position;
+          if (member.element) out.element = member.element;
+        }
+        return out;
       }),
       logo: '',
       formations: state.team.formations.map(function (item) {
@@ -5495,11 +5567,27 @@
       }, Promise.resolve());
     }
 
+    function uploadMemberImages() {
+      return state.team.members.reduce(function (chain, item, index) {
+        if (!item.image) return chain;
+        if (item.image.existing) {
+          payload.members[index].image = item.image.path || '';
+          return chain;
+        }
+        return chain.then(function () {
+          return uploadTeamAsset(item.image, 'member', 'Add member picture for ' + name, index + 1).then(function (path) {
+            payload.members[index].image = path;
+          });
+        });
+      }, Promise.resolve());
+    }
+
     chooseFile()
       .then(uploadLogo)
       .then(uploadKit)
       .then(uploadFormationImages)
       .then(uploadTacticImages)
+      .then(uploadMemberImages)
       .then(function () {
         if (editingTeam) {
           return putFile(
@@ -5956,6 +6044,7 @@
     if (!pair[0]) return;
     pair[0].addEventListener('change', function () {
       syncOtherInput(pair[0], pair[1]);
+      syncTeamOthers();
       updatePreview();
     });
   });
@@ -5993,6 +6082,11 @@
       handleTeamImageUpload(teamTacticImageInput, 'tactic', syncTeamTacticImage);
     });
   }
+  if (teamMemberPictureInput) {
+    teamMemberPictureInput.addEventListener('change', function () {
+      handleTeamImageUpload(teamMemberPictureInput, 'member', syncTeamMemberPicture);
+    });
+  }
   if (teamTacticsList) {
     teamTacticsList.addEventListener('click', function (event) {
       var btn = event.target && event.target.closest ? event.target.closest('[data-team-tactic-remove]') : null;
@@ -6016,7 +6110,11 @@
       if (!btn) return;
       var id = btn.getAttribute('data-team-member-remove');
       state.team.members = state.team.members.filter(function (member) {
-        return member.id !== id;
+        if (member.id === id) {
+          revokeTeamItemUrl(member.image);
+          return false;
+        }
+        return true;
       });
       syncTeamMembers();
       updatePreview();

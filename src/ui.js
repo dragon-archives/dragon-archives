@@ -1973,6 +1973,16 @@ function renderComposePage(archive) {
   const teamTacticOptions = TEAM_TACTICS.map(
     (tactic) => `<option value="${esc(tactic)}">${esc(tactic)}</option>`
   ).join('');
+  const teamMemberPositionOptions = PICKER_OPTIONS.position
+    .map(
+      (opt) => `<option value="${esc(opt.value)}" data-icon="${esc(opt.icon || '')}">${esc(opt.value)}</option>`
+    )
+    .join('');
+  const teamMemberElementOptions = PICKER_OPTIONS.element
+    .map(
+      (opt) => `<option value="${esc(opt.value)}" data-icon="${esc(opt.icon || '')}">${esc(opt.value)}</option>`
+    )
+    .join('');
   const ficData = JSON.stringify(
     archive.fics.map((fic) => ({
       slug: fic.slug,
@@ -2349,8 +2359,35 @@ function renderComposePage(archive) {
                     ${ocPickerOptions}
                     <option value="__other">Other</option>
                   </select>
-                  <input class="compose-input compose-other-input" id="compose-team-member-other" type="text" maxlength="80" placeholder="write the member name" aria-label="Other member name" hidden>
                   <button type="button" class="btn btn-ghost btn-small" data-team-member-add>add member</button>
+                </div>
+                <div class="team-member-other" data-team-member-other-fields hidden>
+                  <div class="compose-field">
+                    <label class="compose-label" for="compose-team-member-other">Member Name <span class="compose-opt">(required)</span></label>
+                    <input class="compose-input compose-other-input" id="compose-team-member-other" type="text" maxlength="80" placeholder="write the member name" aria-label="Other member name" hidden>
+                  </div>
+                  <div class="compose-row">
+                    <div class="compose-field">
+                      <label class="compose-label" for="compose-team-member-position">Position <span class="compose-opt">(optional)</span></label>
+                      <select class="compose-input compose-select" id="compose-team-member-position" data-picker>
+                        <option value="">no position</option>
+                        ${teamMemberPositionOptions}
+                      </select>
+                    </div>
+                    <div class="compose-field">
+                      <label class="compose-label" for="compose-team-member-element">Element <span class="compose-opt">(optional)</span></label>
+                      <select class="compose-input compose-select" id="compose-team-member-element" data-picker>
+                        <option value="">no element</option>
+                        ${teamMemberElementOptions}
+                      </select>
+                    </div>
+                  </div>
+                  <div class="compose-field">
+                    <label class="compose-label" for="compose-team-member-picture">Member Picture <span class="compose-opt">(optional)</span></label>
+                    <input class="compose-file" id="compose-team-member-picture" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+                    <p class="compose-hint">Shows in the portrait column on the team page. Big images are shrunk before upload.</p>
+                    <p class="compose-hint" data-team-member-picture-note hidden></p>
+                  </div>
                 </div>
                 <ul class="compose-team-list" data-team-members-list hidden></ul>
               </div>

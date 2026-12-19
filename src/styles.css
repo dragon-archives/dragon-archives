@@ -6553,6 +6553,18 @@ html.player-open .player-vinyl .player-disc {
   border-radius: 6px;
 }
 
+.team-member-other {
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.team-member-other[hidden] {
+  display: none;
+}
+
 .compose-team-logo-preview {
   margin: 8px 0;
 }
