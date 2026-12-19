@@ -1,0 +1,17 @@
+---
+name: Davy Jones
+kind: canon
+creator: zay
+story: altered-season-1
+portrait: /assets/images/davy-jones.webp
+---
+
+## Appearance
+
+## Personality
+
+## History
+
+## Relationships
+
+## Trivia
