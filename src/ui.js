@@ -237,6 +237,7 @@ ${body}
   </dialog>
   ${themePanel(theme)}
   <script src="/assets/theme.js?v=${esc(archive.assetVersion || '1')}" defer></script>
+  <script src="/assets/cursor.js?v=${esc(archive.assetVersion || '1')}" defer></script>
   <script src="/assets/collab.js?v=${esc(archive.assetVersion || '1')}" defer></script>
   ${scripts
     .map((src) => `<script src="${esc(src)}?v=${esc(archive.assetVersion || '1')}" defer></script>`)

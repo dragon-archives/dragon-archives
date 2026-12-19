@@ -26,6 +26,7 @@ content/
   ocs/<slug>.md          one OC wiki page per file
 assets/
   favicon.svg
+  cursors/               Floradinn mouse cursor images (.png)
   images/                real art, covers, portraits, etc.
 src/                     template, styles, browser scripts (theme, compose), markdown helpers
 build.js                 turns content/ into dist/
@@ -210,6 +211,14 @@ The default is the **blue hour** preset (`blue`) with the `serif` font. Presets:
 The default layout copies the Guardian Deity Tumblr theme by glenthemes: post headers, cards with light borders, and warm link colors. With the `blue` preset, the top bar and backgrounds use the bold blue hour palette from `src/styles.css`. Fonts (Lora, Funnel Sans, Gabarito, Lexend, Google Sans Code) load from Bunny Fonts, so the exact fonts need an internet connection; offline, the browser uses system fonts.
 
 Visitors can change the theme with the **theme** button in the top bar (presets, three custom colors, font). That choice is saved in their own browser only and does not change the site for others.
+
+## Cursor
+
+On computers with a mouse, the site uses the Floradinn cursor set from `assets/cursors/` (normal, link, text, and unavailable pointers). A short trail of soft dots follows the pointer. Each dot fades out and blends from purple `#8A54B8` to green `#189E7E`. The trail script is `src/cursor.js`.
+
+Touch devices keep their normal behavior. The trail is off when the system asks for reduced motion; the cursor images still show on desktop.
+
+Cursor set: "Basic Floradinn Cursor Set" by Dashat (https://www.rw-designer.com/cursor-set/floradinn), with sprites by ViperPXLS from The Spriters Resource. Released to the public domain.
 
 ## Images
 
