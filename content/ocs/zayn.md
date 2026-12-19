@@ -13,6 +13,10 @@ story: inabikari-storm
 portrait: /assets/images/zayn.png
 short: I got that Dragon in me.
 gallery: [post:2026-12-07-happy-2nd-stormversary, /assets/images/zayn-gallery-1.png, /assets/images/zayn-gallery-2.png]
+gallery_captions:
+  - "squish drakon more, zayn"
+  - yay
+  - drakolings
 tags: [storm, dragonlings]
 ---
 
