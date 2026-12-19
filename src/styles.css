@@ -3686,25 +3686,33 @@ body.theme-open {
 
 .compose-more {
   margin: 0 0 16px;
-  border: 1px dashed var(--line);
+  border: 1px solid color-mix(in srgb, var(--primary) 55%, var(--line));
   border-radius: 8px;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
 }
 
 .compose-more-summary {
-  padding: 11px 14px;
+  padding: 12px 14px;
   font-family: var(--font-caps);
-  font-size: 0.72rem;
-  font-weight: 600;
+  font-size: 0.78rem;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--heading);
   cursor: pointer;
 }
 
+.compose-more-summary::marker {
+  color: var(--primary);
+}
+
+.compose-more-summary:hover {
+  color: var(--primary);
+}
+
 .compose-more-body {
   padding: 12px 14px 2px;
-  border-top: 1px dashed var(--line);
+  border-top: 1px solid color-mix(in srgb, var(--primary) 35%, var(--line));
 }
 
 .compose-oc-group {
