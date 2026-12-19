@@ -280,12 +280,30 @@ function layout(archive, { title = '', description = '', active = '', body = '',
       </a>
       <nav class="mainnav" aria-label="Main">
         ${navItems
-          .map(
-            ([key, href, label]) =>
-              `<a class="nav-link${active === key ? ' is-active' : ''}" href="${href}"${
-                active === key ? ' aria-current="page"' : ''
-              }>${label}</a>`
-          )
+          .map(([key, href, label]) => {
+            if (key === 'chart') {
+              const chartActive = active === 'chart' || active === 'chart-edit' || active === 'chat';
+              const chartLinks = [
+                ['/chart/', 'chart', 'relationship chart'],
+                ['/chart/edit/', 'chart-edit', 'make a chart'],
+                ['/chart/chat/', 'chat', 'chat maker'],
+              ];
+              return `<div class="nav-drop" data-nav-drop>
+          <button type="button" class="nav-link nav-drop-btn${chartActive ? ' is-active' : ''}" data-nav-drop-btn aria-haspopup="true" aria-expanded="false">${label} <span class="nav-caret" aria-hidden="true">▾</span></button>
+          <div class="nav-drop-menu" data-nav-drop-menu role="menu" hidden>
+            ${chartLinks
+              .map(
+                ([linkHref, linkKey, linkLabel]) =>
+                  `<a class="nav-drop-link${active === linkKey ? ' is-active' : ''}" href="${linkHref}" role="menuitem"${active === linkKey ? ' aria-current="page"' : ''}>${linkLabel}</a>`
+              )
+              .join('\n            ')}
+          </div>
+        </div>`;
+            }
+            return `<a class="nav-link${active === key ? ' is-active' : ''}" href="${href}"${
+              active === key ? ' aria-current="page"' : ''
+            }>${label}</a>`;
+          })
           .join('\n        ')}
       </nav>
       <a class="post-btn${active === 'post' ? ' is-active' : ''}" href="/compose/"${active === 'post' ? ' aria-current="page"' : ''} data-collab-link hidden>
@@ -1554,6 +1572,7 @@ function renderChartPage(archive) {
   const payload = JSON.stringify({ chart: chart.data, chars: chart.chars }).replace(/</g, '\\u003c');
   const toolbarActions = `<div class="chart-toolbar-actions">
         ${placed.length ? '<button type="button" class="btn btn-ghost btn-small" data-chart-download>download image</button>' : ''}
+        <a class="btn btn-ghost btn-small" href="/chart/chat/">fake chat maker</a>
         <a class="btn btn-ghost btn-small" href="/chart/edit/">make your own chart</a>
       </div>`;
   const body = `
@@ -1719,10 +1738,66 @@ function renderChartEditPage(archive) {
   return layout(archive, {
     title: 'edit chart',
     description: 'Edit the character relationship chart.',
-    active: 'chart',
+    active: 'chart-edit',
     wide: true,
     body,
     scripts: ['/assets/chart.js', '/assets/chart-editor.js'],
+  });
+}
+
+/* ---------- fake chat maker ---------- */
+
+function renderChatPage(archive) {
+  const clientData = JSON.stringify({
+    ocs: (archive.ocs || []).map((oc) => ({
+      slug: oc.slug,
+      name: oc.name,
+      portrait: oc.portrait || '',
+      href: oc.href,
+    })),
+  }).replace(/</g, '\\u003c');
+  const body = `
+    ${pageHead({
+      eyebrow: 'chart chat',
+      title: 'Chat Maker',
+      lead: 'Make a fake chat with wiki characters or your own photos. Pick a direct chat or a group chat, add messages, then download the chat as a picture.',
+    })}
+    <section class="chat-builder" data-chat-builder aria-label="Chat maker">
+      <div class="chat-builder-head">
+        <p class="eyebrow">fake chat</p>
+        <h2 class="section-title">make a chat</h2>
+        <p class="chat-builder-lead">Pick a chat type and phone look, add people from the wiki or with your own photos, then write messages. You can add times, reply lines, and system lines. Press <strong>download image</strong> to save the chat as a PNG photo on your device. Chats are not saved to the site.</p>
+      </div>
+      <div class="chat-builder-layout">
+        <div class="chat-controls" data-chat-controls>
+          <p class="compose-hint">loading the chat maker…</p>
+        </div>
+        <div class="chat-preview">
+          <h3 class="fm-preview-title">preview</h3>
+          <div data-chat-preview></div>
+        </div>
+      </div>
+      <div class="fm-history" data-chat-history hidden>
+        <div class="fm-history-head">
+          <h3 class="fm-history-title">chat history <span class="compose-opt">(last 3, saved in this browser only)</span></h3>
+          <button type="button" class="link-btn" data-chat-history-clear>clear chat history</button>
+        </div>
+        <ul class="fm-history-list" data-chat-history-list></ul>
+      </div>
+      <div class="chat-builder-actions">
+        <button type="button" class="btn btn-ghost" data-chat-download>download image</button>
+        <p class="compose-hint" data-chat-msg role="status" aria-live="polite"></p>
+      </div>
+    </section>
+    <script type="application/json" id="chat-data">${clientData}</script>`;
+
+  return layout(archive, {
+    title: 'chat maker',
+    description: 'Make a fake chat with wiki characters and download it as a picture.',
+    active: 'chat',
+    wide: true,
+    body,
+    scripts: ['/assets/pickers.js', '/assets/chat.js'],
   });
 }
 
@@ -2529,6 +2604,11 @@ export function renderArchive(archive) {
   pages.push({
     path: 'chart/edit/index.html',
     html: renderChartEditPage(archive),
+  });
+
+  pages.push({
+    path: 'chart/chat/index.html',
+    html: renderChatPage(archive),
   });
 
   pages.push({

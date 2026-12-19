@@ -651,6 +651,7 @@ export function build({ quiet = false } = {}) {
   cpSync(join(ROOT, 'src', 'tierlist.js'), join(DIST, 'assets', 'tierlist.js'));
   cpSync(join(ROOT, 'src', 'pickers.js'), join(DIST, 'assets', 'pickers.js'));
   cpSync(join(ROOT, 'src', 'formations.js'), join(DIST, 'assets', 'formations.js'));
+  cpSync(join(ROOT, 'src', 'chat.js'), join(DIST, 'assets', 'chat.js'));
   // Service worker must sit at the site root so it can control every page.
   cpSync(join(ROOT, 'src', 'sw.js'), join(DIST, 'sw.js'));
 
@@ -669,6 +670,7 @@ export function build({ quiet = false } = {}) {
     .update(readFileSync(join(ROOT, 'src', 'tierlist.js')))
     .update(readFileSync(join(ROOT, 'src', 'pickers.js')))
     .update(readFileSync(join(ROOT, 'src', 'formations.js')))
+    .update(readFileSync(join(ROOT, 'src', 'chat.js')))
     .digest('hex')
     .slice(0, 8);
 

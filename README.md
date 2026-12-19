@@ -244,6 +244,16 @@ The Formations page at `/formations/` has a **build a formation** builder. Pick 
 
 Press **download image** to save the current board as a PNG photo on your device. Each downloaded formation is kept in a small **formation history** in this browser only, with the last 3 formations. Press **load** on a history item to bring it back into the builder, or **clear formation history** to remove them all. The formation name is optional: if it is left blank, the number (like 4-4-2) is the name. Formations are not saved to the site; teams can still list their formations in the **team** form on `/compose/`.
 
+## Chat maker
+
+The fake chat maker is at `/chart/chat/`, under the **chart** drop-down in the top bar. It makes a phone-style fake chat with a direct chat (2 people) or a group chat (more people).
+
+- Pick the chat type and the phone look: **light phone** or **dark phone**. A group chat can also have a group name and a group picture.
+- Add people from the OC wiki with the searchable picker, or pick **other** to upload your own photo and write a name. In a direct chat the first person is on the left and the second is on the right; in a group chat the people take turns on the left and right.
+- Write messages in order. Each message can have an optional time and an optional reply line that quotes an earlier message. You can also add a system line, like "Zayn joined the chat". Messages are text only.
+- Press **download image** to save the chat as a PNG picture on your device. Chats are not saved to the site. The **chat history** keeps the last 3 downloaded chats in this browser only, with **load** and **remove** buttons.
+- The chat uses the site accent color from the current theme for the header and bubbles.
+
 ## Markdown you can use
 
 `## heading`, `### heading`, `> quote`, `- list item`, `---` (divider), `**bold**`, `*italic*`, `***bold italic***`, `~~strikethrough~~`, `__underline__`, `||Spoilers||` (hidden until clicked), `[Color text]{#c94a72}` or `[Color text]{red}` (colored text), `` `code` ``, `[text](https://link)`, `[[wiki link]]`, `![caption](/assets/images/name.jpg)` (photo, on its own line), and `<!-- comments -->` (hidden). Use `##` headings in OC pages to build the automatic table of contents. In the chapter editor, the **add photo in chapter** button uploads a photo to `assets/images/` and inserts the photo line at the cursor.
