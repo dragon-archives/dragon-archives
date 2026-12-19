@@ -1211,8 +1211,8 @@ function teamIsCaptain(member, captain) {
 function renderTeamMemberTable(team) {
   if (!team.members.length) return '';
   const rows = team.members
-    .map((member, index) => {
-      const num = member.number || String(index + 1);
+    .map((member) => {
+      const num = member.number ? esc(member.number) : '<span class="team-cell-empty">—</span>';
       const portrait = member.image
         ? `<img class="team-table-face" src="${esc(member.image)}" alt="portrait of ${esc(member.name)}" loading="lazy">`
         : `<span class="team-table-face team-table-face--fallback" aria-hidden="true">${esc(String(member.name || '?').slice(0, 1).toUpperCase())}</span>`;
@@ -1222,7 +1222,7 @@ function renderTeamMemberTable(team) {
         : esc(member.name);
       const star = isCap ? ' <span class="fm-star" aria-label="captain" title="captain">★</span>' : '';
       return `<tr>
-          <td class="team-table-num">${esc(num)}</td>
+          <td class="team-table-num">${num}</td>
           <td class="team-table-player">${portrait}</td>
           <td class="team-table-name">${name}${star}</td>
           <td>${teamCellHtml('position', member.position)}</td>
