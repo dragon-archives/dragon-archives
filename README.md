@@ -170,6 +170,8 @@ Text here.
 
 `artist` is optional. Use `Rue`, `Crisis`, `Other`, or another name; the wiki page shows "art by …" in the character card. `kind` is `oc` or `canon` (default `oc`). `creator` is `zay` or `others` (default `zay`). The wiki page uses them for the search and filters, along with `story`. The profile fields are optional: `height`, `weight`, `build`, `date_of_birth`, `gender`, `hair`, `eyes`, `skin`, `marks`, `accent`, `residence`, `relationship_status`, `social_status`, `languages`, `hometown`, `education`, `social_class`, `significant_other`, `children`, `friends`, `enemies`, `parents`, `other`, `hobbies`, `habits`, `religion`, `goals`, `fears`, `flaws`, `strengths`, and `orientation`. Blank fields do not show on the wiki page. Headings in the character text with no text under them (like an empty `## history`) also do not show.
 
+On the wiki page, the search bar filters the character cards as you type and also shows a short list of matching character names under the bar. Type a few letters (like `dra`) to see every name with those letters, even if you do not know the full name. Use the arrow keys and Enter, or click a name, to open that character's page. The list also respects the active story, type, and creator filters.
+
 Link to other OCs with `[[slug|Label]]` or `[[Name]]` inside any chapter, post, or OC text. The OC page lists related characters ("see also") and pages that mention it ("also mentioned in"). The `color` field tints the card stripe and infobox accent.
 
 ## Relationship chart

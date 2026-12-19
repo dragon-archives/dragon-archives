@@ -971,10 +971,13 @@ function renderWikiPage(archive, ctx) {
 
   const tools = `
     <div class="wiki-tools" data-wiki-tools>
-      <label class="wiki-search">
-        <span class="wiki-search-label">search</span>
-        <input class="wiki-search-input" type="search" placeholder="search characters…" data-wiki-search autocomplete="off">
-      </label>
+      <div class="wiki-search-box">
+        <label class="wiki-search">
+          <span class="wiki-search-label">search</span>
+          <input class="wiki-search-input" type="search" placeholder="search characters…" data-wiki-search autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="wiki-search-suggest">
+        </label>
+        <ul class="wiki-search-suggest" id="wiki-search-suggest" data-wiki-suggest role="listbox" aria-label="Character suggestions" hidden></ul>
+      </div>
       <button type="button" class="filter-chip wiki-filter-toggle" data-wiki-filter-toggle aria-expanded="false" aria-controls="wiki-filters">filters <span class="tag-count" data-wiki-filter-count hidden></span></button>
     </div>
     <div class="wiki-filters" id="wiki-filters" data-wiki-filters hidden>
