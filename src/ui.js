@@ -1483,7 +1483,7 @@ function renderComposePage(archive) {
                 <button type="button" class="seg-btn is-active" data-post-mode="post" role="radio" aria-checked="true">feed post</button>
                 <button type="button" class="seg-btn" data-post-mode="story" role="radio" aria-checked="false">story chapter</button>
                 <button type="button" class="seg-btn" data-post-mode="oc" role="radio" aria-checked="false">character</button>
-                <button type="button" class="seg-btn" data-post-mode="manage" role="radio" aria-checked="false">edit or delete</button>
+                <button type="button" class="seg-btn seg-btn--accent" data-post-mode="manage" role="radio" aria-checked="false">edit or delete</button>
               </div>
             </fieldset>
             <div class="compose-editing" data-compose-editing hidden>

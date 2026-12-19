@@ -3276,6 +3276,20 @@ body.theme-open {
   color: var(--primary-ink);
 }
 
+.seg-btn--accent {
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+}
+
+.seg-btn--accent:hover {
+  background: color-mix(in srgb, var(--primary) 22%, var(--surface));
+}
+
+.seg-btn--accent.is-active {
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+
 .theme-foot {
   display: flex;
   flex-direction: column;
