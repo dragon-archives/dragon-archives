@@ -577,6 +577,7 @@
     var galleryNext = galleryDialog.querySelector('[data-gallery-next]');
     var galleryCount = galleryDialog.querySelector('[data-gallery-count]');
     var galleryShots = [];
+    var galleryMeta = [];
     var galleryIndex = 0;
 
     var closeGallery = function () {
@@ -597,6 +598,14 @@
       }
       if (galleryPrev) galleryPrev.hidden = !many;
       if (galleryNext) galleryNext.hidden = !many;
+      var shot = galleryMeta[galleryIndex] || {};
+      var shotTitle = shot.title || '';
+      var shotCaption = shot.caption || '';
+      if (galleryCap) {
+        galleryCap.hidden = !shotTitle && !shotCaption;
+        if (galleryTitle) galleryTitle.textContent = shotTitle;
+        if (galleryDesc) galleryDesc.textContent = shotCaption;
+      }
     };
 
     document.addEventListener('click', function (event) {
@@ -610,12 +619,16 @@
           shots.push({
             src: el.getAttribute('data-full'),
             alt: el.getAttribute('data-alt') || 'artwork',
+            title: el.getAttribute('data-title') || '',
+            caption: el.getAttribute('data-caption') || '',
           });
         });
       } else {
         shots.push({
           src: trigger.getAttribute('data-full'),
           alt: trigger.getAttribute('data-alt') || 'artwork',
+          title: trigger.getAttribute('data-title') || '',
+          caption: trigger.getAttribute('data-caption') || '',
         });
       }
       var extraAttr = trigger.getAttribute('data-extra');
@@ -625,7 +638,12 @@
           if (Array.isArray(extra)) {
             extra.forEach(function (src) {
               if (typeof src === 'string' && src) {
-                shots.push({ src: src, alt: trigger.getAttribute('data-alt') || 'artwork' });
+                shots.push({
+                  src: src,
+                  alt: trigger.getAttribute('data-alt') || 'artwork',
+                  title: trigger.getAttribute('data-title') || '',
+                  caption: trigger.getAttribute('data-caption') || '',
+                });
               }
             });
           }
@@ -638,6 +656,7 @@
 
       galleryView.innerHTML = '';
       galleryShots = [];
+      galleryMeta = [];
       shots.forEach(function (shot) {
         var figure = document.createElement('figure');
         figure.className = 'gallery-shot';
@@ -647,6 +666,7 @@
         figure.appendChild(img);
         galleryView.appendChild(figure);
         galleryShots.push(figure);
+        galleryMeta.push({ title: shot.title || '', caption: shot.caption || '' });
       });
 
       var startIndex = 0;
@@ -656,13 +676,6 @@
         });
       }
 
-      var capTitle = trigger.getAttribute('data-title') || '';
-      var capDesc = trigger.getAttribute('data-caption') || '';
-      if (galleryCap) {
-        galleryCap.hidden = !capTitle && !capDesc;
-        if (galleryTitle) galleryTitle.textContent = capTitle;
-        if (galleryDesc) galleryDesc.textContent = capDesc;
-      }
       showGalleryShot(startIndex);
       if (typeof galleryDialog.showModal === 'function') galleryDialog.showModal();
       else galleryDialog.setAttribute('open', '');
