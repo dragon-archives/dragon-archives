@@ -2342,7 +2342,7 @@
       var capInput = document.createElement('input');
       capInput.type = 'text';
       capInput.className = 'compose-input compose-oc-gallery-caption';
-      capInput.maxLength = 140;
+      capInput.maxLength = 150;
       capInput.placeholder = 'caption (optional)';
       capInput.value = typeof item.caption === 'string' ? item.caption : '';
       capInput.setAttribute('data-oc-gallery-caption', item.id);

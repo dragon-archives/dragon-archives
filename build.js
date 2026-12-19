@@ -452,7 +452,7 @@ export function build({ quiet = false } = {}) {
   for (const oc of ocs) {
     const items = [];
     const tokens = oc.gallery || [];
-    const captions = oc.galleryCaptions || [];
+    const captions = (oc.galleryCaptions || []).map((text) => String(text || '').slice(0, 150));
     for (let index = 0; index < tokens.length; index++) {
       const token = tokens[index];
       if (items.length >= 10) break;
