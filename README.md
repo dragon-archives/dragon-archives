@@ -205,7 +205,7 @@ The tier list maker is at `/tierlist/`. It uses the characters from `content/ocs
 
 ## Teams
 
-The Teams page at `/teams/` works like the OC wiki: it has a search box with suggestions, a story filter, and cards with the team logo (or an initial), team name, and story. Each card opens its own team page at `/teams/<slug>/`. The team page keeps the story, coach, captain (with a star), tactics, team member chips, and kit/uniform photos, and adds three tables:
+The Teams page at `/teams/` works like the OC wiki: it has a search box with suggestions, a story filter, and cards with the team logo (or an initial), team name, and story. Each card opens its own team page at `/teams/<slug>/`. The team page keeps the story, coach, captain (with a star), tactics, and kit/uniform photos, and adds three tables:
 
 - **members**: number, portrait, name (with a star when that character is the team captain), position, element, gender, and year (taken from each linked wiki character). Position, element, gender, and year show as small icons only; hold the pointer on an icon to see its value in a tooltip. Values without an icon show as text.
 - **formations**: picture (or the small pitch diagram when there is no picture), name, layout, OF stars, DF stars, and game description.

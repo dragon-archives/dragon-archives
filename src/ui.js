@@ -1494,14 +1494,6 @@ function renderTeamPage(archive, team, ctx) {
       ? `<a class="text-link" href="${esc(fic.href)}">${esc(fic.title)}</a>`
       : esc(team.story)
     : '';
-  const members = team.members
-    .map((member) => {
-      const isCap = teamIsCaptain(member, team.captain);
-      return `<li class="team-member${isCap ? ' is-captain' : ''}">${
-        member.image ? `<img class="team-member-face" src="${esc(member.image)}" alt="" loading="lazy">` : ''
-      }<span class="team-member-name">${teamRefHtml(member)}${isCap ? '<span class="fm-star" aria-label="captain" title="captain">★</span>' : ''}</span></li>`;
-    })
-    .join('');
   const facts = [];
   if (storyHtml) facts.push(`<div class="fact"><dt>story</dt><dd>${storyHtml}</dd></div>`);
   if (team.coach && team.coach.name) facts.push(`<div class="fact"><dt>coach</dt><dd>${teamRefHtml(team.coach)}</dd></div>`);
@@ -1534,7 +1526,6 @@ function renderTeamPage(archive, team, ctx) {
         <h1 class="team-name team-page-name">${esc(team.name)}</h1>
       </header>
       ${facts.length ? `<dl class="facts team-facts">${facts.join('')}</dl>` : ''}
-      ${members ? `<div class="team-block"><h3 class="infobox-label">team members</h3><ul class="team-members">${members}</ul></div>` : ''}
       ${renderTeamMemberTable(team)}
       ${renderTeamFormationTable(team)}
       ${renderTeamTacticTable(team)}
