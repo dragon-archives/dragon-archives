@@ -1,0 +1,52 @@
+{
+  "name": "",
+  "shape": "4-3-1-2",
+  "captain": "Quentin Cinquedea",
+  "coach": {
+    "name": "Aiden",
+    "oc": "aiden",
+    "image": "/assets/images/aiden.png",
+    "position": "",
+    "element": ""
+  },
+  "players": [
+    {
+      "name": "Bailong",
+      "oc": "bailong",
+      "image": "/assets/images/bailong.webp",
+      "position": "",
+      "element": ""
+    },
+    null,
+    null,
+    {
+      "name": "Bay Laurel",
+      "oc": "bay-laurel",
+      "image": "/assets/images/bay-laurel.webp",
+      "position": "",
+      "element": ""
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    {
+      "name": "Quentin Cinquedea",
+      "oc": "quentin-cinquedea",
+      "image": "/assets/images/quentin-cinquedea.webp",
+      "position": "",
+      "element": ""
+    }
+  ],
+  "reserves": [
+    {
+      "name": "Anubis",
+      "oc": "anubis",
+      "image": "/assets/images/anubis.png",
+      "position": "",
+      "element": ""
+    }
+  ]
+}
