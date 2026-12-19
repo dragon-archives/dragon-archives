@@ -1597,7 +1597,7 @@ function renderFormationsPage(archive) {
           ${formation.name ? `<span class="team-shape-tag">${esc(formation.shape)}</span>` : ''}
           <button type="button" class="btn btn-ghost btn-small fm-download-saved" data-fm-download-saved>download image</button>
         </header>
-        ${renderFormationBoard(formation)}
+        <div class="fm-saved-pic">${renderFormationBoard(formation)}</div>
         <script type="application/json" data-fm-saved-model>${JSON.stringify(formationImageModel(formation)).replace(/</g, '\\u003c')}</script>
       </article>`
     )
@@ -1621,12 +1621,8 @@ function renderFormationsPage(archive) {
     ${pageHead({
       eyebrow: 'The Formation Board',
       title: 'Formations',
-      lead: 'Saved line-ups on the pitch. Scroll down to build your own team.',
+      lead: 'Build line-ups on the pitch. Saved formations show at the bottom of the page.',
     })}
-    <section class="fm-saved-list" aria-label="Saved formations">
-      <h2 class="section-title">saved formations <span class="section-count">${formations.length}</span></h2>
-      ${formations.length ? `<div class="fm-saved-grid">${boards}</div>` : '<p class="empty-note">no formations yet. build one below and save it.</p>'}
-    </section>
     <section class="fm-builder" data-fm-builder data-repo="${esc(archive.site.repo || 'dragon-archives/dragon-archives')}" aria-label="Formation builder">
       <div class="fm-builder-head">
         <p class="eyebrow">formation maker</p>
@@ -1654,6 +1650,10 @@ function renderFormationsPage(archive) {
         <button type="button" class="btn btn-primary" data-fm-save hidden>save formation</button>
         <p class="compose-hint" data-fm-msg role="status" aria-live="polite"></p>
       </div>
+    </section>
+    <section class="fm-saved-list" aria-label="Saved formations">
+      <h2 class="section-title">saved formations <span class="section-count">${formations.length}</span></h2>
+      ${formations.length ? `<div class="fm-saved-grid">${boards}</div>` : '<p class="empty-note">no formations yet. build one above and save it.</p>'}
     </section>
     <script type="application/json" id="formations-data">${clientData}</script>`;
 
