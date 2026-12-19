@@ -1023,16 +1023,15 @@ function renderOcGallery(oc) {
   if (!items.length) return '';
   const tiles = items
     .map((item, index) => {
-      const tileCaption = item.caption || (item.postSlug ? item.title : '');
       return `<figure class="oc-gallery-item">
           <button type="button" class="oc-gallery-tile" data-gallery-open data-full="${esc(
             item.src
-          )}" data-alt="${esc(item.alt)}"${item.title ? ` data-title="${esc(item.title)}"` : ''}${
+          )}" data-alt="${esc(item.alt)}"${
             item.caption ? ` data-caption="${esc(item.caption)}"` : ''
           } aria-label="view gallery image ${index + 1} of ${items.length} full size">
             <img src="${esc(item.src)}" alt="${esc(item.alt)}" loading="lazy">
           </button>
-          ${tileCaption ? `<figcaption class="oc-gallery-cap">${esc(tileCaption)}</figcaption>` : ''}
+          ${item.caption ? `<figcaption class="oc-gallery-cap">${esc(item.caption)}</figcaption>` : ''}
         </figure>`;
     })
     .join('');
@@ -1735,7 +1734,7 @@ function renderComposePage(archive) {
                 </div>
                 <p class="compose-hint" data-oc-gallery-note hidden></p>
                 <ul class="compose-oc-gallery-list" data-oc-gallery-list hidden></ul>
-                <p class="compose-hint">Linked posts use the post's own title and caption. The gallery holds up to 10 images in total.</p>
+                <p class="compose-hint">Every gallery image, including linked posts, can get its own optional caption. The gallery holds up to 10 images in total.</p>
               </div>
               <div class="compose-field">
                 <label class="compose-label" for="compose-oc-text">Character Text</label>

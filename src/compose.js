@@ -2339,17 +2339,15 @@
       nameEl.className = 'compose-oc-gallery-name';
       nameEl.textContent = ocGalleryLabel(item, index);
       li.appendChild(nameEl);
-      if (item.kind !== 'post') {
-        var capInput = document.createElement('input');
-        capInput.type = 'text';
-        capInput.className = 'compose-input compose-oc-gallery-caption';
-        capInput.maxLength = 140;
-        capInput.placeholder = 'caption (optional)';
-        capInput.value = typeof item.caption === 'string' ? item.caption : '';
-        capInput.setAttribute('data-oc-gallery-caption', item.id);
-        capInput.setAttribute('aria-label', 'caption for ' + ocGalleryLabel(item, index));
-        li.appendChild(capInput);
-      }
+      var capInput = document.createElement('input');
+      capInput.type = 'text';
+      capInput.className = 'compose-input compose-oc-gallery-caption';
+      capInput.maxLength = 140;
+      capInput.placeholder = 'caption (optional)';
+      capInput.value = typeof item.caption === 'string' ? item.caption : '';
+      capInput.setAttribute('data-oc-gallery-caption', item.id);
+      capInput.setAttribute('aria-label', 'caption for ' + ocGalleryLabel(item, index));
+      li.appendChild(capInput);
       var remove = document.createElement('button');
       remove.type = 'button';
       remove.className = 'link-btn';
@@ -2382,7 +2380,6 @@
         if (posts[i].slug === item.slug) {
           item.url = posts[i].image || item.url || '';
           item.title = posts[i].title || item.title || '';
-          item.caption = posts[i].caption || item.caption || '';
           break;
         }
       }
@@ -2520,7 +2517,7 @@
       slug: slug,
       url: post.image,
       title: post.title || '',
-      caption: post.caption || '',
+      caption: '',
     });
     ocGalleryPostSelect.value = '';
     setFormMsg('', '');
@@ -2543,8 +2540,7 @@
       items
         .map(function (item) {
           var alt = item.kind === 'post' ? item.title || 'feed post' : item.name || 'gallery image';
-          var cap =
-            item.kind === 'post' ? item.caption || item.title || '' : String(item.caption || '').trim();
+          var cap = String(item.caption || '').trim();
           return (
             '<figure class="oc-gallery-item"><span class="oc-gallery-tile"><img src="' +
             esc(item.url) +
@@ -3186,7 +3182,8 @@
               slug: token.slice(5),
               url: '',
               title: '',
-              caption: '',
+              caption:
+                typeof savedCaptions[galleryIndex] === 'string' ? savedCaptions[galleryIndex] : '',
             });
           } else if (token.charAt(0) === '/' || /^https?:\/\//.test(token)) {
             state.gallery.push({
@@ -4165,9 +4162,9 @@
     var chain = Promise.resolve();
     state.gallery.forEach(function (item) {
       chain = chain.then(function () {
-        var caption = item.kind === 'post' ? '' : String(item.caption || '').trim();
+        var caption = String(item.caption || '').trim();
         if (item.kind === 'post') {
-          if (item.slug) entries.push({ token: 'post:' + item.slug, caption: '' });
+          if (item.slug) entries.push({ token: 'post:' + item.slug, caption: caption });
           return null;
         }
         if (item.kind === 'image') {
