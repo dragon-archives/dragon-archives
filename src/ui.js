@@ -1060,8 +1060,15 @@ function renderOcPage(archive, oc, ctx) {
         : esc(oc.story),
     ]);
   }
+  const iconFields = { gender: 'gender', position: 'position', element: 'element', year: 'year' };
   for (const field of OC_FIELDS) {
-    if (oc.fields && oc.fields[field.key]) facts.push([field.label, esc(oc.fields[field.key])]);
+    if (!oc.fields || !oc.fields[field.key]) continue;
+    const value = oc.fields[field.key];
+    const icon = iconFields[field.key] ? optionIcon(iconFields[field.key], value) : '';
+    const content = icon
+      ? `<span class="fact-icon"><img src="${esc(icon)}" alt=""><span>${esc(value)}</span></span>`
+      : esc(value);
+    facts.push([field.label, content]);
   }
 
   const toc =

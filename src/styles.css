@@ -2889,6 +2889,19 @@ a.reader-nav-btn:hover {
   color: var(--ink);
 }
 
+.fact-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.fact-icon img {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
 .infobox-block {
   margin-top: 14px;
   padding-top: 12px;
