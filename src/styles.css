@@ -6281,6 +6281,22 @@ html.player-open .player-vinyl .player-disc {
   margin: 10px 0 6px;
 }
 
+.team-details {
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.team-details .prose > :first-child {
+  margin-top: 0;
+}
+
+.team-details .prose > :last-child {
+  margin-bottom: 0;
+}
+
 .team-block {
   margin-top: 14px;
 }

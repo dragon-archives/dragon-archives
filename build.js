@@ -443,6 +443,7 @@ function loadTeams() {
         formations,
         tactics: String(data.tactics || '').trim(),
         tacticItems,
+        details: stripEmptyHeadings(typeof data.details === 'string' ? data.details : '').trim(),
         kit,
       };
     })
@@ -600,6 +601,11 @@ export function build({ quiet = false } = {}) {
   };
 
   const mdCtx = { resolveWiki };
+
+  // --- teams: render the extra details text ---
+  for (const team of teams) {
+    team.detailsHtml = team.details ? renderMarkdown(team.details, mdCtx).html : '';
+  }
 
   // --- OCs: render body, compute related + backlinks ---
   for (const oc of ocs) {

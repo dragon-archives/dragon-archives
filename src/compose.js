@@ -93,6 +93,7 @@
   var ocFieldInputs = Array.prototype.slice.call(root.querySelectorAll('[data-oc-field]'));
   var OC_TEXT_TEMPLATE =
     '## Appearance\n\n## Personality\n\n## History\n\n## Relationships\n\n## Trivia\n';
+  var TEAM_TEXT_TEMPLATE = '## History\n\n## Relationships\n\n## Trivia\n';
   var ocStorySelect = byId('compose-oc-story');
   var ocKindSelect = byId('compose-oc-kind');
   var ocCreatorSelect = byId('compose-oc-creator');
@@ -165,6 +166,7 @@
   var teamKitInput = byId('compose-team-kit');
   var teamKitNote = root.querySelector('[data-team-kit-note]');
   var teamKitList = root.querySelector('[data-team-kit-list]');
+  var teamDetailsInput = byId('compose-team-details');
   var teamOcs = [];
   try {
     teamOcs = JSON.parse((byId('compose-ocs') || {}).textContent || '[]');
@@ -3543,6 +3545,10 @@
         resetDeleteConfirm();
         setMode('team');
         if (teamNameInput) teamNameInput.value = String(data.name || '').trim() || teamLabelFromFile(item.name);
+        if (teamDetailsInput) {
+          teamDetailsInput.value =
+            typeof data.details === 'string' && trimText(data.details) ? data.details : TEAM_TEXT_TEMPLATE;
+        }
         setTeamChoice(teamStorySelect, teamStoryOther, data.story || '');
         setTeamChoice(teamTacticsSelect, teamTacticsOther, typeof data.tactics === 'string' ? data.tactics : '');
         setTeamRefSelect(teamCoachSelect, teamCoachOther, data.coach);
@@ -4002,6 +4008,7 @@
     if (teamTacticName) teamTacticName.value = '';
     if (teamTacticDesc) teamTacticDesc.value = '';
     if (teamTacticImageInput) teamTacticImageInput.value = '';
+    if (teamDetailsInput) teamDetailsInput.value = TEAM_TEXT_TEMPLATE;
     [teamFormationOf, teamFormationDf, teamMemberPosition, teamMemberElement].forEach(function (el) {
       if (el) el.value = '';
       if (el && window.zayRefreshPicker) window.zayRefreshPicker(el);
@@ -5433,9 +5440,13 @@
     var captainMember = state.team.members.filter(function (member) {
       return member.id === captainId;
     })[0] || null;
+    var detailsRaw = teamDetailsInput ? teamDetailsInput.value : '';
+    var details =
+      trimText(detailsRaw) && trimText(detailsRaw) !== trimText(TEAM_TEXT_TEMPLATE) ? detailsRaw.trim() : '';
     var payload = {
       name: name,
       story: story || '',
+      details: details,
       coach: coach ? { name: coach.name, oc: coach.oc || '' } : null,
       captain: captainMember ? { name: captainMember.name, oc: captainMember.oc || '' } : null,
       members: state.team.members.map(function (member) {
@@ -6226,6 +6237,7 @@
   if (dateInput && !dateInput.value) dateInput.value = today();
   if (storySelect && !findFic(storySelect.value)) storySelect.value = '__new';
   if (ocTextInput && !ocTextInput.value) ocTextInput.value = OC_TEXT_TEMPLATE;
+  if (teamDetailsInput && !teamDetailsInput.value) teamDetailsInput.value = TEAM_TEXT_TEMPLATE;
   setType('text');
   syncStoryFields();
   setMode('post');

@@ -1429,7 +1429,7 @@ function renderTeamsPage(archive, ctx) {
           <h2 class="oc-card-name">${esc(team.name)}</h2>
           <span class="oc-card-meta">${
             storyTitle ? `appears in <em>${esc(storyTitle)}</em>` : 'football team'
-          }<span class="oc-card-go">→</span></span>
+          }</span>
         </span>
       </a>`;
     })
@@ -1500,9 +1500,9 @@ function renderTeamPage(archive, team, ctx) {
   if (team.captain && team.captain.name) {
     facts.push(`<div class="fact"><dt>captain</dt><dd>${teamRefHtml(team.captain)} <span class="fm-star" aria-label="captain">★</span></dd></div>`);
   }
-  const tacticNames = (team.tacticItems || []).map((item) => item.name).filter(Boolean);
-  const tacticsLine = team.tactics || tacticNames.join(', ');
-  if (tacticsLine) facts.push(`<div class="fact"><dt>tactics</dt><dd>${esc(tacticsLine)}</dd></div>`);
+  const detailsHtml = team.detailsHtml
+    ? `<div class="team-block team-details"><div class="prose prose--wiki">${team.detailsHtml}</div></div>`
+    : '';
   const kit = team.kit.length
     ? `<div class="team-block">
         <h3 class="infobox-label">kit / uniform</h3>
@@ -1526,6 +1526,7 @@ function renderTeamPage(archive, team, ctx) {
         <h1 class="team-name team-page-name">${esc(team.name)}</h1>
       </header>
       ${facts.length ? `<dl class="facts team-facts">${facts.join('')}</dl>` : ''}
+      ${detailsHtml}
       ${renderTeamMemberTable(team)}
       ${renderTeamFormationTable(team)}
       ${renderTeamTacticTable(team)}
@@ -2463,6 +2464,12 @@ function renderComposePage(archive) {
                 <p class="compose-hint">JPG, PNG, WebP, or GIF. Big images are shrunk to 1600 px before upload. Up to 5 photos.</p>
                 <p class="compose-hint" data-team-kit-note hidden></p>
                 <ul class="compose-team-kit-list" data-team-kit-list hidden></ul>
+              </div>
+              <div class="compose-field">
+                <label class="compose-label" for="compose-team-details">Extra Details <span class="compose-opt">(optional)</span></label>
+                <textarea class="compose-input compose-textarea compose-textarea--tall" id="compose-team-details" rows="10" placeholder="## history&#10;text here…&#10;&#10;## relationships&#10;- text here…&#10;&#10;## trivia&#10;- text here…"></textarea>
+                <p class="compose-hint">The text starts with <code>## history</code>, <code>## relationships</code>, and <code>## trivia</code>. Fill only the parts you want; empty sections do not show on the team page. Add or remove headings as you like. This text shows just before the members table.</p>
+                ${formattingGuide()}
               </div>
             </div>
             <div data-mode-body="manage" hidden>
