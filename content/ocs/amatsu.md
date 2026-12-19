@@ -1,0 +1,17 @@
+---
+name: Amatsu
+kind: oc
+creator: zay
+story: inabikari-storm
+portrait: /assets/images/amatsu.png
+---
+
+## Appearance
+
+## Personality
+
+## History
+
+## Relationships
+
+## Trivia
