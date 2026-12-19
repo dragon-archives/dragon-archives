@@ -4,7 +4,7 @@ kind: oc
 creator: zay
 pronouns: he/him
 role: Shining Dragon
-gender: male
+gender: Male
 number: 10
 position: Forward
 element: Wind
