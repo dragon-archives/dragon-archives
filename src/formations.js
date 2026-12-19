@@ -30,6 +30,7 @@
     shapeId: data.shapes[0].id,
     name: '',
     coach: null,
+    supports: [null, null, null],
     slots: new Array(11).fill(null),
     reserves: [],
     captainKey: '',
@@ -178,19 +179,37 @@
         '</div></div>'
       : '';
     var coach = state.coach;
-    var coachHtml =
-      coach && (coach.name || playerImage(coach))
-        ? '<div class="fm-coach"><span class="fm-panel-pill fm-panel-pill--manager">manager</span><div class="fm-row">' +
-          cardHtml({ name: coach.name || 'coach', image: playerImage(coach), href: coach.href, position: 'Coach' }) +
-          '</div></div>'
-        : '';
+    var coachVisible = !!(coach && (coach.name || playerImage(coach)));
+    var supportCards = state.supports.filter(function (p) {
+      return !!(p && (p.name || playerImage(p)));
+    });
+    var staffHtml = '';
+    if (coachVisible || supportCards.length) {
+      staffHtml =
+        '<div class="fm-coach fm-staff">' +
+        (coachVisible
+          ? '<div class="fm-staff-group fm-staff-manager"><span class="fm-panel-pill fm-panel-pill--manager">manager</span><div class="fm-row">' +
+            cardHtml({ name: coach.name || 'coach', image: playerImage(coach), href: coach.href, position: 'Coach' }) +
+            '</div></div>'
+          : '') +
+        (supportCards.length
+          ? '<div class="fm-staff-group fm-staff-support"><span class="fm-panel-pill fm-panel-pill--support">support</span><div class="fm-row">' +
+            supportCards
+              .map(function (p) {
+                return cardHtml({ name: p.name || 'support', image: playerImage(p), href: p.href, position: 'Support' });
+              })
+              .join('') +
+            '</div></div>'
+          : '') +
+        '</div>';
+    }
     var title = state.name.trim() || shape.id;
     previewEl.innerHTML =
       '<div class="fm-board">' +
       '<p class="fm-preview-board-title">' + esc(title) + '</p>' +
       '<div class="fm-pitch"><div class="fm-pitch-rows">' + rowsHtml + '</div></div>' +
       reservesHtml +
-      coachHtml +
+      staffHtml +
       '</div>';
     void labels;
   }
@@ -199,12 +218,14 @@
 
   function playerFor(kind, index) {
     if (kind === 'coach') return state.coach;
+    if (kind === 'support') return state.supports[index] || null;
     if (kind === 'reserve') return state.reserves[index] || null;
     return state.slots[index] || null;
   }
 
   function setPlayer(kind, index, player) {
     if (kind === 'coach') state.coach = player;
+    else if (kind === 'support') state.supports[index] = player;
     else if (kind === 'reserve') state.reserves[index] = player;
     else state.slots[index] = player;
   }
@@ -330,7 +351,14 @@
   }
 
   function editorHtml(kind, index, slotLabel) {
-    var label = kind === 'coach' ? 'coach' : kind === 'reserve' ? 'reserve ' + (index + 1) : slotLabel + ' slot';
+    var label =
+      kind === 'coach'
+        ? 'coach'
+        : kind === 'support'
+          ? 'support ' + (index + 1)
+          : kind === 'reserve'
+            ? 'reserve ' + (index + 1)
+            : slotLabel + ' slot';
     var removeBtn =
       kind === 'reserve'
         ? '<button type="button" class="link-btn fm-editor-remove" data-fm-remove-reserve="' + index + '">remove</button>'
@@ -360,6 +388,17 @@
     var wrap = controlsEl.querySelector('[data-fm-coach]');
     if (!wrap) return;
     wrap.innerHTML = editorHtml('coach', 0, '');
+    if (window.zayUpgradePickers) window.zayUpgradePickers(wrap);
+  }
+
+  function renderSupports() {
+    var wrap = controlsEl.querySelector('[data-fm-supports]');
+    if (!wrap) return;
+    wrap.innerHTML = state.supports
+      .map(function (_, index) {
+        return editorHtml('support', index, '');
+      })
+      .join('');
     if (window.zayUpgradePickers) window.zayUpgradePickers(wrap);
   }
 
@@ -439,6 +478,9 @@
       '<p class="compose-hint">The captain gets a star beside their name.</p></div>' +
       '<div class="compose-field"><span class="compose-label">coach <span class="compose-opt">(optional)</span></span>' +
       '<div data-fm-coach></div></div>' +
+      '<div class="compose-field"><span class="compose-label">support <span class="compose-opt">(optional, 3 slots)</span></span>' +
+      '<p class="compose-hint">Pick a wiki character, or choose <strong>other</strong> to upload a photo and write a name, position, and element. Supports show beside the manager in the preview and the picture.</p>' +
+      '<div class="fm-support-list" data-fm-supports></div></div>' +
       '<div class="compose-field"><span class="compose-label">reserves <span class="compose-opt">(optional)</span></span>' +
       '<div class="fm-reserve-list" data-fm-reserves></div>' +
       '<button type="button" class="btn btn-ghost btn-small" data-fm-add-reserve>+ add reserve</button></div>';
@@ -660,7 +702,12 @@
     var coach = state.coach && (state.coach.name || playerImage(state.coach))
       ? { name: state.coach.name || 'coach', image: playerImage(state.coach) }
       : null;
-    return { title: state.name.trim() || shape.id, rows: rows, reserves: reserves, coach: coach };
+    var supports = [];
+    state.supports.forEach(function (p) {
+      if (!p || (!p.name && !playerImage(p))) return;
+      supports.push({ name: p.name || 'support', image: playerImage(p), position: 'Support' });
+    });
+    return { title: state.name.trim() || shape.id, rows: rows, reserves: reserves, coach: coach, supports: supports };
   }
 
   function loadImage(src) {
@@ -832,11 +879,16 @@
     var resRows = reserveCards.length ? Math.ceil(reserveCards.length / 5) : 0;
     var reservesH = reserveCards.length ? 26 + resRows * (resCardH + 10) : 0;
     var coach = model.coach && (model.coach.name || model.coach.image) ? model.coach : null;
-    var coachH = coach ? 44 + cardH : 0;
+    var supports = (model.supports || []).filter(function (card) {
+      return card && (card.name || card.image);
+    });
+    var hasStaff = !!(coach || supports.length);
+    var bothStaff = !!(coach && supports.length);
+    var staffH = hasStaff ? (bothStaff ? cardH + 58 : cardH + 44) : 0;
     var pitchY = PAD + titleH;
     var reservesY = pitchY + pitchH + 26;
     var coachY = reservesY + (reserveCards.length ? reservesH : -26) + 28;
-    var H = Math.ceil(coachY + (coach ? coachH : 0) + PAD);
+    var H = Math.ceil(coachY + staffH + PAD);
     var scale = 2;
     var canvas = document.createElement('canvas');
     canvas.width = W * scale;
@@ -913,10 +965,56 @@
       });
     }
 
-    if (coach) {
+    if (coach && supports.length) {
+      roundRect(ctx, PAD, coachY, W - PAD * 2, staffH, 14);
+      ctx.fillStyle = '#2f7d36';
+      ctx.fill();
+      var staffGap = 12;
+      var groupTop = coachY + 12;
+      var groupH = cardH + 34;
+      var managerW = cardW + 40;
+      var managerX = PAD + 12;
+      var supportX = managerX + managerW + staffGap;
+      var supportW = W - PAD - 12 - supportX;
+      roundRect(ctx, managerX, groupTop, managerW, groupH, 12);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.stroke();
+      drawPill(ctx, 'manager', managerX + managerW / 2, groupTop, '#ffffff', '#a86f00', '#e0a100');
+      drawCard(ctx, managerX + (managerW - cardW) / 2, groupTop + 22, cardW, cardH, {
+        slotLabel: 'COACH',
+        name: coach.name || '',
+        image: coach.image || '',
+        position: 'Coach',
+        element: '',
+        captain: false,
+      }, srcs);
+      roundRect(ctx, supportX, groupTop, supportW, groupH, 12);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.stroke();
+      drawPill(ctx, 'support', supportX + supportW / 2, groupTop, '#2b4f8f', '#ffffff', '#1e3a6b');
+      var supGap = 10;
+      var supTotalW = supports.length * cardW + (supports.length - 1) * supGap;
+      var supStartX = supportX + (supportW - supTotalW) / 2;
+      supports.forEach(function (card, index) {
+        drawCard(ctx, supStartX + index * (cardW + supGap), groupTop + 22, cardW, cardH, {
+          slotLabel: 'SUPPORT',
+          name: card.name || '',
+          image: card.image || '',
+          position: 'Support',
+          element: '',
+          captain: false,
+        }, srcs);
+      });
+    } else if (coach) {
       var coachPanelW = 380;
       var coachX = (W - coachPanelW) / 2;
-      roundRect(ctx, coachX, coachY, coachPanelW, coachH, 14);
+      roundRect(ctx, coachX, coachY, coachPanelW, staffH, 14);
       ctx.fillStyle = '#2f7d36';
       ctx.fill();
       drawPill(ctx, 'manager', W / 2, coachY, '#ffffff', '#a86f00', '#e0a100');
@@ -928,6 +1026,24 @@
         element: '',
         captain: false,
       }, srcs);
+    } else if (supports.length) {
+      roundRect(ctx, PAD, coachY, W - PAD * 2, staffH, 14);
+      ctx.fillStyle = '#2f7d36';
+      ctx.fill();
+      drawPill(ctx, 'support', W / 2, coachY, '#2b4f8f', '#ffffff', '#1e3a6b');
+      var onlyGap = 10;
+      var onlyTotalW = supports.length * cardW + (supports.length - 1) * onlyGap;
+      var onlyStartX = (W - onlyTotalW) / 2;
+      supports.forEach(function (card, index) {
+        drawCard(ctx, onlyStartX + index * (cardW + onlyGap), coachY + 24, cardW, cardH, {
+          slotLabel: 'SUPPORT',
+          name: card.name || '',
+          image: card.image || '',
+          position: 'Support',
+          element: '',
+          captain: false,
+        }, srcs);
+      });
     }
 
     return new Promise(function (resolve, reject) {
@@ -956,6 +1072,9 @@
       collectCardImages(card, srcs);
     });
     if (model.coach) collectCardImages(model.coach, srcs);
+    (model.supports || []).forEach(function (card) {
+      collectCardImages(card, srcs);
+    });
     var keys = Object.keys(srcs);
     return Promise.all(
       keys.map(function (src) {
@@ -1027,6 +1146,7 @@
       (entry.slots || []).map(card),
       (entry.reserves || []).map(card),
       entry.coach ? [entry.coach.source || '', entry.coach.oc || '', entry.coach.name || ''] : null,
+      (entry.supports || []).map(card),
     ]);
   }
 
@@ -1100,15 +1220,18 @@
   function serializeState() {
     var slots = state.slots.map(historyPlayer);
     var reserves = state.reserves.map(historyPlayer);
-    return Promise.all(slots.concat(reserves, [historyPlayer(state.coach)])).then(function (players) {
+    var supports = state.supports.map(historyPlayer);
+    return Promise.all(slots.concat(reserves, [historyPlayer(state.coach)], supports)).then(function (players) {
       var total = state.slots.length;
+      var resCount = state.reserves.length;
       return {
         shape: state.shapeId,
         name: state.name,
         captainKey: state.captainKey,
         slots: players.slice(0, total),
-        reserves: players.slice(total, total + reserves.length),
-        coach: players[players.length - 1],
+        reserves: players.slice(total, total + resCount),
+        coach: players[total + resCount],
+        supports: players.slice(total + resCount + 1),
         savedAt: Date.now(),
       };
     });
@@ -1153,6 +1276,7 @@
     if (nameInput) nameInput.value = state.name;
     renderSlots();
     renderCoach();
+    renderSupports();
     renderReserves();
     syncCaptainOptions();
     renderPreview();
@@ -1171,6 +1295,10 @@
     state.slots = slots;
     state.reserves = Array.isArray(entry.reserves) ? entry.reserves.map(parseHistoryPlayer) : [];
     state.coach = parseHistoryPlayer(entry.coach);
+    var supEntries = Array.isArray(entry.supports) ? entry.supports : [];
+    state.supports = [0, 1, 2].map(function (index) {
+      return parseHistoryPlayer(supEntries[index]);
+    });
     syncControlsFromState();
     setMsg('loaded from formation history.', false);
   }
@@ -1295,6 +1423,7 @@
   renderControls();
   renderSlots();
   renderCoach();
+  renderSupports();
   renderReserves();
   syncCaptainOptions();
   renderPreview();

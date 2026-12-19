@@ -1505,7 +1505,7 @@ function renderFormationsPage(archive) {
       <div class="fm-builder-head">
         <p class="eyebrow">formation maker</p>
         <h2 class="section-title">build a formation</h2>
-        <p class="fm-builder-lead">Pick a formation, fill the slots with wiki characters or your own photos and names, then choose a captain, reserves, and a coach. Press <strong>download image</strong> to save the board as a PNG photo on your device.</p>
+        <p class="fm-builder-lead">Pick a formation, fill the slots with wiki characters or your own photos and names, then choose a captain, reserves, a coach, and up to three supports. Supports show beside the manager in the preview and the picture. Press <strong>download image</strong> to save the board as a PNG photo on your device.</p>
       </div>
       <div class="fm-builder-layout">
         <div class="fm-builder-controls" data-fm-controls>

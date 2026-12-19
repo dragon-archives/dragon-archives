@@ -6834,6 +6834,36 @@ html.player-open .player-vinyl .player-disc {
   flex: 0 0 88px;
 }
 
+.fm-coach.fm-staff {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 10px 12px;
+}
+
+.fm-staff-group {
+  position: relative;
+  padding: 16px 10px 8px;
+  border-radius: 12px;
+}
+
+.fm-staff-group .fm-row {
+  justify-content: center;
+  gap: 8px;
+}
+
+.fm-staff-manager {
+  background: rgba(255, 255, 255, 0.08);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+}
+
+.fm-staff-support {
+  flex: 1 1 280px;
+  background: rgba(0, 0, 0, 0.12);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+}
+
 .fm-panel-pill {
   position: absolute;
   top: -10px;
@@ -6855,6 +6885,12 @@ html.player-open .player-vinyl .player-disc {
   color: #a86f00;
   background: #ffffff;
   border: 2px solid #e0a100;
+}
+
+.fm-panel-pill--support {
+  color: #ffffff;
+  background: #2b4f8f;
+  border: 2px solid #1e3a6b;
 }
 
 /* ---------- formation builder ---------- */
@@ -6901,6 +6937,7 @@ html.player-open .player-vinyl .player-disc {
 }
 
 .fm-slot-list,
+.fm-support-list,
 .fm-reserve-list {
   display: grid;
   gap: 10px;
