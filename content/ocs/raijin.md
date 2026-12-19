@@ -1,0 +1,17 @@
+---
+name: Raijin
+kind: oc
+creator: zay
+story: inabikari-storm
+portrait: /assets/images/raijin.png
+---
+
+## Appearance
+
+## Personality
+
+## History
+
+## Relationships
+
+## Trivia
