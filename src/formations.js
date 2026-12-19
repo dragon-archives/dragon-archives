@@ -1025,6 +1025,267 @@
     });
   }
 
+  /* ---------- browser history (last 3) ---------- */
+
+  var HISTORY_KEY = 'zay-formation-history';
+  var HISTORY_LIMIT = 3;
+
+  function readHistory() {
+    try {
+      var raw = localStorage.getItem(HISTORY_KEY);
+      var list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list)
+        ? list.filter(function (entry) {
+            return entry && typeof entry === 'object';
+          }).slice(0, HISTORY_LIMIT)
+        : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function writeHistory(list) {
+    var trimmed = list.slice(0, HISTORY_LIMIT);
+    try {
+      if (trimmed.length) localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed));
+      else localStorage.removeItem(HISTORY_KEY);
+    } catch (error) {
+      try {
+        if (trimmed.length > 1) localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed.slice(0, 1)));
+      } catch (error2) {}
+    }
+  }
+
+  function historySignature(entry) {
+    var card = function (p) {
+      return p ? [p.source || '', p.oc || '', p.name || '', p.position || '', p.element || ''] : null;
+    };
+    return JSON.stringify([
+      entry.shape || '',
+      entry.name || '',
+      entry.captainKey || '',
+      (entry.slots || []).map(card),
+      (entry.reserves || []).map(card),
+      entry.coach ? [entry.coach.source || '', entry.coach.oc || '', entry.coach.name || ''] : null,
+    ]);
+  }
+
+  function dataUrlThumb(blob) {
+    return new Promise(function (resolve) {
+      var url = URL.createObjectURL(blob);
+      var img = new Image();
+      img.onload = function () {
+        var max = 160;
+        var w = img.naturalWidth || 1;
+        var h = img.naturalHeight || 1;
+        var scale = Math.min(1, max / Math.max(w, h));
+        var cw = Math.max(1, Math.round(w * scale));
+        var ch = Math.max(1, Math.round(h * scale));
+        var canvas = document.createElement('canvas');
+        canvas.width = cw;
+        canvas.height = ch;
+        var ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffe11a';
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.drawImage(img, 0, 0, cw, ch);
+        URL.revokeObjectURL(url);
+        try {
+          resolve(canvas.toDataURL('image/jpeg', 0.72));
+        } catch (error) {
+          resolve('');
+        }
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        resolve('');
+      };
+      img.src = url;
+    });
+  }
+
+  function historyPlayer(player) {
+    if (!player) return Promise.resolve(null);
+    if (player.source === 'oc') {
+      return Promise.resolve({
+        source: 'oc',
+        oc: player.oc || '',
+        name: player.name || '',
+        image: player.image || '',
+        href: player.href || '',
+        position: player.position || '',
+        element: player.element || '',
+      });
+    }
+    var base = {
+      source: 'custom',
+      oc: '',
+      name: player.name || '',
+      image: player.image || '',
+      href: '',
+      position: player.position || '',
+      element: player.element || '',
+    };
+    if (player.blob) {
+      return dataUrlThumb(player.blob).then(function (thumb) {
+        if (thumb) base.image = thumb;
+        return base;
+      });
+    }
+    if (player.url && player.url.indexOf('data:') === 0) base.image = player.url;
+    else if (player.image && player.image.indexOf('data:') !== 0 && player.image.indexOf('blob:') !== 0) base.image = player.image;
+    else base.image = '';
+    return Promise.resolve(base);
+  }
+
+  function serializeState() {
+    var slots = state.slots.map(historyPlayer);
+    var reserves = state.reserves.map(historyPlayer);
+    return Promise.all(slots.concat(reserves, [historyPlayer(state.coach)])).then(function (players) {
+      var total = state.slots.length;
+      return {
+        shape: state.shapeId,
+        name: state.name,
+        captainKey: state.captainKey,
+        slots: players.slice(0, total),
+        reserves: players.slice(total, total + reserves.length),
+        coach: players[players.length - 1],
+        savedAt: Date.now(),
+      };
+    });
+  }
+
+  function parseHistoryPlayer(entry) {
+    if (!entry || typeof entry !== 'object') return null;
+    if (entry.source === 'oc') {
+      return {
+        source: 'oc',
+        oc: entry.oc || '',
+        name: entry.name || '',
+        image: entry.image || '',
+        href: entry.href || '',
+        position: entry.position || '',
+        element: entry.element || '',
+      };
+    }
+    var img = typeof entry.image === 'string' ? entry.image : '';
+    var isData = img.indexOf('data:') === 0;
+    return {
+      source: 'custom',
+      oc: '',
+      name: entry.name || '',
+      image: isData ? '' : img,
+      url: isData ? img : '',
+      href: '',
+      position: entry.position || '',
+      element: entry.element || '',
+      blob: null,
+      ext: '',
+    };
+  }
+
+  function syncControlsFromState() {
+    var shapeSelect = controlsEl.querySelector('#fm-shape');
+    var nameInput = controlsEl.querySelector('#fm-name');
+    if (shapeSelect) {
+      shapeSelect.value = state.shapeId;
+      if (window.zayRefreshPicker) window.zayRefreshPicker(shapeSelect);
+    }
+    if (nameInput) nameInput.value = state.name;
+    renderSlots();
+    renderCoach();
+    renderReserves();
+    syncCaptainOptions();
+    renderPreview();
+  }
+
+  function loadHistoryEntry(index) {
+    var list = readHistory();
+    var entry = list[index];
+    if (!entry) return;
+    state.shapeId = shapeFor(entry.shape).id;
+    state.name = typeof entry.name === 'string' ? entry.name : '';
+    state.captainKey = typeof entry.captainKey === 'string' ? entry.captainKey : '';
+    var total = shapeSlots(shapeFor(state.shapeId)).length;
+    var slots = [];
+    for (var i = 0; i < total; i++) slots.push(parseHistoryPlayer((entry.slots || [])[i]));
+    state.slots = slots;
+    state.reserves = Array.isArray(entry.reserves) ? entry.reserves.map(parseHistoryPlayer) : [];
+    state.coach = parseHistoryPlayer(entry.coach);
+    syncControlsFromState();
+    setMsg('loaded from formation history.', false);
+  }
+
+  function formatHistoryTime(ts) {
+    var d = new Date(Number(ts) || Date.now());
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  }
+
+  var historyWrap = root.querySelector('[data-fm-history]');
+  var historyList = root.querySelector('[data-fm-history-list]');
+
+  function renderHistory() {
+    if (!historyWrap || !historyList) return;
+    var list = readHistory();
+    historyWrap.hidden = !list.length;
+    historyList.innerHTML = '';
+    list.forEach(function (entry, index) {
+      var li = document.createElement('li');
+      li.className = 'fm-history-item';
+      var info = document.createElement('span');
+      info.className = 'fm-history-info';
+      var title = document.createElement('strong');
+      title.textContent = String(entry.name || '').trim() || entry.shape || 'formation';
+      info.appendChild(title);
+      var meta = document.createElement('span');
+      meta.className = 'compose-hint';
+      meta.textContent = (entry.shape || '') + ' · ' + formatHistoryTime(entry.savedAt);
+      info.appendChild(meta);
+      li.appendChild(info);
+      var loadBtn = document.createElement('button');
+      loadBtn.type = 'button';
+      loadBtn.className = 'btn btn-ghost btn-small';
+      loadBtn.textContent = 'load';
+      loadBtn.setAttribute('data-fm-history-load', String(index));
+      li.appendChild(loadBtn);
+      historyList.appendChild(li);
+    });
+  }
+
+  function addToHistory() {
+    return serializeState()
+      .then(function (entry) {
+        var list = readHistory();
+        var sig = historySignature(entry);
+        list = list.filter(function (item) {
+          return historySignature(item) !== sig;
+        });
+        list.unshift(entry);
+        writeHistory(list);
+        renderHistory();
+      })
+      .catch(function () {});
+  }
+
+  function initHistory() {
+    renderHistory();
+    if (!historyWrap) return;
+    historyWrap.addEventListener('click', function (event) {
+      var loadBtn = event.target && event.target.closest ? event.target.closest('[data-fm-history-load]') : null;
+      if (loadBtn) {
+        loadHistoryEntry(Number(loadBtn.getAttribute('data-fm-history-load')));
+        return;
+      }
+      if (event.target && event.target.closest && event.target.closest('[data-fm-history-clear]')) {
+        try {
+          localStorage.removeItem(HISTORY_KEY);
+        } catch (error) {}
+        renderHistory();
+        setMsg('formation history cleared.', false);
+      }
+    });
+  }
+
   /* ---------- save ---------- */
 
   function setMsg(text, isError) {
@@ -1168,13 +1429,30 @@
       });
     }
 
+    function ensurePlayerBlob(player) {
+      if (!player || player.source !== 'custom' || player.blob) return Promise.resolve();
+      var src = player.url && player.url.indexOf('data:') === 0 ? player.url : player.image && player.image.indexOf('data:') === 0 ? player.image : '';
+      if (!src) return Promise.resolve();
+      return fetch(src)
+        .then(function (res) {
+          return res.blob();
+        })
+        .then(function (blob) {
+          player.blob = blob;
+          player.ext = 'jpg';
+        });
+    }
+
     function uploadPlayerPhoto(player) {
-      if (!player || player.source !== 'custom' || !player.blob) return Promise.resolve(player ? player.image || '' : '');
-      var ext = player.ext || 'jpg';
-      var path = 'assets/images/formation-' + chosen + '-' + (fileCounter + 1) + '.' + ext;
-      fileCounter++;
-      return uploadBlob(player.blob, path, 'Add formation photo for ' + title).then(function () {
-        return '/' + path;
+      if (!player || player.source !== 'custom') return Promise.resolve(player ? player.image || '' : '');
+      return ensurePlayerBlob(player).then(function () {
+        if (!player.blob) return player.image || '';
+        var ext = player.ext || 'jpg';
+        var path = 'assets/images/formation-' + chosen + '-' + (fileCounter + 1) + '.' + ext;
+        fileCounter++;
+        return uploadBlob(player.blob, path, 'Add formation photo for ' + title).then(function () {
+          return '/' + path;
+        });
       });
     }
 
@@ -1246,6 +1524,7 @@
           msgEl.innerHTML =
             'formation saved! the formations page updates in about a minute. <a class="text-link" href="/formations/">open formations</a>';
         }
+        addToHistory();
       })
       .catch(function (error) {
         state.saving = false;
@@ -1276,6 +1555,7 @@
           downloadBtn.disabled = false;
           downloadBtn.textContent = oldLabel;
           setMsg('image downloaded.', false);
+          addToHistory();
         })
         .catch(function (error) {
           downloadBtn.disabled = false;
@@ -1285,4 +1565,5 @@
     });
   }
   hookSavedDownloads();
+  initHistory();
 })();

@@ -1449,6 +1449,13 @@ function renderFormationsPage(archive) {
           <div data-fm-preview></div>
         </div>
       </div>
+      <div class="fm-history" data-fm-history hidden>
+        <div class="fm-history-head">
+          <h3 class="fm-history-title">formation history <span class="compose-opt">(last 3, saved in this browser only)</span></h3>
+          <button type="button" class="link-btn" data-fm-history-clear>clear formation history</button>
+        </div>
+        <ul class="fm-history-list" data-fm-history-list></ul>
+      </div>
       <div class="fm-builder-actions">
         <button type="button" class="btn btn-ghost" data-fm-download>download image</button>
         <button type="button" class="btn btn-primary" data-fm-save hidden>save formation</button>
