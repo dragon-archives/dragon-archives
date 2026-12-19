@@ -635,6 +635,396 @@
     }
   }
 
+  /* ---------- download image ---------- */
+
+  function currentModel() {
+    var shape = shapeFor(state.shapeId);
+    var slotIndex = 0;
+    var rows = shape.rows.map(function (row) {
+      return row.map(function (slotLabel) {
+        var i = slotIndex++;
+        var p = state.slots[i] || {};
+        return {
+          slotLabel: slotLabel,
+          name: p.name || '',
+          image: playerImage(p),
+          position: p.position || '',
+          element: p.element || '',
+          captain: state.captainKey === 'slot:' + i,
+        };
+      });
+    });
+    var reserves = [];
+    state.reserves.forEach(function (p, i) {
+      if (!p) return;
+      reserves.push({
+        slotLabel: 'SUB',
+        name: p.name || '',
+        image: playerImage(p),
+        position: p.position || '',
+        element: p.element || '',
+        captain: state.captainKey === 'reserve:' + i,
+      });
+    });
+    var coach = state.coach && (state.coach.name || playerImage(state.coach))
+      ? { name: state.coach.name || 'coach', image: playerImage(state.coach) }
+      : null;
+    return { title: state.name.trim() || shape.id, rows: rows, reserves: reserves, coach: coach };
+  }
+
+  function loadImage(src) {
+    return new Promise(function (resolve) {
+      if (!src) {
+        resolve(null);
+        return;
+      }
+      var img = new Image();
+      img.onload = function () {
+        resolve(img);
+      };
+      img.onerror = function () {
+        resolve(null);
+      };
+      img.src = src;
+    });
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    var rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function ellipsize(ctx, text, maxW) {
+    var value = String(text == null ? '' : text);
+    if (ctx.measureText(value).width <= maxW) return value;
+    while (value.length > 1 && ctx.measureText(value + '…').width > maxW) value = value.slice(0, -1);
+    return value + '…';
+  }
+
+  function collectCardImages(card, srcs) {
+    if (!card) return;
+    if (card.image && !Object.prototype.hasOwnProperty.call(srcs, card.image)) srcs[card.image] = null;
+    var pos = card.position ? optionFor(data.positions, card.position) : null;
+    if (pos && pos.icon && !Object.prototype.hasOwnProperty.call(srcs, pos.icon)) srcs[pos.icon] = null;
+    var el = card.element ? optionFor(data.elements, card.element) : null;
+    if (el && el.icon && !Object.prototype.hasOwnProperty.call(srcs, el.icon)) srcs[el.icon] = null;
+  }
+
+  function drawCard(ctx, x, y, w, h, card, srcs) {
+    ctx.save();
+    roundRect(ctx, x, y, w, h, 8);
+    ctx.clip();
+    ctx.fillStyle = '#ffe11a';
+    ctx.fillRect(x, y, w, h);
+    var photo = card.image ? srcs[card.image] : null;
+    if (photo) {
+      var iw = photo.naturalWidth || photo.width || 1;
+      var ih = photo.naturalHeight || photo.height || 1;
+      var side = Math.min(iw, ih);
+      var sx = (iw - side) / 2;
+      var sy = (ih - side) / 2;
+      ctx.drawImage(photo, sx, sy, side, side, x, y, w, w);
+    } else {
+      ctx.fillStyle = '#ffe11a';
+      ctx.fillRect(x, y, w, w);
+      ctx.fillStyle = '#8a6d00';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      var fallback = card.name ? String(card.name).slice(0, 1).toUpperCase() : card.slotLabel || '?';
+      ctx.font = '700 ' + (card.name ? Math.round(w * 0.34) : Math.max(11, Math.round(w * 0.19))) + 'px "Lexend", "Funnel Sans", sans-serif';
+      ctx.fillText(fallback, x + w / 2, y + w / 2);
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x, y + w, w, h - w);
+    ctx.restore();
+
+    var plateTop = y + w;
+    var plateH = h - w;
+    var nameFont = Math.max(10, Math.round(w * 0.125));
+    ctx.font = '700 ' + nameFont + 'px "Funnel Sans", "Segoe UI", sans-serif';
+    var items = [];
+    var pos = card.position ? optionFor(data.positions, card.position) : null;
+    if (card.position) items.push({ icon: pos ? pos.icon : '', text: card.position });
+    var el = card.element ? optionFor(data.elements, card.element) : null;
+    if (card.element) items.push({ icon: el ? el.icon : '', text: card.element });
+    var hasMeta = items.length > 0;
+    var nameY = hasMeta ? plateTop + 13 : plateTop + plateH / 2;
+    var maxW = w - 10;
+    var starText = card.captain ? ' ★' : '';
+    var starW = card.captain ? ctx.measureText(starText).width : 0;
+    var nameText = ellipsize(ctx, card.name || card.slotLabel || '', Math.max(10, maxW - starW));
+    var nameW = ctx.measureText(nameText).width;
+    var startX = x + (w - (nameW + starW)) / 2;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = card.name ? '#1f2733' : '#8a6d00';
+    ctx.fillText(nameText, startX, nameY);
+    if (card.captain) {
+      ctx.fillStyle = '#d99a00';
+      ctx.fillText(starText, startX + nameW, nameY);
+    }
+    if (hasMeta) {
+      ctx.font = '500 9px "Funnel Sans", "Segoe UI", sans-serif';
+      var metaY = plateTop + 29;
+      var iconSize = 12;
+      var gap = 6;
+      var widths = items.map(function (item) {
+        var textW = ctx.measureText(item.text).width;
+        var labelW = Math.min(textW, w - 20);
+        return (item.icon ? iconSize + 2 : 0) + labelW;
+      });
+      var totalW = widths.reduce(function (a, b) { return a + b; }, 0) + gap * (items.length - 1);
+      var mx = x + Math.max(3, (w - totalW) / 2);
+      items.forEach(function (item, index) {
+        var icon = item.icon ? srcs[item.icon] : null;
+        if (item.icon) {
+          if (icon) ctx.drawImage(icon, mx, metaY - iconSize / 2, iconSize, iconSize);
+          mx += iconSize + 2;
+        }
+        ctx.fillStyle = '#4b5563';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        var label = ellipsize(ctx, item.text, w - 20);
+        ctx.fillText(label, mx, metaY);
+        mx += widths[index] - (item.icon ? iconSize + 2 : 0) + gap;
+      });
+    }
+  }
+
+  function drawPill(ctx, text, cx, cy, fill, color, borderColor) {
+    ctx.font = '700 11px "Gabarito", "Funnel Sans", sans-serif';
+    var label = String(text || '').toUpperCase();
+    var tw = ctx.measureText(label).width;
+    var w = tw + 30;
+    var h = 22;
+    ctx.save();
+    roundRect(ctx, cx - w / 2, cy - h / 2, w, h, 11);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (borderColor) {
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = borderColor;
+      ctx.stroke();
+    }
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, cx, cy + 0.5);
+    ctx.restore();
+  }
+
+  function renderFormationCanvas(model, srcs) {
+    var W = 760;
+    var PAD = 28;
+    var rows = model.rows || [];
+    var maxCount = 1;
+    rows.forEach(function (row) {
+      maxCount = Math.max(maxCount, row.length);
+    });
+    var cardW = Math.round(Math.min(112, (W - PAD * 2 - 26 - 10 * (maxCount - 1)) / maxCount));
+    var cardH = cardW + 42;
+    var rowGap = 16;
+    var pitchPad = 22;
+    var pitchH = pitchPad * 2 + rows.length * cardH + Math.max(0, rows.length - 1) * rowGap;
+    var titleH = model.title ? 50 : 10;
+    var reserveCards = (model.reserves || []).filter(function (c) {
+      return c && (c.name || c.image);
+    });
+    var resCardW = Math.min(cardW, 92);
+    var resCardH = resCardW + 42;
+    var resRows = reserveCards.length ? Math.ceil(reserveCards.length / 5) : 0;
+    var reservesH = reserveCards.length ? 26 + resRows * (resCardH + 10) : 0;
+    var coach = model.coach && (model.coach.name || model.coach.image) ? model.coach : null;
+    var coachH = coach ? 44 + cardH : 0;
+    var pitchY = PAD + titleH;
+    var reservesY = pitchY + pitchH + 26;
+    var coachY = reservesY + (reserveCards.length ? reservesH : -26) + 28;
+    var H = Math.ceil(coachY + (coach ? coachH : 0) + PAD);
+    var scale = 2;
+    var canvas = document.createElement('canvas');
+    canvas.width = W * scale;
+    canvas.height = H * scale;
+    var ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = '#4fb356';
+    ctx.fillRect(0, 0, W, H);
+    for (var sy = 0; sy < H; sy += 108) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.fillRect(0, sy, W, 54);
+    }
+    if (model.title) {
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 25px "Lexend", "Funnel Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(ellipsize(ctx, model.title, W - PAD * 2), W / 2, PAD + 20);
+    }
+
+    var pitchX = PAD;
+    var pitchW = W - PAD * 2;
+    ctx.save();
+    roundRect(ctx, pitchX, pitchY, pitchW, pitchH, 16);
+    ctx.clip();
+    ctx.fillStyle = '#48ad4f';
+    ctx.fillRect(pitchX, pitchY, pitchW, pitchH);
+    for (var py = pitchY; py < pitchY + pitchH; py += 88) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.fillRect(pitchX, py, pitchW, 44);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.04)';
+      ctx.fillRect(pitchX, py + 44, pitchW, 44);
+    }
+    ctx.strokeStyle = 'rgba(19, 64, 24, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(pitchX, pitchY + pitchH / 2);
+    ctx.lineTo(pitchX + pitchW, pitchY + pitchH / 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(W / 2, pitchY + pitchH / 2, 45, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    roundRect(ctx, pitchX, pitchY, pitchW, pitchH, 16);
+    ctx.strokeStyle = '#2f7d36';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    rows.forEach(function (row, r) {
+      var count = row.length;
+      var rowW = count * cardW + (count - 1) * 10;
+      var startX = (W - rowW) / 2;
+      var cy = pitchY + pitchPad + r * (cardH + rowGap);
+      row.forEach(function (card, c) {
+        drawCard(ctx, startX + c * (cardW + 10), cy, cardW, cardH, card, srcs);
+      });
+    });
+
+    if (reserveCards.length) {
+      roundRect(ctx, PAD, reservesY, W - PAD * 2, reservesH, 14);
+      ctx.fillStyle = '#2f7d36';
+      ctx.fill();
+      drawPill(ctx, 'reserves', W / 2, reservesY, '#1f4f25', '#ffffff');
+      reserveCards.forEach(function (card, index) {
+        var line = Math.floor(index / 5);
+        var inLine = index % 5;
+        var lineCount = Math.min(5, reserveCards.length - line * 5);
+        var lineW = lineCount * resCardW + (lineCount - 1) * 10;
+        var lineX = (W - lineW) / 2;
+        var cxp = lineX + inLine * (resCardW + 10);
+        var cyp = reservesY + 28 + line * (resCardH + 10);
+        drawCard(ctx, cxp, cyp, resCardW, resCardH, card, srcs);
+      });
+    }
+
+    if (coach) {
+      var coachPanelW = 380;
+      var coachX = (W - coachPanelW) / 2;
+      roundRect(ctx, coachX, coachY, coachPanelW, coachH, 14);
+      ctx.fillStyle = '#2f7d36';
+      ctx.fill();
+      drawPill(ctx, 'manager', W / 2, coachY, '#ffffff', '#a86f00', '#e0a100');
+      drawCard(ctx, W / 2 - cardW / 2, coachY + 24, cardW, cardH, {
+        slotLabel: 'COACH',
+        name: coach.name || '',
+        image: coach.image || '',
+        position: 'Coach',
+        element: '',
+        captain: false,
+      }, srcs);
+    }
+
+    return new Promise(function (resolve, reject) {
+      if (!canvas.toBlob) {
+        reject(new Error('This browser cannot make the image.'));
+        return;
+      }
+      canvas.toBlob(function (blob) {
+        if (!blob) {
+          reject(new Error('Could not make the image.'));
+          return;
+        }
+        resolve(blob);
+      }, 'image/png');
+    });
+  }
+
+  function drawFormationImage(model) {
+    var srcs = {};
+    (model.rows || []).forEach(function (row) {
+      row.forEach(function (card) {
+        collectCardImages(card, srcs);
+      });
+    });
+    (model.reserves || []).forEach(function (card) {
+      collectCardImages(card, srcs);
+    });
+    if (model.coach) collectCardImages(model.coach, srcs);
+    var keys = Object.keys(srcs);
+    return Promise.all(
+      keys.map(function (src) {
+        return loadImage(src).then(function (img) {
+          srcs[src] = img;
+        });
+      })
+    ).then(function () {
+      return renderFormationCanvas(model, srcs);
+    });
+  }
+
+  function downloadModel(model) {
+    return drawFormationImage(model).then(function (blob) {
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement('a');
+      link.href = url;
+      link.download = (slugify(model.title) || 'formation') + '.png';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(function () {
+        try {
+          URL.revokeObjectURL(url);
+        } catch (error) {}
+      }, 4000);
+    });
+  }
+
+  function hookSavedDownloads() {
+    Array.prototype.forEach.call(document.querySelectorAll('.fm-saved'), function (article) {
+      var btn = article.querySelector('[data-fm-download-saved]');
+      var modelEl = article.querySelector('[data-fm-saved-model]');
+      if (!btn || !modelEl) return;
+      btn.addEventListener('click', function () {
+        if (btn.disabled) return;
+        var model;
+        try {
+          model = JSON.parse(modelEl.textContent || '{}');
+        } catch (error) {
+          setMsg('Could not read this formation.', true);
+          return;
+        }
+        var oldLabel = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'making image…';
+        downloadModel(model)
+          .then(function () {
+            btn.disabled = false;
+            btn.textContent = oldLabel;
+          })
+          .catch(function (error) {
+            btn.disabled = false;
+            btn.textContent = oldLabel;
+            setMsg(error && error.message ? error.message : 'Could not make the image.', true);
+          });
+      });
+    });
+  }
+
   /* ---------- save ---------- */
 
   function setMsg(text, isError) {
@@ -872,4 +1262,27 @@
   renderPreview();
   syncSaveButton();
   if (saveBtn) saveBtn.addEventListener('click', saveFormation);
+
+  var downloadBtn = root.querySelector('[data-fm-download]');
+  if (downloadBtn) {
+    downloadBtn.addEventListener('click', function () {
+      if (downloadBtn.disabled) return;
+      var oldLabel = downloadBtn.textContent;
+      downloadBtn.disabled = true;
+      downloadBtn.textContent = 'making image…';
+      setMsg('making image…', false);
+      downloadModel(currentModel())
+        .then(function () {
+          downloadBtn.disabled = false;
+          downloadBtn.textContent = oldLabel;
+          setMsg('image downloaded.', false);
+        })
+        .catch(function (error) {
+          downloadBtn.disabled = false;
+          downloadBtn.textContent = oldLabel;
+          setMsg(error && error.message ? error.message : 'Could not make the image.', true);
+        });
+    });
+  }
+  hookSavedDownloads();
 })();

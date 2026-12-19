@@ -6296,8 +6296,13 @@ html.player-open .player-vinyl .player-disc {
 .fm-saved-head {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 10px;
+}
+
+.fm-download-saved {
+  margin-left: auto;
 }
 
 .fm-saved-title {

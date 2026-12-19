@@ -1359,6 +1359,41 @@ function ocsJsonForClient(archive) {
   ).replace(/</g, '\\u003c');
 }
 
+function formationImageModel(formation) {
+  const rows = Array.isArray(formation.rows) && formation.rows.length
+    ? formation.rows
+    : (FORMATION_SHAPES.find((item) => item.id === formation.shape) || FORMATION_SHAPES[0]).rows;
+  const players = formation.players || [];
+  const captainKey = String(formation.captain || '').trim().toLowerCase();
+  let index = 0;
+  const rowCards = rows.map((row) =>
+    row.map((slotLabel) => {
+      const p = players[index] || null;
+      index++;
+      return {
+        slotLabel,
+        name: p && p.name ? p.name : '',
+        image: p && p.image ? p.image : '',
+        position: p && p.position ? p.position : '',
+        element: p && p.element ? p.element : '',
+        captain: !!(p && p.name && captainKey && p.name.toLowerCase() === captainKey),
+      };
+    })
+  );
+  const reserves = (formation.reserves || []).map((p) => ({
+    slotLabel: 'SUB',
+    name: p && p.name ? p.name : '',
+    image: p && p.image ? p.image : '',
+    position: p && p.position ? p.position : '',
+    element: p && p.element ? p.element : '',
+    captain: !!(p && p.name && captainKey && p.name.toLowerCase() === captainKey),
+  }));
+  const coach = formation.coach && formation.coach.name
+    ? { name: formation.coach.name, image: formation.coach.image || '' }
+    : null;
+  return { title: formation.title || formation.shape, rows: rowCards, reserves, coach };
+}
+
 function renderFormationsPage(archive) {
   const formations = archive.formations || [];
   const boards = formations
@@ -1367,8 +1402,10 @@ function renderFormationsPage(archive) {
         <header class="fm-saved-head">
           <h3 class="fm-saved-title">${esc(formation.title)}</h3>
           ${formation.name ? `<span class="team-shape-tag">${esc(formation.shape)}</span>` : ''}
+          <button type="button" class="btn btn-ghost btn-small fm-download-saved" data-fm-download-saved>download image</button>
         </header>
         ${renderFormationBoard(formation)}
+        <script type="application/json" data-fm-saved-model>${JSON.stringify(formationImageModel(formation)).replace(/</g, '\\u003c')}</script>
       </article>`
     )
     .join('\n');
@@ -1413,6 +1450,7 @@ function renderFormationsPage(archive) {
         </div>
       </div>
       <div class="fm-builder-actions">
+        <button type="button" class="btn btn-ghost" data-fm-download>download image</button>
         <button type="button" class="btn btn-primary" data-fm-save hidden>save formation</button>
         <p class="compose-hint" data-fm-msg role="status" aria-live="polite"></p>
       </div>
