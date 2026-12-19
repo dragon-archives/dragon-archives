@@ -1,4 +1,4 @@
-// Purple-to-green cursor trail.
+// Theme accent-colored cursor trail.
 // The Floradinn cursor images are applied with CSS; this script only adds the
 // short fading trail. Touch devices and reduced-motion users get no trail.
 
@@ -11,10 +11,10 @@
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   if (!finePointer.matches || reducedMotion.matches) return;
 
-  var MAX_DOTS = 24;
-  var MIN_STEP = 5;
-  var SPACING = 10;
-  var MAX_STEPS = 5;
+  var MAX_DOTS = 44;
+  var MIN_STEP = 2;
+  var SPACING = 5;
+  var MAX_STEPS = 80;
 
   var layer = document.createElement('div');
   layer.className = 'cursor-trail';
@@ -68,7 +68,7 @@
     var dist = Math.sqrt(dx * dx + dy * dy);
     if (dist < MIN_STEP) return;
 
-    var steps = Math.round(dist / SPACING);
+    var steps = Math.ceil(dist / SPACING);
     if (steps < 1) steps = 1;
     if (steps > MAX_STEPS) steps = MAX_STEPS;
     for (var i = 1; i <= steps; i++) {

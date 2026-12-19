@@ -5558,11 +5558,11 @@ body.tierlist-dragging {
 
 .cursor-trail-dot {
   position: absolute;
-  width: 12px;
-  height: 12px;
-  margin: -6px 0 0 -6px;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #8a54b8 0%, #189e7e 100%);
+  background: var(--accent);
   filter: blur(0.5px);
   opacity: 0;
   will-change: transform, opacity;

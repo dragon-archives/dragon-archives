@@ -270,7 +270,7 @@ If `assets/images/headers/` has no images, the home page uses the single `header
 
 ## Cursor
 
-On computers with a mouse, the site uses the Floradinn cursor set from `assets/cursors/` (normal, link, text, and unavailable pointers). A short trail of soft dots follows the pointer. Each dot fades out and blends from purple `#8A54B8` to green `#189E7E`. The trail script is `src/cursor.js`.
+On computers with a mouse, the site uses the Floradinn cursor set from `assets/cursors/` (normal, link, text, and unavailable pointers). A close trail of soft dots follows the pointer. The dots use the **accent** color of the theme in use, so they change with each theme preset and custom theme colors. The trail script is `src/cursor.js`.
 
 Touch devices keep their normal behavior. The trail is off when the system asks for reduced motion; the cursor images still show on desktop.
 
