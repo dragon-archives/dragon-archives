@@ -5180,7 +5180,7 @@
   function syncTeamFormationImage() {
     if (!teamFormationImageNote) return;
     var item = state.team.formationImage;
-    teamFormationImageNote.textContent = item ? 'formation picture ready: will upload with the team.' : '';
+    teamFormationImageNote.textContent = item ? 'formation picture ready: click "add formation" to put it on the list before you save.' : '';
     teamFormationImageNote.hidden = !item;
   }
 
@@ -5194,7 +5194,7 @@
   function syncTeamTacticImage() {
     if (!teamTacticImageNote) return;
     var item = state.team.tacticImage;
-    teamTacticImageNote.textContent = item ? 'tactic picture ready: will upload with the team.' : '';
+    teamTacticImageNote.textContent = item ? 'tactic picture ready: write the tactic name and click "add tactic" to put it on the list before you save.' : '';
     teamTacticImageNote.hidden = !item;
   }
 
@@ -5429,6 +5429,18 @@
     if (!name) {
       setFormMsg('Enter the team name before publishing.', 'error');
       if (teamNameInput) teamNameInput.focus();
+      return;
+    }
+    if (state.team.pendingImages > 0) {
+      setFormMsg('Wait for the picture to finish, then click "add formation" or "add tactic".', 'error');
+      return;
+    }
+    if (state.team.formationImage) {
+      setFormMsg('You picked a formation picture but did not add it. Click "add formation" first, then save again.', 'error');
+      return;
+    }
+    if (state.team.tacticImage) {
+      setFormMsg('You picked a tactic picture but did not add it. Write the tactic name and click "add tactic", then save again.', 'error');
       return;
     }
     var storyValue = teamStorySelect ? teamStorySelect.value : '';
