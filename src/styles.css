@@ -5584,6 +5584,34 @@ html.player-playing .player-btn .player-icon-play {
   border-color: var(--primary);
 }
 
+/* shuffle and loop toggles */
+
+.player-btn-mode {
+  width: 28px;
+  height: 28px;
+  color: var(--muted);
+  border-color: var(--line);
+}
+
+.player-btn-mode svg {
+  width: 13px;
+  height: 13px;
+}
+
+.player-btn-mode + .player-btn-mode {
+  margin-left: 0;
+}
+
+.player-btn-mode[aria-pressed="true"] {
+  color: var(--primary-ink);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.player-btn-mode[aria-pressed="true"]:hover {
+  background: var(--primary);
+}
+
 .player-controls {
   display: inline-flex;
   align-items: center;

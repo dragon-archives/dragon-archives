@@ -30,6 +30,8 @@
 
   var index = 0;
   var open = false;
+  var shuffle = false;
+  var loop = false;
   var pendingTime = 0;
   var pendingPlay = false;
   var lastSaved = 0;
@@ -53,6 +55,8 @@
       if (isFinite(time) && time > 0) pendingTime = time;
       pendingPlay = raw.playing === true;
       open = raw.open === true;
+      shuffle = raw.shuffle === true;
+      loop = raw.loop === true;
     } catch (error) {}
   }
 
@@ -65,6 +69,8 @@
           time: audio.currentTime || pendingTime || 0,
           playing: pendingPlay || !audio.paused,
           open: open,
+          shuffle: shuffle,
+          loop: loop,
         })
       );
       lastSaved = Date.now();
@@ -136,6 +142,26 @@
     });
   }
 
+  function syncModes() {
+    each('[data-player-shuffle]', function (button) {
+      button.setAttribute('aria-pressed', shuffle ? 'true' : 'false');
+      button.setAttribute('title', shuffle ? 'Shuffle is on' : 'Shuffle songs');
+      button.setAttribute('aria-label', shuffle ? 'Turn shuffle off' : 'Shuffle songs');
+    });
+    each('[data-player-loop]', function (button) {
+      button.setAttribute('aria-pressed', loop ? 'true' : 'false');
+      button.setAttribute('title', loop ? 'Loop is on' : 'Loop this song');
+      button.setAttribute('aria-label', loop ? 'Turn loop off' : 'Loop this song');
+    });
+  }
+
+  function randomIndex() {
+    if (tracks.length < 2) return index;
+    var pick = index;
+    while (pick === index) pick = Math.floor(Math.random() * tracks.length);
+    return pick;
+  }
+
   function syncOpen() {
     root.classList.toggle('player-open', open);
     if (!vinyl) return;
@@ -191,9 +217,15 @@
       audio.currentTime = 0;
       syncTime();
       save();
+    } else if (shuffle) {
+      selectTrack(randomIndex(), 0, true);
     } else {
       selectTrack(index - 1, 0, true);
     }
+  }
+
+  function nextTrack() {
+    selectTrack(shuffle ? randomIndex() : index + 1, 0, true);
   }
 
   function onSeek(range) {
@@ -248,8 +280,17 @@
   });
 
   audio.addEventListener('ended', function () {
-    // Auto-play the next song. After the last song, go back to the first.
-    selectTrack(index + 1, 0, true);
+    // Loop plays the same song again. Shuffle picks a random song.
+    // After the last song, go back to the first one.
+    if (loop) {
+      try {
+        audio.currentTime = 0;
+      } catch (error) {}
+      startPlayback();
+      syncTime();
+    } else {
+      nextTrack();
+    }
   });
 
   audio.addEventListener('timeupdate', function () {
@@ -281,7 +322,19 @@
       return;
     }
     if (target.closest('[data-player-next]')) {
-      selectTrack(index + 1, 0, true);
+      nextTrack();
+      return;
+    }
+    if (target.closest('[data-player-shuffle]')) {
+      shuffle = !shuffle;
+      syncModes();
+      save();
+      return;
+    }
+    if (target.closest('[data-player-loop]')) {
+      loop = !loop;
+      syncModes();
+      save();
       return;
     }
     if (target.closest('[data-player-tracks-toggle]')) {
@@ -332,6 +385,7 @@
 
   loadState();
   syncOpen();
+  syncModes();
   selectTrack(index, pendingTime, pendingPlay);
   syncPlaying();
   syncTime();

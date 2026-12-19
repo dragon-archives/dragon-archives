@@ -234,9 +234,9 @@ Cursor set: "Basic Floradinn Cursor Set" by Dashat (https://www.rw-designer.com/
 
 Every page has a small vinyl music player in the bottom right corner. The round record turns while a song plays and stops when paused. It stays in the corner as the visitor scrolls.
 
-Click the vinyl to open a small panel above it. The panel shows the song title and artist, the previous / play / next buttons, a seek bar with the time played and the song length, and a **tracks** button that opens the song list. Click the vinyl again (or press Escape) to fold the panel back to just the record. When a song ends, the next song starts by itself; after the last song, it goes back to the first one.
+Click the vinyl to open a small panel above it. The panel shows the song title and artist, the previous / play / next buttons, a shuffle button, a loop button, a seek bar with the time played and the song length, and a **tracks** button that opens the song list. Shuffle plays a random next song. Loop plays the same song again when it ends. Click the vinyl again (or press Escape) to fold the panel back to just the record. When a song ends, the next song starts by itself; after the last song, it goes back to the first one.
 
-The player remembers the song, the time played, whether it was playing, and whether the panel was open in the visitor's browser (key `zay-player`). When a visitor opens another page, the player returns to the same spot and tries to keep playing. If the browser blocks sound until a click, the visitor presses play to continue.
+The player remembers the song, the time played, whether it was playing, shuffle, loop, and whether the panel was open in the visitor's browser (key `zay-player`). When a visitor opens another page, the player returns to the same spot and tries to keep playing. If the browser blocks sound until a click, the visitor presses play to continue.
 
 Edit `content/music.json` to set the songs:
 
