@@ -1051,7 +1051,6 @@ function renderOcPage(archive, oc, ctx) {
   const facts = [];
   if (oc.pronouns) facts.push(['pronouns', esc(oc.pronouns)]);
   if (oc.age) facts.push(['age', esc(oc.age)]);
-  if (oc.role) facts.push(['role', esc(oc.role)]);
   if (oc.story) {
     facts.push([
       'story',
