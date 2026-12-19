@@ -23,6 +23,7 @@ export const OC_FIELD_GROUPS = [
     id: 'home',
     title: 'Career & Background',
     fields: [
+      { key: 'number', label: 'number', placeholder: '10' },
       { key: 'position', label: 'position', placeholder: 'Forward' },
       { key: 'element', label: 'element', placeholder: 'Wind' },
       { key: 'team', label: 'team', placeholder: 'Zero' },
