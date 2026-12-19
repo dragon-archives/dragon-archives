@@ -6145,6 +6145,80 @@ html.player-open .player-vinyl .player-disc {
   height: 20px;
 }
 
+.picker-btn--rich {
+  padding: 7px 10px;
+}
+
+.picker-option--rich {
+  padding: 6px 8px;
+}
+
+.picker-avatar {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  object-fit: cover;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+
+.picker-avatar--empty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-caps);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--heading);
+}
+
+.picker-rich-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+
+.picker-rich-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.picker-rich-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-size: 0.72rem;
+  line-height: 1.25;
+  color: var(--muted);
+}
+
+.picker-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.picker-chip img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+.picker-option .picker-text {
+  flex: 1 1 auto;
+  text-align: left;
+}
+
 /* ---------- teams page ---------- */
 
 .fm-star {

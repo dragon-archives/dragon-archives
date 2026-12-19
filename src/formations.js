@@ -289,11 +289,21 @@
     if (player) sourceValue = player.source === 'oc' ? 'oc:' + player.oc : '__custom';
     var ocOptions = data.ocs
       .map(function (oc) {
-        return '<option value="oc:' + esc(oc.slug) + '">' + esc(oc.name) + ' (wiki)</option>';
+        var posOpt = oc.position ? optionFor(data.positions, oc.position) : null;
+        var elOpt = oc.element ? optionFor(data.elements, oc.element) : null;
+        return (
+          '<option value="oc:' + esc(oc.slug) + '"' +
+          ' data-portrait="' + esc(oc.portrait || '') + '"' +
+          ' data-pos="' + esc(oc.position || '') + '"' +
+          (posOpt ? ' data-pos-icon="' + esc(posOpt.icon) + '"' : '') +
+          ' data-el="' + esc(oc.element || '') + '"' +
+          (elOpt ? ' data-el-icon="' + esc(elOpt.icon) + '"' : '') +
+          '>' + esc(oc.name) + '</option>'
+        );
       })
       .join('');
     var html =
-      '<select class="compose-input compose-select fm-source-select" data-fm-source>' +
+      '<select class="compose-input compose-select fm-source-select" data-fm-source data-picker data-picker-rich>' +
       '<option value="">empty</option>' +
       ocOptions +
       '<option value="__custom">other (custom photo + name)</option>' +

@@ -1731,7 +1731,15 @@ function renderComposePage(archive) {
     .map((fic) => `<option value="${esc(fic.slug)}">${esc(fic.title)}</option>`)
     .join('');
   const ocPickerOptions = (archive.ocs || [])
-    .map((oc) => `<option value="oc:${esc(oc.slug)}">${esc(oc.name)}</option>`)
+    .map((oc) => {
+      const pos = oc.fields ? oc.fields.position || '' : '';
+      const el = oc.fields ? oc.fields.element || '' : '';
+      const posIcon = pos ? optionIcon('position', pos) : '';
+      const elIcon = el ? optionIcon('element', el) : '';
+      return `<option value="oc:${esc(oc.slug)}" data-portrait="${esc(oc.portrait || '')}" data-pos="${esc(pos)}"${
+        posIcon ? ` data-pos-icon="${esc(posIcon)}"` : ''
+      } data-el="${esc(el)}"${elIcon ? ` data-el-icon="${esc(elIcon)}"` : ''}>${esc(oc.name)}</option>`;
+    })
     .join('');
   const ocChoiceFields = {
     gender: PICKER_OPTIONS.gender,
@@ -2115,7 +2123,7 @@ function renderComposePage(archive) {
               <div class="compose-row">
                 <div class="compose-field">
                   <label class="compose-label" for="compose-team-coach">Coach <span class="compose-opt">(optional)</span></label>
-                  <select class="compose-input compose-select" id="compose-team-coach" data-picker>
+                  <select class="compose-input compose-select" id="compose-team-coach" data-picker data-picker-rich>
                     <option value="">no coach</option>
                     ${ocPickerOptions}
                     <option value="__other">Other</option>
@@ -2133,7 +2141,7 @@ function renderComposePage(archive) {
               <div class="compose-field">
                 <label class="compose-label" for="compose-team-member">Team Members <span class="compose-opt">(no limit)</span></label>
                 <div class="compose-oc-gallery-add">
-                  <select class="compose-input compose-select" id="compose-team-member" data-picker>
+                  <select class="compose-input compose-select" id="compose-team-member" data-picker data-picker-rich>
                     <option value="">choose a character or Other…</option>
                     ${ocPickerOptions}
                     <option value="__other">Other</option>

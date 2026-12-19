@@ -21,16 +21,55 @@
     return opts[0] || null;
   }
 
+  function richContent(opt) {
+    var portrait = opt.getAttribute('data-portrait') || '';
+    var pos = opt.getAttribute('data-pos') || '';
+    var posIcon = opt.getAttribute('data-pos-icon') || '';
+    var el = opt.getAttribute('data-el') || '';
+    var elIcon = opt.getAttribute('data-el-icon') || '';
+    if (!portrait && !pos && !el) return '';
+    var label = opt.textContent.trim();
+    var avatar = portrait
+      ? '<img class="picker-avatar" src="' + escHtml(portrait) + '" alt="">'
+      : '<span class="picker-avatar picker-avatar--empty" aria-hidden="true">' + escHtml((label.slice(0, 1) || '?').toUpperCase()) + '</span>';
+    var chips = '';
+    if (pos) {
+      chips += '<span class="picker-chip">' + (posIcon ? '<img src="' + escHtml(posIcon) + '" alt="">' : '') + escHtml(pos) + '</span>';
+    }
+    if (el) {
+      chips += '<span class="picker-chip">' + (elIcon ? '<img src="' + escHtml(elIcon) + '" alt="">' : '') + escHtml(el) + '</span>';
+    }
+    return (
+      avatar +
+      '<span class="picker-rich-text"><span class="picker-rich-name">' + escHtml(label) + '</span>' +
+      (chips ? '<span class="picker-rich-meta">' + chips + '</span>' : '') +
+      '</span>'
+    );
+  }
+
+  function optionHtml(opt, rich) {
+    if (rich) {
+      var content = richContent(opt);
+      if (content) return { html: content, rich: true };
+    }
+    var icon = opt.getAttribute('data-icon') || '';
+    return {
+      html:
+        (icon ? '<img class="picker-icon" src="' + escHtml(icon) + '" alt="">' : '') +
+        '<span class="picker-text">' + escHtml(opt.textContent.trim()) + '</span>',
+      rich: false,
+    };
+  }
+
   function updateButton(select, wrap) {
     var btn = wrap.querySelector('.picker-btn');
     if (!btn) return;
     var opt = selectedOption(select);
-    var icon = opt ? opt.getAttribute('data-icon') || '' : '';
+    var rich = select.hasAttribute('data-picker-rich');
+    var rendered = opt ? optionHtml(opt, rich) : { html: '<span class="picker-text"></span>', rich: false };
     var label = opt ? opt.textContent.trim() : '';
-    btn.innerHTML =
-      (icon ? '<img class="picker-icon" src="' + escHtml(icon) + '" alt="">' : '') +
-      '<span class="picker-text">' + escHtml(label) + '</span>' +
-      '<span class="picker-arrow" aria-hidden="true">▾</span>';
+    btn.classList.toggle('picker-btn--rich', rendered.rich);
+    btn.innerHTML = rendered.html + '<span class="picker-arrow" aria-hidden="true">▾</span>';
     var name = select.getAttribute('aria-label') || select.id || 'option';
     btn.setAttribute('aria-label', name + ': ' + label);
   }
@@ -54,14 +93,15 @@
       if (opt.disabled) continue;
       var item = document.createElement('button');
       item.type = 'button';
-      item.className = 'picker-option' + (opt.value === select.value ? ' is-selected' : '');
+      var rendered = optionHtml(opt, select.hasAttribute('data-picker-rich'));
+      item.className =
+        'picker-option' +
+        (rendered.rich ? ' picker-option--rich' : '') +
+        (opt.value === select.value ? ' is-selected' : '');
       item.setAttribute('role', 'option');
       item.setAttribute('aria-selected', opt.value === select.value ? 'true' : 'false');
       item.setAttribute('data-value', opt.value);
-      var icon = opt.getAttribute('data-icon') || '';
-      item.innerHTML =
-        (icon ? '<img class="picker-icon" src="' + escHtml(icon) + '" alt="">' : '') +
-        '<span>' + escHtml(opt.textContent.trim()) + '</span>';
+      item.innerHTML = rendered.html;
       item.addEventListener('click', function (value) {
         return function () {
           select.value = value;
