@@ -1023,10 +1023,14 @@ function renderOcGallery(oc) {
       (item, index) => `<figure class="oc-gallery-item">
           <button type="button" class="oc-gallery-tile" data-gallery-open data-full="${esc(
             item.src
-          )}" data-alt="${esc(item.alt)}" aria-label="view gallery image ${index + 1} of ${items.length} full size">
+          )}" data-alt="${esc(item.alt)}"${
+            item.postSlug
+              ? ` data-title="${esc(item.title || 'untitled')}" data-caption="${esc(item.caption || '')}"`
+              : ''
+          } aria-label="view gallery image ${index + 1} of ${items.length} full size">
             <img src="${esc(item.src)}" alt="${esc(item.alt)}" loading="lazy">
           </button>
-          ${item.postSlug ? `<figcaption class="oc-gallery-cap"><a class="text-link" href="/#post-${esc(item.postSlug)}">from feed</a></figcaption>` : ''}
+          ${item.postSlug ? `<figcaption class="oc-gallery-cap"><a class="text-link" href="/#post-${esc(item.postSlug)}" target="_blank" rel="noopener">from feed</a></figcaption>` : ''}
         </figure>`
     )
     .join('');

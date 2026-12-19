@@ -454,10 +454,20 @@ export function build({ quiet = false } = {}) {
             src,
             alt: post.alt || post.title || `${oc.name} gallery image`,
             postSlug: post.slug,
+            title: post.title || '',
+            caption: post.caption || '',
           });
         }
       } else if (token.startsWith('/') || /^https?:\/\//.test(token)) {
-        items.push({ src: token, alt: `${oc.name} gallery image`, postSlug: '' });
+        let src = token;
+        if (token.startsWith('/') && !token.includes('?')) {
+          const file = join(ROOT, token.replace(/^\/+/, ''));
+          if (existsSync(file)) {
+            const hash = createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 8);
+            src = `${token}?v=${hash}`;
+          }
+        }
+        items.push({ src, alt: `${oc.name} gallery image`, postSlug: '', title: '', caption: '' });
       }
     }
     oc.gallery = items;
