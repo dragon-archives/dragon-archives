@@ -420,6 +420,7 @@ function renderPost(post, archive, ctx) {
     const images = postImages(post);
     content = `
       ${images.length ? postGallery(images, post.alt, post.title) : ''}
+      ${post.artist ? `<p class="post-artist">art by <span>${esc(post.artist)}</span></p>` : ''}
       ${post.title ? `<h2 class="post-title">${esc(post.title)}</h2>` : ''}
       ${post.captionHtml ? `<div class="post-caption">${post.captionHtml}</div>` : ''}`;
   } else if (post.type === 'quote') {
@@ -1014,6 +1015,27 @@ function renderWikiPage(archive, ctx) {
   });
 }
 
+function renderOcGallery(oc) {
+  const items = Array.isArray(oc.gallery) ? oc.gallery : [];
+  if (!items.length) return '';
+  const tiles = items
+    .map(
+      (item, index) => `<figure class="oc-gallery-item">
+          <button type="button" class="oc-gallery-tile" data-gallery-open data-full="${esc(
+            item.src
+          )}" data-alt="${esc(item.alt)}" aria-label="view gallery image ${index + 1} of ${items.length} full size">
+            <img src="${esc(item.src)}" alt="${esc(item.alt)}" loading="lazy">
+          </button>
+          ${item.postSlug ? `<figcaption class="oc-gallery-cap"><a class="text-link" href="/#post-${esc(item.postSlug)}">from feed</a></figcaption>` : ''}
+        </figure>`
+    )
+    .join('');
+  return `<section class="oc-gallery" aria-labelledby="oc-gallery-title">
+          <h2 class="oc-gallery-title" id="oc-gallery-title">gallery <span class="section-count">${items.length}</span></h2>
+          <div class="oc-gallery-grid" data-gallery>${tiles}</div>
+        </section>`;
+}
+
 function renderOcPage(archive, oc, ctx) {
   const fic = oc.story ? ctx.ficBySlug.get(oc.story) : null;
 
@@ -1078,6 +1100,7 @@ function renderOcPage(archive, oc, ctx) {
         </header>
         ${toc}
         <div class="prose prose--wiki">${oc.html}</div>
+        ${renderOcGallery(oc)}
         ${
           oc.backlinks && oc.backlinks.length
             ? `<footer class="backlinks">
@@ -1503,6 +1526,17 @@ function renderComposePage(archive) {
               <p class="compose-hint">Pick one or more images. JPG, PNG, WebP, or GIF. Big images are shrunk to 1600 px before upload. They show as a collage in the feed; click one to view them all full size.</p>
             </div>
             <div class="compose-field" data-for="image">
+              <label class="compose-label" for="compose-artist">artist <span class="compose-opt">(optional)</span></label>
+              <select class="compose-input compose-select" id="compose-artist" name="artist">
+                <option value="">choose one…</option>
+                <option value="Rue">Rue</option>
+                <option value="Crisis">Crisis</option>
+                <option value="__other">Other</option>
+              </select>
+              <input class="compose-input compose-other-input" id="compose-artist-other" type="text" maxlength="60" placeholder="write the artist name (optional)" aria-label="Other artist name" hidden>
+              <p class="compose-hint">Pick who made the art. If you pick Other, you can write a name, or leave it blank to show "Other".</p>
+            </div>
+            <div class="compose-field" data-for="image">
               <label class="compose-label" for="compose-alt">alt text <span class="compose-opt">(short description for screen readers)</span></label>
               <input class="compose-input" id="compose-alt" type="text" maxlength="200" placeholder="what is in the picture">
             </div>
@@ -1669,6 +1703,21 @@ function renderComposePage(archive) {
                 <label class="compose-label" for="compose-oc-portrait">Portrait <span class="compose-opt">(optional)</span></label>
                 <input class="compose-file" id="compose-oc-portrait" type="file" accept="image/png,image/jpeg,image/webp">
                 <p class="compose-hint">JPG, PNG, or WebP. Shrunk to 1600 px before upload.</p>
+              </div>
+              <div class="compose-field">
+                <label class="compose-label" for="compose-oc-gallery-files">gallery photos <span class="compose-opt">(optional, up to 10 images)</span></label>
+                <input class="compose-file" id="compose-oc-gallery-files" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+                <p class="compose-hint">Add other pictures of this character, like ref sheets, outfits, or extra art. JPG, PNG, WebP, or GIF. Big images are shrunk to 1600 px before upload. They show in a gallery under the character text on the wiki page.</p>
+              </div>
+              <div class="compose-field">
+                <label class="compose-label" for="compose-oc-gallery-post">link a feed post <span class="compose-opt">(optional)</span></label>
+                <div class="compose-oc-gallery-add">
+                  <select class="compose-input compose-select" id="compose-oc-gallery-post"><option value="">choose an image post…</option></select>
+                  <button type="button" class="btn btn-ghost btn-small" data-oc-gallery-add>add post</button>
+                </div>
+                <p class="compose-hint" data-oc-gallery-note hidden></p>
+                <ul class="compose-oc-gallery-list" data-oc-gallery-list hidden></ul>
+                <p class="compose-hint">The gallery holds up to 10 images in total.</p>
               </div>
               <div class="compose-field">
                 <label class="compose-label" for="compose-oc-text">Character Text</label>

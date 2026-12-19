@@ -1431,6 +1431,20 @@ button.tag:hover,
   font-size: 0.95rem;
 }
 
+.post-artist {
+  margin-top: 6px;
+  font-family: var(--font-caps);
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.post-artist span {
+  font-weight: 600;
+  color: var(--heading);
+}
+
 .post-caption p + p {
   margin-top: 0.7em;
 }
@@ -2828,6 +2842,74 @@ a.reader-nav-btn:hover {
   box-shadow: var(--card-shadow);
 }
 
+/* ---------- OC wiki gallery ---------- */
+
+.oc-gallery {
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.oc-gallery-title {
+  margin-bottom: 12px;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--heading);
+}
+
+.oc-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.oc-gallery-item {
+  margin: 0;
+}
+
+.oc-gallery-tile {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  overflow: hidden;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: zoom-in;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.oc-gallery-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.25s ease;
+}
+
+.oc-gallery-tile:hover {
+  border-color: var(--primary);
+  box-shadow: var(--card-shadow);
+}
+
+.oc-gallery-tile:hover img {
+  transform: scale(1.03);
+}
+
+.oc-gallery-tile:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.oc-gallery-cap {
+  margin-top: 4px;
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-align: center;
+}
+
 /* ---------- theme panel ---------- */
 
 .theme-overlay {
@@ -3677,6 +3759,72 @@ body.theme-open {
 .compose-hint.is-ok {
   color: var(--heading);
   font-weight: 600;
+}
+
+.compose-other-input[hidden] {
+  display: none;
+}
+
+.compose-oc-gallery-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.compose-oc-gallery-add .compose-select {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.compose-oc-gallery-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.compose-oc-gallery-list[hidden] {
+  display: none;
+}
+
+.compose-oc-gallery-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+
+.compose-oc-gallery-thumb {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  background: var(--surface-2);
+  border-radius: 5px;
+  border: 1px solid var(--line);
+}
+
+.compose-oc-gallery-thumb--empty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.compose-oc-gallery-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.84rem;
+  color: var(--ink);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .compose-check {

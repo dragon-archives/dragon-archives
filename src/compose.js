@@ -101,6 +101,13 @@
   var ocTagsInput = byId('compose-oc-tags');
   var ocPortraitInput = byId('compose-oc-portrait');
   var ocTextInput = byId('compose-oc-text');
+  var artistSelect = byId('compose-artist');
+  var artistOtherInput = byId('compose-artist-other');
+  var ocGalleryInput = byId('compose-oc-gallery-files');
+  var ocGalleryPostSelect = byId('compose-oc-gallery-post');
+  var ocGalleryAddBtn = root.querySelector('[data-oc-gallery-add]');
+  var ocGalleryList = root.querySelector('[data-oc-gallery-list]');
+  var ocGalleryNote = root.querySelector('[data-oc-gallery-note]');
   var ocErrorFields = {
     name: ocNameInput,
     kind: ocKindSelect,
@@ -140,6 +147,11 @@
     portraitUrl: '',
     portraitBusy: false,
     portraitRun: 0,
+    gallery: [],
+    galleryBusy: 0,
+    gallerySeq: 0,
+    galleryPosts: null,
+    galleryPostsLoading: false,
     chapterPhotoPreviews: {},
     chapterPhotoBusy: false,
     chapterPhotoRun: 0,
@@ -205,6 +217,9 @@
   function draftHasImages() {
     if (state.images && state.images.length) return true;
     if (state.cover || state.portrait) return true;
+    if (state.galleryBusy) return true;
+    if (state.gallery && state.gallery.length) return true;
+    if (ocGalleryInput && ocGalleryInput.files && ocGalleryInput.files.length) return true;
     if (state.chapterPhotoBusy) return true;
     if (imageInput && imageInput.files && imageInput.files.length) return true;
     if (storyCoverInput && storyCoverInput.files && storyCoverInput.files.length) return true;
@@ -227,6 +242,8 @@
         caption: captionInput ? captionInput.value : '',
         fanart: !!(fanartCheck && fanartCheck.checked),
         pin: !!(pinCheck && pinCheck.checked),
+        artist: artistSelect ? artistSelect.value : '',
+        artistOther: artistOtherInput ? artistOtherInput.value : '',
         tags: tagsInput ? tagsInput.value : '',
       };
     }
@@ -262,6 +279,7 @@
         short: ocShortInput ? ocShortInput.value : '',
         tags: ocTagsInput ? ocTagsInput.value : '',
         text: ocTextInput ? ocTextInput.value : '',
+        gallery: ocGallerySlugList(),
       };
     }
     return null;
@@ -278,6 +296,8 @@
         trimText(fields.alt) ||
         trimText(fields.caption) ||
         trimText(fields.tags) ||
+        trimText(fields.artist) ||
+        trimText(fields.artistOther) ||
         fields.fanart ||
         fields.pin
       );
@@ -300,7 +320,8 @@
         trimText(fields.story) ||
         trimText(fields.color) ||
         trimText(fields.short) ||
-        trimText(fields.tags)
+        trimText(fields.tags) ||
+        (Array.isArray(fields.gallery) && fields.gallery.length)
       ) {
         return true;
       }
@@ -430,6 +451,15 @@
       setDraftValue(noteInput, fields.note);
       setDraftValue(altInput, fields.alt);
       setDraftValue(captionInput, fields.caption);
+      if (artistSelect) {
+        var draftArtist = typeof fields.artist === 'string' ? fields.artist : '';
+        artistSelect.value =
+          draftArtist === 'Rue' || draftArtist === 'Crisis' || draftArtist === '__other'
+            ? draftArtist
+            : '';
+      }
+      setDraftValue(artistOtherInput, fields.artistOther);
+      syncArtistOther();
       setDraftValue(tagsInput, fields.tags);
       if (ficSelect && typeof fields.fic === 'string') {
         ficSelect.value = fields.fic;
@@ -497,6 +527,16 @@
       setDraftValue(ocShortInput, fields.short);
       setDraftValue(ocTagsInput, fields.tags);
       setDraftValue(ocTextInput, fields.text);
+      if (Array.isArray(fields.gallery)) {
+        clearOcGallery();
+        fields.gallery.forEach(function (slug) {
+          if (typeof slug === 'string' && slug) {
+            state.gallery.push({ id: nextGalleryId(), kind: 'post', slug: slug, url: '', title: '' });
+          }
+        });
+        if (state.gallery.length) loadGalleryPosts();
+        syncOcGallery();
+      }
     }
     updatePreview();
   }
@@ -994,6 +1034,7 @@
     if (fields.portrait) lines.push('portrait: ' + fields.portrait);
     if (fields.color) lines.push('color: "' + fields.color + '"');
     if (fields.short) lines.push('short: ' + yamlScalar(fields.short));
+    if (fields.gallery && fields.gallery.length) lines.push('gallery: [' + fields.gallery.join(', ') + ']');
     if (fields.tags && fields.tags.length) lines.push('tags: [' + fields.tags.join(', ') + ']');
     lines.push('---');
     return lines.join('\n') + '\n\n' + String(fields.body || '').replace(/\r\n/g, '\n').trim() + '\n';
@@ -1433,6 +1474,7 @@
     }
     renderDraftsList();
     updatePreview();
+    if (state.mode === 'oc') loadGalleryPosts();
   }
 
   function connect() {
@@ -1537,6 +1579,7 @@
     updatePublishLabel();
     updatePreview();
     if (mode === 'story') syncStoryFields();
+    if (mode === 'oc') loadGalleryPosts();
   }
 
   function syncStoryFields() {
@@ -1736,6 +1779,7 @@
       '<div class="prose prose--post">' +
       mdBlock(stripEmptyOcSections(text)) +
       '</div>' +
+      ocGalleryPreviewHtml() +
       (tags.length
         ? '<footer class="post-foot"><div class="tags">' +
           tags
@@ -1790,10 +1834,14 @@
       var alt = altInput ? altInput.value.trim() : '';
       var caption = captionInput ? captionInput.value : '';
       var previewImages = imageSrcs();
+      var previewArtist = readArtist();
       content =
         (previewImages.length
           ? galleryPreview(previewImages, alt || title || 'artwork')
           : '<figure class="post-art"><div style="padding:38px 16px;text-align:center;color:var(--muted);font-size:0.85rem">choose an image to see it here</div></figure>') +
+        (previewArtist
+          ? '<p class="post-artist">art by <span>' + esc(previewArtist) + '</span></p>'
+          : '') +
         (title ? '<h2 class="post-title">' + esc(title) + '</h2>' : '') +
         (caption.trim() ? '<div class="post-caption">' + mdBlock(caption) + '</div>' : '');
     } else if (type === 'fic') {
@@ -2146,6 +2194,288 @@
     }
     state.portrait = null;
     state.portraitUrl = '';
+  }
+
+  /* ---------- image post artist ---------- */
+
+  function syncArtistOther() {
+    if (!artistOtherInput) return;
+    var other = !!(artistSelect && artistSelect.value === '__other');
+    artistOtherInput.hidden = !other;
+    if (!other) artistOtherInput.value = '';
+  }
+
+  function readArtist() {
+    var choice = artistSelect ? artistSelect.value : '';
+    if (!choice) return '';
+    if (choice === '__other') {
+      var name = artistOtherInput ? artistOtherInput.value.replace(/\s+/g, ' ').trim() : '';
+      return name || 'Other';
+    }
+    return choice;
+  }
+
+  /* ---------- OC wiki gallery ---------- */
+
+  function nextGalleryId() {
+    state.gallerySeq = (state.gallerySeq || 0) + 1;
+    return 'g' + state.gallerySeq;
+  }
+
+  function ocGallerySlugList() {
+    return (state.gallery || [])
+      .filter(function (item) {
+        return item.kind === 'post' && item.slug;
+      })
+      .map(function (item) {
+        return item.slug;
+      });
+  }
+
+  function ocGalleryLabel(item, index) {
+    if (item.kind === 'post') {
+      return 'feed post: ' + (item.title || item.slug);
+    }
+    if (item.kind === 'image') {
+      return 'photo: ' + String(item.path || '').split('/').pop();
+    }
+    return 'photo: ' + (item.name || 'image ' + (index + 1));
+  }
+
+  function syncOcGallery() {
+    var items = state.gallery || [];
+    if (ocGalleryNote) {
+      var note = '';
+      if (state.galleryBusy) note = 'preparing gallery images…';
+      else if (items.length) note = items.length + ' of 10 images in the gallery';
+      if (items.length >= 10) note = 'the gallery is full (10 of 10 images).';
+      ocGalleryNote.textContent = note;
+      ocGalleryNote.hidden = !note;
+      ocGalleryNote.className = 'compose-hint' + (items.length >= 10 ? ' is-error' : '');
+    }
+    if (!ocGalleryList) return;
+    ocGalleryList.innerHTML = '';
+    ocGalleryList.hidden = !items.length;
+    items.forEach(function (item, index) {
+      var li = document.createElement('li');
+      li.className = 'compose-oc-gallery-item';
+      if (item.url) {
+        var img = document.createElement('img');
+        img.className = 'compose-oc-gallery-thumb';
+        img.src = item.url;
+        img.alt = '';
+        li.appendChild(img);
+      } else {
+        var ph = document.createElement('span');
+        ph.className = 'compose-oc-gallery-thumb compose-oc-gallery-thumb--empty';
+        ph.textContent = '#' + (index + 1);
+        li.appendChild(ph);
+      }
+      var nameEl = document.createElement('span');
+      nameEl.className = 'compose-oc-gallery-name';
+      nameEl.textContent = ocGalleryLabel(item, index);
+      li.appendChild(nameEl);
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'link-btn';
+      remove.setAttribute('data-oc-gallery-remove', item.id);
+      remove.textContent = 'remove';
+      li.appendChild(remove);
+      ocGalleryList.appendChild(li);
+    });
+  }
+
+  function clearOcGallery() {
+    (state.gallery || []).forEach(function (item) {
+      if (item.kind === 'new' && item.url) {
+        try {
+          URL.revokeObjectURL(item.url);
+        } catch (error) {}
+      }
+    });
+    state.gallery = [];
+    state.galleryBusy = 0;
+    if (ocGalleryInput) ocGalleryInput.value = '';
+    syncOcGallery();
+  }
+
+  function resolveGalleryPostItems() {
+    var posts = state.galleryPosts || [];
+    (state.gallery || []).forEach(function (item) {
+      if (item.kind !== 'post') return;
+      for (var i = 0; i < posts.length; i++) {
+        if (posts[i].slug === item.slug) {
+          item.url = posts[i].image || item.url || '';
+          item.title = posts[i].title || item.title || '';
+          break;
+        }
+      }
+    });
+  }
+
+  function fillGalleryPostSelect() {
+    if (!ocGalleryPostSelect) return;
+    var posts = state.galleryPosts || [];
+    var current = ocGalleryPostSelect.value;
+    if (!posts.length) {
+      ocGalleryPostSelect.innerHTML = '<option value="">no image posts yet</option>';
+      return;
+    }
+    ocGalleryPostSelect.innerHTML =
+      '<option value="">choose an image post…</option>' +
+      posts
+        .map(function (post) {
+          return '<option value="' + esc(post.slug) + '">' + esc(post.label) + '</option>';
+        })
+        .join('');
+    if (
+      current &&
+      posts.some(function (post) {
+        return post.slug === current;
+      })
+    ) {
+      ocGalleryPostSelect.value = current;
+    }
+  }
+
+  function loadGalleryPosts() {
+    if (!ocGalleryPostSelect || !state.token) return;
+    if (state.galleryPosts) {
+      resolveGalleryPostItems();
+      fillGalleryPostSelect();
+      syncOcGallery();
+      return;
+    }
+    if (state.galleryPostsLoading) return;
+    state.galleryPostsLoading = true;
+    ocGalleryPostSelect.innerHTML = '<option value="">loading image posts…</option>';
+    api('/repos/' + REPO + '/contents/content/posts?ref=' + encodeURIComponent(BRANCH))
+      .then(function (res) {
+        if (res.status === 404) return [];
+        if (!res.ok) throw new Error(apiError(res));
+        var files = (res.data || [])
+          .filter(function (entry) {
+            return entry && entry.type === 'file' && /\.json$/i.test(entry.name);
+          })
+          .sort(function (a, b) {
+            return b.name.localeCompare(a.name);
+          });
+        return Promise.all(
+          files.map(function (entry) {
+            return api(
+              '/repos/' + REPO + '/contents/' + encodeURI(entry.path) + '?ref=' + encodeURIComponent(BRANCH)
+            ).then(function (fileRes) {
+              if (!fileRes.ok) return null;
+              var data = null;
+              try {
+                data = JSON.parse(
+                  b64ToUtf8(
+                    fileRes.data && typeof fileRes.data.content === 'string' ? fileRes.data.content : ''
+                  )
+                );
+              } catch (error) {
+                data = null;
+              }
+              if (!data || data.type !== 'image') return null;
+              var image =
+                (Array.isArray(data.images) && data.images.length ? data.images[0] : data.image) || '';
+              if (!image) return null;
+              return {
+                slug: entry.name.replace(/\.json$/i, ''),
+                image: image,
+                title: data.title || data.caption || '',
+                label: postSummary(data, entry.name),
+              };
+            });
+          })
+        );
+      })
+      .then(function (items) {
+        state.galleryPostsLoading = false;
+        state.galleryPosts = items.filter(Boolean);
+        resolveGalleryPostItems();
+        fillGalleryPostSelect();
+        syncOcGallery();
+        updatePreview();
+      })
+      .catch(function (error) {
+        state.galleryPostsLoading = false;
+        if (ocGalleryPostSelect) {
+          ocGalleryPostSelect.innerHTML = '<option value="">could not load image posts</option>';
+        }
+        setFormMsg(
+          error && error.message ? error.message : 'Could not load feed posts from GitHub.',
+          'error'
+        );
+      });
+  }
+
+  function addGalleryPost() {
+    if (!ocGalleryPostSelect) return;
+    var slug = ocGalleryPostSelect.value;
+    if (!slug) {
+      setFormMsg('Pick an image post to add to the gallery.', 'error');
+      return;
+    }
+    if ((state.gallery || []).length >= 10) {
+      setFormMsg('The gallery can hold up to 10 images. Remove one first.', 'error');
+      return;
+    }
+    var posts = state.galleryPosts || [];
+    var post = null;
+    for (var i = 0; i < posts.length; i++) {
+      if (posts[i].slug === slug) post = posts[i];
+    }
+    if (!post) {
+      setFormMsg('Could not find that post. Reload the page and try again.', 'error');
+      return;
+    }
+    var exists = (state.gallery || []).some(function (item) {
+      return item.kind === 'post' && item.slug === slug;
+    });
+    if (exists) {
+      setFormMsg('That post is already in the gallery.', 'error');
+      return;
+    }
+    state.gallery.push({
+      id: nextGalleryId(),
+      kind: 'post',
+      slug: slug,
+      url: post.image,
+      title: post.title || '',
+    });
+    ocGalleryPostSelect.value = '';
+    setFormMsg('', '');
+    syncOcGallery();
+    updatePreview();
+    queueDraftSave();
+  }
+
+  function ocGalleryPreviewHtml() {
+    var items = (state.gallery || []).filter(function (item) {
+      return !!item.url;
+    });
+    if (!items.length) return '';
+    return (
+      '<section class="oc-gallery">' +
+      '<h2 class="oc-gallery-title">gallery <span class="section-count">' +
+      state.gallery.length +
+      '</span></h2>' +
+      '<div class="oc-gallery-grid">' +
+      items
+        .map(function (item) {
+          var alt = item.kind === 'post' ? item.title || 'feed post' : item.name || 'gallery image';
+          return (
+            '<figure class="oc-gallery-item"><span class="oc-gallery-tile"><img src="' +
+            esc(item.url) +
+            '" alt="' +
+            esc(alt) +
+            '"></span></figure>'
+          );
+        })
+        .join('') +
+      '</div></section>'
+    );
   }
 
   /* ---------- edit and delete ---------- */
@@ -2522,6 +2852,18 @@
     if (noteInput) noteInput.value = data.note || '';
     if (altInput) altInput.value = data.alt || '';
     if (captionInput) captionInput.value = data.caption || '';
+    var savedArtist = typeof data.artist === 'string' ? data.artist.trim() : '';
+    if (artistSelect) {
+      artistSelect.value =
+        savedArtist === 'Rue' || savedArtist === 'Crisis' ? savedArtist : savedArtist ? '__other' : '';
+    }
+    if (artistOtherInput) {
+      artistOtherInput.value =
+        savedArtist && savedArtist !== 'Rue' && savedArtist !== 'Crisis' && savedArtist !== 'Other'
+          ? savedArtist
+          : '';
+    }
+    syncArtistOther();
     if (tagsInput) tagsInput.value = Array.isArray(data.tags) ? data.tags.join(', ') : '';
     if (fanartCheck) {
       fanartCheck.checked =
@@ -2738,6 +3080,31 @@
         if (ocTextInput) ocTextInput.value = parsed.body || '';
         if (ocPortraitInput) ocPortraitInput.value = '';
         clearPortrait();
+        clearOcGallery();
+        var savedGallery = Array.isArray(data.gallery) ? data.gallery : [];
+        savedGallery.forEach(function (token) {
+          if (typeof token !== 'string' || !token) return;
+          if (token.indexOf('post:') === 0) {
+            state.gallery.push({
+              id: nextGalleryId(),
+              kind: 'post',
+              slug: token.slice(5),
+              url: '',
+              title: '',
+            });
+          } else if (token.charAt(0) === '/' || /^https?:\/\//.test(token)) {
+            state.gallery.push({
+              id: nextGalleryId(),
+              kind: 'image',
+              path: token,
+              url: token,
+              title: '',
+            });
+          }
+        });
+        resolveGalleryPostItems();
+        if (state.galleryPosts) fillGalleryPostSelect();
+        syncOcGallery();
         setFormMsg('', '');
         showEditingBanner('editing character: ' + (data.name || ocLabelFromFile(item.name)));
         restoreEditDraft(currentDraftKey());
@@ -3002,6 +3369,9 @@
     if (ocKindSelect) ocKindSelect.value = '';
     if (ocCreatorSelect) ocCreatorSelect.value = '';
     if (ocPortraitInput) ocPortraitInput.value = '';
+    if (artistSelect) artistSelect.value = '';
+    if (artistOtherInput) artistOtherInput.value = '';
+    if (ocGalleryPostSelect) ocGalleryPostSelect.value = '';
     if (imageInput) imageInput.value = '';
     state.imagesBusy = 0;
     if (fanartCheck) fanartCheck.checked = false;
@@ -3011,8 +3381,10 @@
     clearImages();
     clearCover();
     clearPortrait();
+    clearOcGallery();
     clearChapterPhotoPreviews();
     clearOcErrors();
+    syncArtistOther();
     updatePublishLabel();
     updatePreview();
   }
@@ -3050,7 +3422,7 @@
     if (event) event.preventDefault();
     if (state.publishing) return;
     if (state.mode === 'manage') return;
-    if (state.imagesBusy > 0 || state.coverBusy || state.portraitBusy || state.chapterPhotoBusy) {
+    if (state.imagesBusy > 0 || state.coverBusy || state.portraitBusy || state.chapterPhotoBusy || state.galleryBusy > 0) {
       setFormMsg('Wait for the image to finish preparing, then publish.', 'error');
       return;
     }
@@ -3204,6 +3576,8 @@
       if (title) post.title = title;
       if (alt) post.alt = alt;
       if (caption) post.caption = caption;
+      var artistName = readArtist();
+      if (artistName) post.artist = artistName;
     } else if (type === 'fic') {
       post.fic = ficSlug;
       if (note) post.note = note;
@@ -3683,6 +4057,42 @@
     });
   }
 
+  function uploadOcGallery(label) {
+    if (!state.gallery || !state.gallery.length) return Promise.resolve([]);
+    var seed = ocSeedName() + '-gallery';
+    var counter = 0;
+    var tokens = [];
+    var chain = Promise.resolve();
+    state.gallery.forEach(function (item) {
+      chain = chain.then(function () {
+        if (item.kind === 'post') {
+          if (item.slug) tokens.push('post:' + item.slug);
+          return null;
+        }
+        if (item.kind === 'image') {
+          if (item.path) tokens.push(item.path);
+          return null;
+        }
+        if (item.kind !== 'new' || !item.blob) return null;
+        function chooseName() {
+          counter++;
+          var candidate = seed + '-' + counter + '.' + item.ext;
+          return fileExists('assets/images/' + candidate).then(function (found) {
+            if (found) return chooseName();
+            var path = 'assets/images/' + candidate;
+            return uploadImageFile(item.blob, path, 'Add gallery image for ' + label).then(function () {
+              tokens.push('/' + path);
+            });
+          });
+        }
+        return chooseName();
+      });
+    });
+    return chain.then(function () {
+      return tokens.slice(0, 10);
+    });
+  }
+
   function publishOc() {
     clearOcErrors();
     var firstInvalid = null;
@@ -3724,6 +4134,7 @@
       tags: readOcTags(),
       body: ocTextInput ? ocTextInput.value : '',
       portrait: '',
+      gallery: [],
     };
     var editingOc = state.editing && state.editing.kind === 'oc' ? state.editing : null;
 
@@ -3733,6 +4144,10 @@
       uploadPortrait(name)
         .then(function (portraitPath) {
           fields.portrait = state.portrait ? portraitPath : editingOc.existingPortrait || '';
+          return uploadOcGallery(name);
+        })
+        .then(function (galleryTokens) {
+          fields.gallery = galleryTokens;
           return putFile(
             editingOc.path,
             ocMarkdown(fields),
@@ -3782,6 +4197,10 @@
       })
       .then(function (portraitPath) {
         if (portraitPath) fields.portrait = portraitPath;
+        return uploadOcGallery(name);
+      })
+      .then(function (galleryTokens) {
+        if (galleryTokens.length) fields.gallery = galleryTokens;
         return putFile(
           'content/ocs/' + chosen + '.md',
           ocMarkdown(fields),
@@ -4069,6 +4488,98 @@
           ocPortraitInput.value = '';
           updatePreview();
         });
+    });
+  }
+
+  if (artistSelect) {
+    artistSelect.addEventListener('change', function () {
+      syncArtistOther();
+      updatePreview();
+    });
+  }
+
+  if (ocGalleryInput) {
+    ocGalleryInput.addEventListener('change', function () {
+      var files = ocGalleryInput.files ? Array.prototype.slice.call(ocGalleryInput.files) : [];
+      if (!files.length) return;
+      for (var gi = 0; gi < files.length; gi++) {
+        if (!/^image\//.test(files[gi].type)) {
+          setFormMsg('That file is not an image. Pick a JPG, PNG, WebP, or GIF.', 'error');
+          ocGalleryInput.value = '';
+          return;
+        }
+      }
+      var current = (state.gallery || []).length;
+      if (current + files.length > 10) {
+        setFormMsg(
+          'The gallery can hold up to 10 images. Remove some first, then pick ' +
+            Math.max(0, 10 - current) +
+            ' or fewer.',
+          'error'
+        );
+        ocGalleryInput.value = '';
+        return;
+      }
+      state.galleryBusy = files.length;
+      syncOcGallery();
+      setFormMsg(
+        files.length > 1 ? 'preparing ' + files.length + ' gallery images…' : 'preparing gallery image…',
+        ''
+      );
+      Promise.all(files.map(prepareImage))
+        .then(function (outs) {
+          state.galleryBusy = 0;
+          var notes = [];
+          outs.forEach(function (out, index) {
+            state.gallery.push({
+              id: nextGalleryId(),
+              kind: 'new',
+              blob: out.blob,
+              ext: out.ext,
+              url: URL.createObjectURL(out.blob),
+              name: files[index].name || 'image ' + (index + 1),
+            });
+            if (out.note && notes.indexOf(out.note) === -1) notes.push(out.note);
+          });
+          ocGalleryInput.value = '';
+          setFormMsg(notes.join(' '), '');
+          syncOcGallery();
+          updatePreview();
+          queueDraftSave();
+        })
+        .catch(function (error) {
+          state.galleryBusy = 0;
+          ocGalleryInput.value = '';
+          syncOcGallery();
+          setFormMsg(
+            error && error.message ? error.message : 'Could not read that image. Try another file.',
+            'error'
+          );
+        });
+    });
+  }
+
+  if (ocGalleryAddBtn) ocGalleryAddBtn.addEventListener('click', addGalleryPost);
+
+  if (ocGalleryList) {
+    ocGalleryList.addEventListener('click', function (event) {
+      var btn = event.target && event.target.closest ? event.target.closest('[data-oc-gallery-remove]') : null;
+      if (!btn) return;
+      var id = btn.getAttribute('data-oc-gallery-remove');
+      state.gallery = (state.gallery || []).filter(function (item) {
+        if (item.id === id) {
+          if (item.kind === 'new' && item.url) {
+            try {
+              URL.revokeObjectURL(item.url);
+            } catch (error) {}
+          }
+          return false;
+        }
+        return true;
+      });
+      syncOcGallery();
+      updatePreview();
+      queueDraftSave();
     });
   }
 

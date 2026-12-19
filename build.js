@@ -147,6 +147,7 @@ function loadPosts() {
         title: data.title || '',
         text: data.text || '',
         caption: data.caption || '',
+        artist: typeof data.artist === 'string' ? data.artist.trim() : '',
         note: data.note || '',
         images,
         image: images[0] || '',
@@ -264,6 +265,11 @@ function loadOcs() {
         creator: /other|not.?zay/i.test(String(data.creator || 'zay')) ? 'others' : 'zay',
         story: data.story || '',
         portrait: data.portrait || '',
+        gallery: Array.isArray(data.gallery)
+          ? data.gallery
+              .filter((item) => typeof item === 'string' && item.trim())
+              .map((item) => item.trim())
+          : [],
         color: /^#[0-9a-fA-F]{3,8}$/.test(String(data.color || ''))
           ? String(data.color)
           : '',
@@ -431,6 +437,29 @@ export function build({ quiet = false } = {}) {
 
   for (const oc of ocs) {
     oc.art = art.filter((post) => post.tags.includes(`oc:${oc.slug}`));
+  }
+
+  // --- OC gallery: uploaded image paths and linked feed posts (max 10) ---
+  const postBySlug = new Map(posts.map((post) => [post.slug, post]));
+  for (const oc of ocs) {
+    const items = [];
+    for (const token of oc.gallery || []) {
+      if (items.length >= 10) break;
+      if (token.startsWith('post:')) {
+        const post = postBySlug.get(token.slice(5));
+        const src = post ? post.images[0] || post.image || '' : '';
+        if (post && src) {
+          items.push({
+            src,
+            alt: post.alt || post.title || `${oc.name} gallery image`,
+            postSlug: post.slug,
+          });
+        }
+      } else if (token.startsWith('/') || /^https?:\/\//.test(token)) {
+        items.push({ src: token, alt: `${oc.name} gallery image`, postSlug: '' });
+      }
+    }
+    oc.gallery = items;
   }
 
   // --- output ---
