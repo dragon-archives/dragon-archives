@@ -85,8 +85,35 @@
     select.dispatchEvent(ev);
   }
 
-  function buildMenu(select, menu) {
+  function optionSearchText(opt) {
+    return [opt.textContent.trim(), opt.getAttribute('data-pos') || '', opt.getAttribute('data-el') || '']
+      .join(' ')
+      .toLowerCase();
+  }
+
+  function buildMenu(select, menu, query) {
     menu.innerHTML = '';
+    var searchable = select.hasAttribute('data-picker-search');
+    var input = null;
+    var empty = null;
+    if (searchable) {
+      var bar = document.createElement('div');
+      bar.className = 'picker-search-wrap';
+      input = document.createElement('input');
+      input.type = 'search';
+      input.className = 'picker-search';
+      input.placeholder = 'search by name, position, or element…';
+      input.setAttribute('aria-label', 'Search options');
+      input.value = query || '';
+      bar.appendChild(input);
+      menu.appendChild(bar);
+      empty = document.createElement('p');
+      empty.className = 'picker-empty';
+      empty.textContent = 'no matches.';
+      empty.hidden = true;
+      menu.appendChild(empty);
+    }
+    var items = [];
     var opts = select.options || [];
     for (var i = 0; i < opts.length; i++) {
       var opt = opts[i];
@@ -101,6 +128,7 @@
       item.setAttribute('role', 'option');
       item.setAttribute('aria-selected', opt.value === select.value ? 'true' : 'false');
       item.setAttribute('data-value', opt.value);
+      item.setAttribute('data-search', optionSearchText(opt));
       item.innerHTML = rendered.html;
       item.addEventListener('click', function (value) {
         return function () {
@@ -112,6 +140,47 @@
         };
       }(opt.value));
       menu.appendChild(item);
+      items.push(item);
+    }
+    var applyFilter = function () {
+      var parts = (input ? input.value : '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+      var shown = 0;
+      for (var j = 0; j < items.length; j++) {
+        var hay = items[j].getAttribute('data-search') || '';
+        var ok = parts.every(function (part) {
+          return hay.indexOf(part) !== -1;
+        });
+        items[j].hidden = !ok;
+        if (ok) shown++;
+      }
+      if (empty) empty.hidden = shown !== 0;
+    };
+    if (input) {
+      input.addEventListener('input', applyFilter);
+      input.addEventListener('keydown', function (event) {
+        if (event.key === 'ArrowDown' || event.key === 'Enter') {
+          var first = null;
+          for (var k = 0; k < items.length; k++) {
+            if (!items[k].hidden) {
+              first = items[k];
+              break;
+            }
+          }
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            if (first) first.click();
+          } else if (first) {
+            event.preventDefault();
+            first.focus();
+          }
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          closeMenu();
+          var btn = select._pickerWrap ? select._pickerWrap.querySelector('.picker-btn') : null;
+          if (btn) btn.focus();
+        }
+      });
+      applyFilter();
     }
   }
 
@@ -131,10 +200,12 @@
     var btn = wrap.querySelector('.picker-btn');
     if (!menu || !btn) return;
     if (openWrap && openWrap !== wrap) closeMenu();
-    buildMenu(select, menu);
+    buildMenu(select, menu, '');
     menu.hidden = false;
     btn.setAttribute('aria-expanded', 'true');
     openWrap = wrap;
+    var searchInput = menu.querySelector('.picker-search');
+    if (searchInput) searchInput.focus();
   }
 
   function upgradeSelect(select) {
@@ -167,7 +238,19 @@
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
         openPicker(select, wrap);
-        var items = menu.querySelectorAll('.picker-option');
+        var input = menu.querySelector('.picker-search');
+        if (input) {
+          if (event.key === 'ArrowUp') {
+            var visible = Array.prototype.slice.call(menu.querySelectorAll('.picker-option')).filter(function (item) {
+              return !item.hidden;
+            });
+            if (visible.length) visible[visible.length - 1].focus();
+          }
+          return;
+        }
+        var items = Array.prototype.slice.call(menu.querySelectorAll('.picker-option')).filter(function (item) {
+          return !item.hidden;
+        });
         if (items.length) {
           var idx = event.key === 'ArrowUp' ? items.length - 1 : 0;
           if (select.value) {
@@ -180,18 +263,29 @@
       }
     });
     menu.addEventListener('keydown', function (event) {
-      var items = Array.prototype.slice.call(menu.querySelectorAll('.picker-option'));
+      var items = Array.prototype.slice.call(menu.querySelectorAll('.picker-option')).filter(function (item) {
+        return !item.hidden;
+      });
       var current = items.indexOf(document.activeElement);
+      var input = menu.querySelector('.picker-search');
       if (event.key === 'Escape') {
         event.preventDefault();
         closeMenu();
         btn.focus();
       } else if (event.key === 'ArrowDown') {
         event.preventDefault();
-        if (items.length) items[(current + 1 + items.length) % items.length].focus();
+        if (!items.length) return;
+        if (current === -1) items[0].focus();
+        else items[(current + 1) % items.length].focus();
       } else if (event.key === 'ArrowUp') {
         event.preventDefault();
-        if (items.length) items[(current - 1 + items.length) % items.length].focus();
+        if (current === 0 && input) {
+          input.focus();
+        } else if (items.length) {
+          items[(current - 1 + items.length) % items.length].focus();
+        } else if (input) {
+          input.focus();
+        }
       } else if (event.key === 'Tab') {
         closeMenu();
       }

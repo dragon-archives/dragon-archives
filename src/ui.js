@@ -2123,7 +2123,7 @@ function renderComposePage(archive) {
               <div class="compose-row">
                 <div class="compose-field">
                   <label class="compose-label" for="compose-team-coach">Coach <span class="compose-opt">(optional)</span></label>
-                  <select class="compose-input compose-select" id="compose-team-coach" data-picker data-picker-rich>
+                  <select class="compose-input compose-select" id="compose-team-coach" data-picker data-picker-rich data-picker-search>
                     <option value="">no coach</option>
                     ${ocPickerOptions}
                     <option value="__other">Other</option>
@@ -2141,7 +2141,7 @@ function renderComposePage(archive) {
               <div class="compose-field">
                 <label class="compose-label" for="compose-team-member">Team Members <span class="compose-opt">(no limit)</span></label>
                 <div class="compose-oc-gallery-add">
-                  <select class="compose-input compose-select" id="compose-team-member" data-picker data-picker-rich>
+                  <select class="compose-input compose-select" id="compose-team-member" data-picker data-picker-rich data-picker-search>
                     <option value="">choose a character or Other…</option>
                     ${ocPickerOptions}
                     <option value="__other">Other</option>

@@ -6219,6 +6219,37 @@ html.player-open .player-vinyl .player-disc {
   text-align: left;
 }
 
+.picker-search-wrap {
+  position: sticky;
+  top: -4px;
+  z-index: 1;
+  padding: 2px 2px 4px;
+  background: var(--surface);
+}
+
+.picker-search {
+  width: 100%;
+  padding: 8px 10px;
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.picker-search:focus {
+  outline: 2px solid var(--accent, var(--heading));
+  outline-offset: 1px;
+}
+
+.picker-empty {
+  margin: 4px 6px 6px;
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
 /* ---------- teams page ---------- */
 
 .fm-star {

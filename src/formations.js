@@ -303,7 +303,7 @@
       })
       .join('');
     var html =
-      '<select class="compose-input compose-select fm-source-select" data-fm-source data-picker data-picker-rich>' +
+      '<select class="compose-input compose-select fm-source-select" data-fm-source data-picker data-picker-rich data-picker-search>' +
       '<option value="">empty</option>' +
       ocOptions +
       '<option value="__custom">other (custom photo + name)</option>' +
