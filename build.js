@@ -271,6 +271,13 @@ function loadOcs() {
               .filter((item) => typeof item === 'string' && item.trim())
               .map((item) => item.trim())
           : [],
+        galleryCaptions: Array.isArray(data.gallery_captions)
+          ? data.gallery_captions.map((item) =>
+              item === null || item === undefined || typeof item === 'object'
+                ? ''
+                : String(item).trim()
+            )
+          : [],
         color: /^#[0-9a-fA-F]{3,8}$/.test(String(data.color || ''))
           ? String(data.color)
           : '',
@@ -444,7 +451,10 @@ export function build({ quiet = false } = {}) {
   const postBySlug = new Map(posts.map((post) => [post.slug, post]));
   for (const oc of ocs) {
     const items = [];
-    for (const token of oc.gallery || []) {
+    const tokens = oc.gallery || [];
+    const captions = oc.galleryCaptions || [];
+    for (let index = 0; index < tokens.length; index++) {
+      const token = tokens[index];
       if (items.length >= 10) break;
       if (token.startsWith('post:')) {
         const post = postBySlug.get(token.slice(5));
@@ -467,7 +477,13 @@ export function build({ quiet = false } = {}) {
             src = `${token}?v=${hash}`;
           }
         }
-        items.push({ src, alt: `${oc.name} gallery image`, postSlug: '', title: '', caption: '' });
+        items.push({
+          src,
+          alt: `${oc.name} gallery image`,
+          postSlug: '',
+          title: '',
+          caption: captions[index] || '',
+        });
       }
     }
     oc.gallery = items;

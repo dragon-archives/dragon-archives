@@ -1050,7 +1050,19 @@
     if (fields.artist) lines.push('artist: ' + yamlScalar(fields.artist));
     if (fields.color) lines.push('color: "' + fields.color + '"');
     if (fields.short) lines.push('short: ' + yamlScalar(fields.short));
-    if (fields.gallery && fields.gallery.length) lines.push('gallery: [' + fields.gallery.join(', ') + ']');
+    if (fields.gallery && fields.gallery.length) {
+      lines.push('gallery: [' + fields.gallery.join(', ') + ']');
+      var captions = fields.captions || [];
+      var hasCaption = captions.some(function (text) {
+        return !!String(text || '').trim();
+      });
+      if (hasCaption) {
+        lines.push('gallery_captions:');
+        fields.gallery.forEach(function (_, index) {
+          lines.push('  - ' + (yamlScalar(captions[index] || '') || '""'));
+        });
+      }
+    }
     if (fields.tags && fields.tags.length) lines.push('tags: [' + fields.tags.join(', ') + ']');
     lines.push('---');
     return lines.join('\n') + '\n\n' + String(fields.body || '').replace(/\r\n/g, '\n').trim() + '\n';
@@ -1063,12 +1075,28 @@
       var close = body.indexOf('\n---', 4);
       if (close !== -1) {
         var lines = body.slice(4, close).split('\n');
+        var currentList = null;
         for (var i = 0; i < lines.length; i++) {
+          var listMatch = /^\s+-\s+(.*)$/.exec(lines[i]);
+          if (listMatch && currentList) {
+            var listValue = listMatch[1].trim();
+            if (/^".*"$/.test(listValue) || /^'.*'$/.test(listValue)) listValue = listValue.slice(1, -1);
+            currentList.push(listValue);
+            continue;
+          }
           var pair = /^([A-Za-z0-9_-]+):\s*(.*)$/.exec(lines[i]);
           if (!pair) continue;
           var key = pair[1];
           var value = String(pair[2] || '').trim();
-          if (value.charAt(0) === '[' && value.charAt(value.length - 1) === ']') {
+          currentList = null;
+          if (
+            value === '' &&
+            i + 1 < lines.length &&
+            /^\s+-\s+/.test(lines[i + 1])
+          ) {
+            data[key] = [];
+            currentList = data[key];
+          } else if (value.charAt(0) === '[' && value.charAt(value.length - 1) === ']') {
             data[key] = value
               .slice(1, -1)
               .split(',')
@@ -2311,6 +2339,17 @@
       nameEl.className = 'compose-oc-gallery-name';
       nameEl.textContent = ocGalleryLabel(item, index);
       li.appendChild(nameEl);
+      if (item.kind !== 'post') {
+        var capInput = document.createElement('input');
+        capInput.type = 'text';
+        capInput.className = 'compose-input compose-oc-gallery-caption';
+        capInput.maxLength = 140;
+        capInput.placeholder = 'caption (optional)';
+        capInput.value = typeof item.caption === 'string' ? item.caption : '';
+        capInput.setAttribute('data-oc-gallery-caption', item.id);
+        capInput.setAttribute('aria-label', 'caption for ' + ocGalleryLabel(item, index));
+        li.appendChild(capInput);
+      }
       var remove = document.createElement('button');
       remove.type = 'button';
       remove.className = 'link-btn';
@@ -2343,6 +2382,7 @@
         if (posts[i].slug === item.slug) {
           item.url = posts[i].image || item.url || '';
           item.title = posts[i].title || item.title || '';
+          item.caption = posts[i].caption || item.caption || '';
           break;
         }
       }
@@ -2419,7 +2459,8 @@
               return {
                 slug: entry.name.replace(/\.json$/i, ''),
                 image: image,
-                title: data.title || data.caption || '',
+                title: data.title || '',
+                caption: data.caption || '',
                 label: postSummary(data, entry.name),
               };
             });
@@ -2479,6 +2520,7 @@
       slug: slug,
       url: post.image,
       title: post.title || '',
+      caption: post.caption || '',
     });
     ocGalleryPostSelect.value = '';
     setFormMsg('', '');
@@ -2501,12 +2543,16 @@
       items
         .map(function (item) {
           var alt = item.kind === 'post' ? item.title || 'feed post' : item.name || 'gallery image';
+          var cap =
+            item.kind === 'post' ? item.caption || item.title || '' : String(item.caption || '').trim();
           return (
             '<figure class="oc-gallery-item"><span class="oc-gallery-tile"><img src="' +
             esc(item.url) +
             '" alt="' +
             esc(alt) +
-            '"></span></figure>'
+            '"></span>' +
+            (cap ? '<figcaption class="oc-gallery-cap">' + esc(cap) + '</figcaption>' : '') +
+            '</figure>'
           );
         })
         .join('') +
@@ -3130,7 +3176,8 @@
         clearPortrait();
         clearOcGallery();
         var savedGallery = Array.isArray(data.gallery) ? data.gallery : [];
-        savedGallery.forEach(function (token) {
+        var savedCaptions = Array.isArray(data.gallery_captions) ? data.gallery_captions : [];
+        savedGallery.forEach(function (token, galleryIndex) {
           if (typeof token !== 'string' || !token) return;
           if (token.indexOf('post:') === 0) {
             state.gallery.push({
@@ -3139,6 +3186,7 @@
               slug: token.slice(5),
               url: '',
               title: '',
+              caption: '',
             });
           } else if (token.charAt(0) === '/' || /^https?:\/\//.test(token)) {
             state.gallery.push({
@@ -3147,6 +3195,7 @@
               path: token,
               url: token,
               title: '',
+              caption: typeof savedCaptions[galleryIndex] === 'string' ? savedCaptions[galleryIndex] : '',
             });
           }
         });
@@ -4112,16 +4161,17 @@
     if (!state.gallery || !state.gallery.length) return Promise.resolve([]);
     var seed = ocSeedName() + '-gallery';
     var counter = 0;
-    var tokens = [];
+    var entries = [];
     var chain = Promise.resolve();
     state.gallery.forEach(function (item) {
       chain = chain.then(function () {
+        var caption = item.kind === 'post' ? '' : String(item.caption || '').trim();
         if (item.kind === 'post') {
-          if (item.slug) tokens.push('post:' + item.slug);
+          if (item.slug) entries.push({ token: 'post:' + item.slug, caption: '' });
           return null;
         }
         if (item.kind === 'image') {
-          if (item.path) tokens.push(item.path);
+          if (item.path) entries.push({ token: item.path, caption: caption });
           return null;
         }
         if (item.kind !== 'new' || !item.blob) return null;
@@ -4132,7 +4182,7 @@
             if (found) return chooseName();
             var path = 'assets/images/' + candidate;
             return uploadImageFile(item.blob, path, 'Add gallery image for ' + label).then(function () {
-              tokens.push('/' + path);
+              entries.push({ token: '/' + path, caption: caption });
             });
           });
         }
@@ -4140,7 +4190,7 @@
       });
     });
     return chain.then(function () {
-      return tokens.slice(0, 10);
+      return entries.slice(0, 10);
     });
   }
 
@@ -4187,6 +4237,7 @@
       body: ocTextInput ? ocTextInput.value : '',
       portrait: '',
       gallery: [],
+      captions: [],
     };
     var editingOc = state.editing && state.editing.kind === 'oc' ? state.editing : null;
 
@@ -4198,8 +4249,13 @@
           fields.portrait = state.portrait ? portraitPath : editingOc.existingPortrait || '';
           return uploadOcGallery(name);
         })
-        .then(function (galleryTokens) {
-          fields.gallery = galleryTokens;
+        .then(function (galleryItems) {
+          fields.gallery = galleryItems.map(function (entry) {
+            return entry.token;
+          });
+          fields.captions = galleryItems.map(function (entry) {
+            return entry.caption;
+          });
           return putFile(
             editingOc.path,
             ocMarkdown(fields),
@@ -4251,8 +4307,13 @@
         if (portraitPath) fields.portrait = portraitPath;
         return uploadOcGallery(name);
       })
-      .then(function (galleryTokens) {
-        if (galleryTokens.length) fields.gallery = galleryTokens;
+      .then(function (galleryItems) {
+        fields.gallery = galleryItems.map(function (entry) {
+          return entry.token;
+        });
+        fields.captions = galleryItems.map(function (entry) {
+          return entry.caption;
+        });
         return putFile(
           'content/ocs/' + chosen + '.md',
           ocMarkdown(fields),
@@ -4597,6 +4658,7 @@
               ext: out.ext,
               url: URL.createObjectURL(out.blob),
               name: files[index].name || 'image ' + (index + 1),
+              caption: '',
             });
             if (out.note && notes.indexOf(out.note) === -1) notes.push(out.note);
           });
@@ -4621,6 +4683,16 @@
   if (ocGalleryAddBtn) ocGalleryAddBtn.addEventListener('click', addGalleryPost);
 
   if (ocGalleryList) {
+    ocGalleryList.addEventListener('input', function (event) {
+      var el = event.target;
+      if (!el || !el.getAttribute) return;
+      var id = el.getAttribute('data-oc-gallery-caption');
+      if (!id) return;
+      (state.gallery || []).forEach(function (item) {
+        if (item.id === id) item.caption = el.value;
+      });
+      updatePreview();
+    });
     ocGalleryList.addEventListener('click', function (event) {
       var btn = event.target && event.target.closest ? event.target.closest('[data-oc-gallery-remove]') : null;
       if (!btn) return;

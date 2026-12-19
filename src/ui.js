@@ -1022,20 +1022,19 @@ function renderOcGallery(oc) {
   const items = Array.isArray(oc.gallery) ? oc.gallery : [];
   if (!items.length) return '';
   const tiles = items
-    .map(
-      (item, index) => `<figure class="oc-gallery-item">
+    .map((item, index) => {
+      const tileCaption = item.caption || (item.postSlug ? item.title : '');
+      return `<figure class="oc-gallery-item">
           <button type="button" class="oc-gallery-tile" data-gallery-open data-full="${esc(
             item.src
-          )}" data-alt="${esc(item.alt)}"${
-            item.postSlug
-              ? ` data-title="${esc(item.title || 'untitled')}" data-caption="${esc(item.caption || '')}"`
-              : ''
+          )}" data-alt="${esc(item.alt)}"${item.title ? ` data-title="${esc(item.title)}"` : ''}${
+            item.caption ? ` data-caption="${esc(item.caption)}"` : ''
           } aria-label="view gallery image ${index + 1} of ${items.length} full size">
             <img src="${esc(item.src)}" alt="${esc(item.alt)}" loading="lazy">
           </button>
-          ${item.postSlug ? `<figcaption class="oc-gallery-cap"><a class="text-link" href="/#post-${esc(item.postSlug)}" target="_blank" rel="noopener">from feed</a></figcaption>` : ''}
-        </figure>`
-    )
+          ${tileCaption ? `<figcaption class="oc-gallery-cap">${esc(tileCaption)}</figcaption>` : ''}
+        </figure>`;
+    })
     .join('');
   return `<section class="oc-gallery" aria-labelledby="oc-gallery-title">
           <h2 class="oc-gallery-title" id="oc-gallery-title">gallery <span class="section-count">${items.length}</span></h2>
@@ -1726,7 +1725,7 @@ function renderComposePage(archive) {
               <div class="compose-field">
                 <label class="compose-label" for="compose-oc-gallery-files">gallery photos <span class="compose-opt">(optional, up to 10 images)</span></label>
                 <input class="compose-file" id="compose-oc-gallery-files" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
-                <p class="compose-hint">Add other pictures of this character, like ref sheets, outfits, or extra art. JPG, PNG, WebP, or GIF. Big images are shrunk to 1600 px before upload. They show in a gallery under the character text on the wiki page.</p>
+                <p class="compose-hint">Add other pictures of this character, like ref sheets, outfits, or extra art. JPG, PNG, WebP, or GIF. Big images are shrunk to 1600 px before upload. They show in a gallery under the character text on the wiki page. Each photo can get a caption under it; captions show on the wiki page and in the viewer.</p>
               </div>
               <div class="compose-field">
                 <label class="compose-label" for="compose-oc-gallery-post">link a feed post <span class="compose-opt">(optional)</span></label>
@@ -1736,7 +1735,7 @@ function renderComposePage(archive) {
                 </div>
                 <p class="compose-hint" data-oc-gallery-note hidden></p>
                 <ul class="compose-oc-gallery-list" data-oc-gallery-list hidden></ul>
-                <p class="compose-hint">The gallery holds up to 10 images in total.</p>
+                <p class="compose-hint">Linked posts use the post's own title and caption. The gallery holds up to 10 images in total.</p>
               </div>
               <div class="compose-field">
                 <label class="compose-label" for="compose-oc-text">Character Text</label>

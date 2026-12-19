@@ -2949,11 +2949,13 @@ a.reader-nav-btn:hover {
 
 .oc-gallery-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 14px 10px;
 }
 
 .oc-gallery-item {
+  display: flex;
+  flex-direction: column;
   margin: 0;
 }
 
@@ -2993,10 +2995,11 @@ a.reader-nav-btn:hover {
 }
 
 .oc-gallery-cap {
-  margin-top: 4px;
-  font-size: 0.72rem;
-  color: var(--muted);
-  text-align: center;
+  margin-top: 6px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 /* ---------- theme panel ---------- */
@@ -3880,6 +3883,7 @@ body.theme-open {
 
 .compose-oc-gallery-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   padding: 6px 8px;
@@ -3896,6 +3900,12 @@ body.theme-open {
   background: var(--surface-2);
   border-radius: 5px;
   border: 1px solid var(--line);
+}
+
+.compose-oc-gallery-caption {
+  flex: 1 1 100%;
+  padding: 5px 9px;
+  font-size: 0.82rem;
 }
 
 .compose-oc-gallery-thumb--empty {
