@@ -2,6 +2,7 @@
 
 import { escapeHtml as esc, renderInline } from './markdown.js';
 import { OC_FIELD_GROUPS, OC_FIELDS } from './oc-fields.js';
+import { FORMATION_SHAPES, PICKER_OPTIONS, TEAM_TACTICS, pickerOptionFor } from './formations-data.js';
 
 const MONTHS = [
   'jan', 'feb', 'mar', 'apr', 'may', 'jun',
@@ -241,6 +242,8 @@ function layout(archive, { title = '', description = '', active = '', body = '',
     ['stories', '/stories/', 'stories'],
     ['fanart', '/fanart/', 'fanart'],
     ['wiki', '/wiki/', 'wiki'],
+    ['teams', '/teams/', 'teams'],
+    ['formations', '/formations/', 'formations'],
     ['chart', '/chart/', 'chart'],
     ['tiers', '/tierlist/', 'tiers'],
   ];
@@ -1164,6 +1167,268 @@ function renderOcPage(archive, oc, ctx) {
   });
 }
 
+/* ---------- teams & formations ---------- */
+
+function optionIcon(group, value) {
+  const opt = pickerOptionFor(group, value);
+  return opt && opt.icon ? opt.icon : '';
+}
+
+function playerCard(player, opts = {}) {
+  const p = player || {};
+  const cap = !!opts.captain;
+  const label = p.name || opts.slotLabel || 'player';
+  const photo = p.image
+    ? `<img src="${esc(p.image)}" alt="${esc(label)}" loading="lazy">`
+    : p.name
+      ? `<span class="fm-card-fallback" aria-hidden="true">${esc(String(label).slice(0, 1).toUpperCase() || '?')}</span>`
+      : `<span class="fm-card-fallback fm-card-fallback--pos" aria-hidden="true">${esc(opts.slotLabel || '?')}</span>`;
+  const nameInner = p.name
+    ? p.href
+      ? `<a class="fm-card-link" href="${p.href}">${esc(p.name)}</a>`
+      : esc(p.name)
+    : opts.slotLabel
+      ? `<span class="fm-card-empty">${esc(opts.slotLabel)}</span>`
+      : '&nbsp;';
+  const meta = [];
+  if (p.position) {
+    const icon = optionIcon('position', p.position);
+    meta.push(
+      `<span class="fm-card-meta-item" title="${esc(p.position)}">${icon ? `<img src="${esc(icon)}" alt="">` : ''}<span>${esc(p.position)}</span></span>`
+    );
+  }
+  if (p.element) {
+    const icon = optionIcon('element', p.element);
+    meta.push(
+      `<span class="fm-card-meta-item" title="${esc(p.element)}">${icon ? `<img src="${esc(icon)}" alt="">` : ''}<span>${esc(p.element)}</span></span>`
+    );
+  }
+  return `<article class="fm-card${p.name || p.image ? '' : ' fm-card--empty'}${cap ? ' is-captain' : ''}">
+        <div class="fm-card-photo">${photo}</div>
+        <div class="fm-card-plate">
+          <span class="fm-card-name">${nameInner}${cap ? '<span class="fm-star" aria-label="captain" title="captain">★</span>' : ''}</span>
+          ${meta.length ? `<span class="fm-card-meta">${meta.join('')}</span>` : ''}
+        </div>
+      </article>`;
+}
+
+function renderFormationBoard(formation) {
+  const rows = Array.isArray(formation.rows) && formation.rows.length
+    ? formation.rows
+    : (FORMATION_SHAPES.find((item) => item.id === formation.shape) || FORMATION_SHAPES[0]).rows;
+  const players = formation.players || [];
+  const captainKey = String(formation.captain || '').trim().toLowerCase();
+  let index = 0;
+  const rowsHtml = rows
+    .map(
+      (row) => `<div class="fm-row">${row
+        .map((slotLabel) => {
+          const p = players[index] || null;
+          index++;
+          const isCap = !!(p && p.name && captainKey && p.name.toLowerCase() === captainKey);
+          return playerCard(p, { captain: isCap, slotLabel });
+        })
+        .join('')}</div>`
+    )
+    .join('');
+  const reserves = (formation.reserves || [])
+    .map((p) => {
+      const isCap = !!(p && p.name && captainKey && p.name.toLowerCase() === captainKey);
+      return playerCard(p, { captain: isCap, slotLabel: 'SUB' });
+    })
+    .join('');
+  const coach = formation.coach && formation.coach.name ? formation.coach : null;
+  return `<div class="fm-board">
+      <div class="fm-pitch">
+        <div class="fm-pitch-rows">${rowsHtml}</div>
+      </div>
+      ${reserves ? `<div class="fm-reserves"><span class="fm-panel-pill">reserves</span><div class="fm-reserves-row">${reserves}</div></div>` : ''}
+      ${coach ? `<div class="fm-coach"><span class="fm-panel-pill fm-panel-pill--manager">manager</span><div class="fm-row">${playerCard({ name: coach.name, image: coach.image, href: coach.href, position: 'Coach' })}</div></div>` : ''}
+    </div>`;
+}
+
+function teamRefHtml(ref) {
+  if (!ref || !ref.name) return '';
+  const label = esc(ref.name);
+  return ref.href ? `<a class="text-link" href="${ref.href}">${label}</a>` : label;
+}
+
+function renderTeamsPage(archive, ctx) {
+  const teams = archive.teams || [];
+  const cards = teams
+    .map((team) => {
+      const fic = team.story ? ctx.ficBySlug.get(team.story) : null;
+      const storyHtml = team.story
+        ? fic
+          ? `<a class="text-link" href="${fic.href}">${esc(fic.title)}</a>`
+          : esc(team.story)
+        : '';
+      const captainName = team.captain && team.captain.name ? team.captain.name.toLowerCase() : '';
+      const members = team.members
+        .map((member) => {
+          const isCap = !!(captainName && member.name && member.name.toLowerCase() === captainName);
+          return `<li class="team-member${isCap ? ' is-captain' : ''}">${
+            member.image
+              ? `<img class="team-member-face" src="${esc(member.image)}" alt="" loading="lazy">`
+              : ''
+          }<span class="team-member-name">${teamRefHtml(member)}${isCap ? '<span class="fm-star" aria-label="captain" title="captain">★</span>' : ''}</span></li>`;
+        })
+        .join('');
+      const facts = [];
+      if (storyHtml) facts.push(`<div class="fact"><dt>story</dt><dd>${storyHtml}</dd></div>`);
+      if (team.coach && team.coach.name) facts.push(`<div class="fact"><dt>coach</dt><dd>${teamRefHtml(team.coach)}</dd></div>`);
+      if (team.captain && team.captain.name) {
+        facts.push(`<div class="fact"><dt>captain</dt><dd>${teamRefHtml(team.captain)} <span class="fm-star" aria-label="captain">★</span></dd></div>`);
+      }
+      if (team.tactics) facts.push(`<div class="fact"><dt>tactics</dt><dd>${esc(team.tactics)}</dd></div>`);
+      const formations = team.formations.length
+        ? `<div class="team-block">
+            <h3 class="infobox-label">formations used</h3>
+            <div class="team-formations">${team.formations
+              .map((f) => {
+                const rows = f.rows || null;
+                const diagram = rows
+                  ? `<div class="team-pitch-mini" aria-hidden="true">${rows
+                      .map((row) => `<div class="team-pitch-mini-row">${row.map((slot) => `<span>${esc(slot)}</span>`).join('')}</div>`)
+                      .join('')}</div>`
+                  : '';
+                return `<figure class="team-formation">${diagram}<figcaption><strong>${esc(f.title)}</strong>${
+                  f.name ? `<span class="team-shape-tag">${esc(f.shape)}</span>` : ''
+                }</figcaption></figure>`;
+              })
+              .join('')}</div>
+          </div>`
+        : '';
+      const kit = team.kit.length
+        ? `<div class="team-block">
+            <h3 class="infobox-label">kit / uniform</h3>
+            <div class="team-kit-grid" data-gallery>${team.kit
+              .map(
+                (src, index) =>
+                  `<button type="button" class="oc-gallery-tile" data-gallery-open data-full="${esc(src)}" data-alt="${esc(
+                    team.name
+                  )} kit photo ${index + 1}" aria-label="view kit photo ${index + 1} of ${team.kit.length} full size"><img src="${esc(src)}" alt="${esc(
+                    team.name
+                  )} kit photo ${index + 1}" loading="lazy"></button>`
+              )
+              .join('')}</div>
+          </div>`
+        : '';
+      return `<article class="team-card">
+          <header class="team-card-head">
+            <h2 class="team-name">${esc(team.name)}</h2>
+          </header>
+          ${facts.length ? `<dl class="facts team-facts">${facts.join('')}</dl>` : ''}
+          ${members ? `<div class="team-block"><h3 class="infobox-label">team members</h3><ul class="team-members">${members}</ul></div>` : ''}
+          ${formations}
+          ${kit}
+        </article>`;
+    })
+    .join('\n');
+
+  const body = `
+    ${pageHead({
+      eyebrow: 'The Teams',
+      title: 'Teams & Clubs',
+      lead: 'Football teams from the stories: their coaches, captains, members, formations, tactics, and kits.',
+    })}
+    ${
+      teams.length
+        ? `<div class="team-list">${cards}</div>`
+        : `<p class="empty-note">no teams yet. add one in the <a class="text-link" href="/compose/">compose page</a> under <strong>team</strong>.</p>`
+    }`;
+
+  return layout(archive, {
+    title: 'teams',
+    description: 'Football teams from the stories.',
+    active: 'teams',
+    body,
+  });
+}
+
+function ocsJsonForClient(archive) {
+  return JSON.stringify(
+    (archive.ocs || []).map((oc) => ({
+      slug: oc.slug,
+      name: oc.name,
+      portrait: oc.portrait || '',
+      position: oc.fields ? oc.fields.position || '' : '',
+      element: oc.fields ? oc.fields.element || '' : '',
+      href: oc.href,
+    }))
+  ).replace(/</g, '\\u003c');
+}
+
+function renderFormationsPage(archive) {
+  const formations = archive.formations || [];
+  const boards = formations
+    .map(
+      (formation) => `<article class="fm-saved">
+        <header class="fm-saved-head">
+          <h3 class="fm-saved-title">${esc(formation.title)}</h3>
+          ${formation.name ? `<span class="team-shape-tag">${esc(formation.shape)}</span>` : ''}
+        </header>
+        ${renderFormationBoard(formation)}
+      </article>`
+    )
+    .join('\n');
+
+  const clientData = JSON.stringify({
+    shapes: FORMATION_SHAPES,
+    positions: PICKER_OPTIONS.position,
+    elements: PICKER_OPTIONS.element,
+    ocs: (archive.ocs || []).map((oc) => ({
+      slug: oc.slug,
+      name: oc.name,
+      portrait: oc.portrait || '',
+      position: oc.fields ? oc.fields.position || '' : '',
+      element: oc.fields ? oc.fields.element || '' : '',
+      href: oc.href,
+    })),
+  }).replace(/</g, '\\u003c');
+
+  const body = `
+    ${pageHead({
+      eyebrow: 'The Formation Board',
+      title: 'Formations',
+      lead: 'Saved line-ups on the pitch. Scroll down to build your own team.',
+    })}
+    <section class="fm-saved-list" aria-label="Saved formations">
+      <h2 class="section-title">saved formations <span class="section-count">${formations.length}</span></h2>
+      ${formations.length ? `<div class="fm-saved-grid">${boards}</div>` : '<p class="empty-note">no formations yet. build one below and save it.</p>'}
+    </section>
+    <section class="fm-builder" data-fm-builder data-repo="${esc(archive.site.repo || 'dragon-archives/dragon-archives')}" aria-label="Formation builder">
+      <div class="fm-builder-head">
+        <p class="eyebrow">formation maker</p>
+        <h2 class="section-title">build a formation</h2>
+        <p class="fm-builder-lead">Pick a formation, fill the slots with wiki characters or your own photos and names, then choose a captain, reserves, and a coach. Connect on the <a class="text-link" href="/compose/">compose page</a> to save it to the site.</p>
+      </div>
+      <div class="fm-builder-layout">
+        <div class="fm-builder-controls" data-fm-controls>
+          <p class="compose-hint">loading the builder…</p>
+        </div>
+        <div class="fm-builder-preview">
+          <h3 class="fm-preview-title">preview</h3>
+          <div data-fm-preview></div>
+        </div>
+      </div>
+      <div class="fm-builder-actions">
+        <button type="button" class="btn btn-primary" data-fm-save hidden>save formation</button>
+        <p class="compose-hint" data-fm-msg role="status" aria-live="polite"></p>
+      </div>
+    </section>
+    <script type="application/json" id="formations-data">${clientData}</script>`;
+
+  return layout(archive, {
+    title: 'formations',
+    description: 'Build and view football formations.',
+    active: 'formations',
+    body,
+    wide: true,
+    scripts: ['/assets/pickers.js', '/assets/formations.js'],
+  });
+}
+
 /* ---------- relationship chart ---------- */
 
 function renderChartPage(archive) {
@@ -1420,6 +1685,45 @@ function renderComposePage(archive) {
   const ficOptions = archive.fics
     .map((fic) => `<option value="${esc(fic.slug)}">${esc(fic.title)}</option>`)
     .join('');
+  const ocPickerOptions = (archive.ocs || [])
+    .map((oc) => `<option value="oc:${esc(oc.slug)}">${esc(oc.name)}</option>`)
+    .join('');
+  const ocChoiceFields = {
+    gender: PICKER_OPTIONS.gender,
+    position: PICKER_OPTIONS.position,
+    element: PICKER_OPTIONS.element,
+    year: PICKER_OPTIONS.year,
+  };
+  const ocFieldInput = (field) => {
+    const options = ocChoiceFields[field.key];
+    if (options) {
+      const lower = esc(field.label.toLowerCase());
+      return `<div class="compose-field">
+                        <label class="compose-label" for="compose-oc-${field.key}">${esc(field.label)} <span class="compose-opt">(optional)</span></label>
+                        <select class="compose-input compose-select" id="compose-oc-${field.key}" data-oc-field="${field.key}" data-oc-label="${esc(field.label)}" data-oc-choice="${field.key}" data-picker>
+                          <option value="">choose one…</option>
+                          ${options
+                            .map(
+                              (opt) =>
+                                `<option value="${esc(opt.value)}" data-icon="${esc(opt.icon)}">${esc(opt.value)}</option>`
+                            )
+                            .join('')}
+                          <option value="__other">Other</option>
+                        </select>
+                        <input class="compose-input compose-other-input" id="compose-oc-${field.key}-other" type="text" maxlength="60" placeholder="write the ${lower} (optional)" aria-label="Other ${lower}" hidden>
+                      </div>`;
+    }
+    return `<div class="compose-field">
+                        <label class="compose-label" for="compose-oc-${field.key}">${esc(field.label)} <span class="compose-opt">(optional)</span></label>
+                        <input class="compose-input" id="compose-oc-${field.key}" type="text" maxlength="160" data-oc-field="${field.key}" data-oc-label="${esc(field.label)}" placeholder="${esc(field.placeholder || '')}">
+                      </div>`;
+  };
+  const teamFormationOptions = FORMATION_SHAPES.map(
+    (shape) => `<option value="${esc(shape.id)}">${esc(shape.id)}</option>`
+  ).join('');
+  const teamTacticOptions = TEAM_TACTICS.map(
+    (tactic) => `<option value="${esc(tactic)}">${esc(tactic)}</option>`
+  ).join('');
   const ficData = JSON.stringify(
     archive.fics.map((fic) => ({
       slug: fic.slug,
@@ -1479,10 +1783,11 @@ function renderComposePage(archive) {
           <form class="compose-form" data-compose-form novalidate>
             <fieldset class="compose-block" data-compose-modes>
               <legend class="compose-label">what do you want to do?</legend>
-              <div class="seg compose-seg" role="radiogroup" aria-label="Post, story, character, or edit">
+              <div class="seg compose-seg" role="radiogroup" aria-label="Post, story, character, team, or edit">
                 <button type="button" class="seg-btn is-active" data-post-mode="post" role="radio" aria-checked="true">feed post</button>
                 <button type="button" class="seg-btn" data-post-mode="story" role="radio" aria-checked="false">story chapter</button>
                 <button type="button" class="seg-btn" data-post-mode="oc" role="radio" aria-checked="false">character</button>
+                <button type="button" class="seg-btn" data-post-mode="team" role="radio" aria-checked="false">team</button>
                 <button type="button" class="seg-btn seg-btn--accent" data-post-mode="manage" role="radio" aria-checked="false">edit or delete</button>
               </div>
             </fieldset>
@@ -1693,14 +1998,7 @@ function renderComposePage(archive) {
                   <div class="compose-oc-group">
                     <p class="compose-group-title">${esc(group.title)}</p>
                     <div class="compose-grid">
-                      ${group.fields
-                        .map(
-                          (field) => `<div class="compose-field">
-                        <label class="compose-label" for="compose-oc-${field.key}">${esc(field.label)} <span class="compose-opt">(optional)</span></label>
-                        <input class="compose-input" id="compose-oc-${field.key}" type="text" maxlength="160" data-oc-field="${field.key}" data-oc-label="${esc(field.label)}" placeholder="${esc(field.placeholder || '')}">
-                      </div>`
-                        )
-                        .join('')}
+                      ${group.fields.map((field) => ocFieldInput(field)).join('')}
                     </div>
                   </div>`
                   ).join('')}
@@ -1742,6 +2040,82 @@ function renderComposePage(archive) {
                 <textarea class="compose-input compose-textarea compose-textarea--tall" id="compose-oc-text" rows="12" placeholder="## appearance&#10;text here…&#10;&#10;## relationships&#10;- [[rowan-vale|Rowan Vale]] — rival."></textarea>
                 <p class="compose-hint">The text starts with <code>## appearance</code>, <code>## personality</code>, <code>## history</code>, <code>## relationships</code>, and <code>## trivia</code>. Fill only the parts you want; empty sections do not show on the wiki page. Add or remove headings as you like.</p>
                 ${formattingGuide()}
+              </div>
+            </div>
+            <div data-mode-body="team" hidden>
+              <div class="compose-field">
+                <label class="compose-label" for="compose-team-name">Team Name <span class="compose-opt">(required)</span></label>
+                <input class="compose-input" id="compose-team-name" type="text" maxlength="80" placeholder="Aurora Storm">
+              </div>
+              <div class="compose-row">
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-team-story">Story <span class="compose-opt">(optional)</span></label>
+                  <select class="compose-input compose-select" id="compose-team-story" data-picker>
+                    <option value="">no story</option>
+                    ${ficOptions}
+                    <option value="__other">Other</option>
+                  </select>
+                  <input class="compose-input compose-other-input" id="compose-team-story-other" type="text" maxlength="80" placeholder="write the story name" aria-label="Other story name" hidden>
+                </div>
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-team-tactics">Tactics <span class="compose-opt">(optional)</span></label>
+                  <select class="compose-input compose-select" id="compose-team-tactics" data-picker>
+                    <option value="">choose one…</option>
+                    ${teamTacticOptions}
+                    <option value="__other">Other</option>
+                  </select>
+                  <input class="compose-input compose-other-input" id="compose-team-tactics-other" type="text" maxlength="80" placeholder="write the tactic" aria-label="Other tactic" hidden>
+                </div>
+              </div>
+              <div class="compose-row">
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-team-coach">Coach <span class="compose-opt">(optional)</span></label>
+                  <select class="compose-input compose-select" id="compose-team-coach" data-picker>
+                    <option value="">no coach</option>
+                    ${ocPickerOptions}
+                    <option value="__other">Other</option>
+                  </select>
+                  <input class="compose-input compose-other-input" id="compose-team-coach-other" type="text" maxlength="80" placeholder="write the coach name" aria-label="Other coach name" hidden>
+                </div>
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-team-captain">Captain <span class="compose-opt">(from members)</span></label>
+                  <select class="compose-input compose-select" id="compose-team-captain" data-picker>
+                    <option value="">no captain</option>
+                  </select>
+                  <p class="compose-hint">The captain gets a star beside their name.</p>
+                </div>
+              </div>
+              <div class="compose-field">
+                <label class="compose-label" for="compose-team-member">Team Members <span class="compose-opt">(no limit)</span></label>
+                <div class="compose-oc-gallery-add">
+                  <select class="compose-input compose-select" id="compose-team-member" data-picker>
+                    <option value="">choose a character or Other…</option>
+                    ${ocPickerOptions}
+                    <option value="__other">Other</option>
+                  </select>
+                  <input class="compose-input compose-other-input" id="compose-team-member-other" type="text" maxlength="80" placeholder="write the member name" aria-label="Other member name" hidden>
+                  <button type="button" class="btn btn-ghost btn-small" data-team-member-add>add member</button>
+                </div>
+                <ul class="compose-team-list" data-team-members-list hidden></ul>
+              </div>
+              <div class="compose-field">
+                <label class="compose-label" for="compose-team-formation">Formations Used <span class="compose-opt">(optional)</span></label>
+                <div class="compose-oc-gallery-add">
+                  <select class="compose-input compose-select" id="compose-team-formation" data-picker>
+                    ${teamFormationOptions}
+                  </select>
+                  <input class="compose-input" id="compose-team-formation-name" type="text" maxlength="60" placeholder="formation name (optional)">
+                  <button type="button" class="btn btn-ghost btn-small" data-team-formation-add>add formation</button>
+                </div>
+                <p class="compose-hint">Leave the name blank to use the number as the name.</p>
+                <ul class="compose-team-list" data-team-formations-list hidden></ul>
+              </div>
+              <div class="compose-field">
+                <label class="compose-label" for="compose-team-kit">Kit / Uniform Photos <span class="compose-opt">(optional, up to 5)</span></label>
+                <input class="compose-file" id="compose-team-kit" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+                <p class="compose-hint">JPG, PNG, WebP, or GIF. Big images are shrunk to 1600 px before upload. Up to 5 photos.</p>
+                <p class="compose-hint" data-team-kit-note hidden></p>
+                <ul class="compose-team-kit-list" data-team-kit-list hidden></ul>
               </div>
             </div>
             <div data-mode-body="manage" hidden>
@@ -1813,14 +2187,16 @@ function renderComposePage(archive) {
         </aside>
       </div>
     </section>
-    <script type="application/json" id="compose-fics">${ficData}</script>`;
+    <script type="application/json" id="compose-fics">${ficData}</script>
+    <script type="application/json" id="compose-ocs">${ocsJsonForClient(archive)}</script>
+    <script type="application/json" id="compose-formations">${JSON.stringify(FORMATION_SHAPES).replace(/</g, '\\u003c')}</script>`;
 
   return layout(archive, {
     title: 'New Post',
-    description: 'Write a new post, story chapter, character, or story for the archive!',
+    description: 'Write a new post, story chapter, character, team, or story for the archive!',
     active: 'post',
     body,
-    scripts: ['/assets/compose.js'],
+    scripts: ['/assets/pickers.js', '/assets/compose.js'],
   });
 }
 
@@ -1862,6 +2238,16 @@ export function renderArchive(archive) {
   pages.push({
     path: 'fanart/index.html',
     html: renderFanartPage(archive),
+  });
+
+  pages.push({
+    path: 'teams/index.html',
+    html: renderTeamsPage(archive, ctx),
+  });
+
+  pages.push({
+    path: 'formations/index.html',
+    html: renderFormationsPage(archive),
   });
 
   pages.push({

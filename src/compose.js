@@ -124,6 +124,39 @@
   var manageOcSelect = byId('compose-manage-oc');
   var editOcBtn = root.querySelector('[data-manage-edit-oc]');
   var deleteOcBtn = root.querySelector('[data-manage-delete-oc]');
+  var teamNameInput = byId('compose-team-name');
+  var teamStorySelect = byId('compose-team-story');
+  var teamStoryOther = byId('compose-team-story-other');
+  var teamTacticsSelect = byId('compose-team-tactics');
+  var teamTacticsOther = byId('compose-team-tactics-other');
+  var teamCoachSelect = byId('compose-team-coach');
+  var teamCoachOther = byId('compose-team-coach-other');
+  var teamCaptainSelect = byId('compose-team-captain');
+  var teamMemberSelect = byId('compose-team-member');
+  var teamMemberOther = byId('compose-team-member-other');
+  var teamMemberAddBtn = root.querySelector('[data-team-member-add]');
+  var teamMembersList = root.querySelector('[data-team-members-list]');
+  var teamFormationSelect = byId('compose-team-formation');
+  var teamFormationName = byId('compose-team-formation-name');
+  var teamFormationAddBtn = root.querySelector('[data-team-formation-add]');
+  var teamFormationsList = root.querySelector('[data-team-formations-list]');
+  var teamKitInput = byId('compose-team-kit');
+  var teamKitNote = root.querySelector('[data-team-kit-note]');
+  var teamKitList = root.querySelector('[data-team-kit-list]');
+  var teamOcs = [];
+  try {
+    teamOcs = JSON.parse((byId('compose-ocs') || {}).textContent || '[]');
+    if (!Array.isArray(teamOcs)) teamOcs = [];
+  } catch (error) {
+    teamOcs = [];
+  }
+  var teamShapes = [];
+  try {
+    teamShapes = JSON.parse((byId('compose-formations') || {}).textContent || '[]');
+    if (!Array.isArray(teamShapes)) teamShapes = [];
+  } catch (error) {
+    teamShapes = [];
+  }
 
   var fics = [];
   try {
@@ -154,6 +187,7 @@
     gallerySeq: 0,
     galleryPosts: null,
     galleryPostsLoading: false,
+    team: { members: [], formations: [], kit: [], kitBusy: 0, kitRun: 0, seq: 0 },
     chapterPhotoPreviews: {},
     chapterPhotoBusy: false,
     chapterPhotoRun: 0,
@@ -268,7 +302,7 @@
     if (state.mode === 'oc') {
       var profile = {};
       ocFieldInputs.forEach(function (el) {
-        profile[el.getAttribute('data-oc-field')] = el.value || '';
+        profile[el.getAttribute('data-oc-field')] = ocFieldValue(el) || '';
       });
       return {
         mode: 'oc',
@@ -507,7 +541,7 @@
       var profile = fields.profile || {};
       ocFieldInputs.forEach(function (el) {
         var key = el.getAttribute('data-oc-field');
-        el.value = typeof profile[key] === 'string' ? profile[key] : '';
+        fillOcField(el, typeof profile[key] === 'string' ? profile[key] : '');
       });
       if (ocStorySelect) {
         if (fields.story) {
@@ -1117,11 +1151,60 @@
     return { data: data, body: body };
   }
 
+  function ocOtherInputFor(el) {
+    return el && el.id ? byId(el.id + '-other') : null;
+  }
+
+  function syncOcChoice(el) {
+    var other = ocOtherInputFor(el);
+    if (!other) return;
+    var on = el.value === '__other';
+    other.hidden = !on;
+    if (!on) other.value = '';
+  }
+
+  function ocFieldValue(el) {
+    var value = el.value;
+    if (value === '__other') {
+      var other = ocOtherInputFor(el);
+      return other ? String(other.value || '').replace(/\s+/g, ' ').trim() : '';
+    }
+    return String(value || '').replace(/\s+/g, ' ').trim();
+  }
+
+  function fillOcField(el, value) {
+    var text = typeof value === 'string' ? value : '';
+    var other = ocOtherInputFor(el);
+    if (el.tagName === 'SELECT') {
+      var found = false;
+      for (var i = 0; i < el.options.length; i++) {
+        if (el.options[i].value === text && text !== '__other') {
+          found = true;
+          break;
+        }
+      }
+      if (found) {
+        el.value = text;
+        if (other) other.value = '';
+      } else if (text) {
+        el.value = '__other';
+        if (other) other.value = text;
+      } else {
+        el.value = '';
+        if (other) other.value = '';
+      }
+      syncOcChoice(el);
+      if (window.zayRefreshPicker) window.zayRefreshPicker(el);
+    } else {
+      el.value = text;
+    }
+  }
+
   function readOcFields() {
     var out = {};
     ocFieldInputs.forEach(function (el) {
       var key = el.getAttribute('data-oc-field');
-      var value = String(el.value || '').replace(/\s+/g, ' ').trim();
+      var value = ocFieldValue(el);
       if (key && value) out[key] = value;
     });
     return out;
@@ -1130,7 +1213,7 @@
   function fillOcFields(data) {
     ocFieldInputs.forEach(function (el) {
       var key = el.getAttribute('data-oc-field');
-      el.value = data && typeof data[key] === 'string' ? data[key] : '';
+      fillOcField(el, data && typeof data[key] === 'string' ? data[key] : '');
     });
   }
 
@@ -1603,6 +1686,8 @@
       publishBtn.textContent = isNewStory() ? 'create story' : 'publish chapter';
     } else if (state.mode === 'oc') {
       publishBtn.textContent = 'publish character';
+    } else if (state.mode === 'team') {
+      publishBtn.textContent = 'publish team';
     }
   }
 
@@ -1787,7 +1872,7 @@
     var previewOcArtist = readOcArtist();
     var facts = [];
     ocFieldInputs.forEach(function (el) {
-      var value = String(el.value || '').trim();
+      var value = ocFieldValue(el);
       if (!value) return;
       var label = el.getAttribute('data-oc-label') || el.getAttribute('data-oc-field');
       facts.push(label + ': ' + value);
@@ -1852,6 +1937,10 @@
     }
     if (state.mode === 'story') {
       updateStoryPreview();
+      return;
+    }
+    if (state.mode === 'team') {
+      updateTeamPreview();
       return;
     }
     var type = state.type;
@@ -3457,6 +3546,7 @@
     });
     ocFieldInputs.forEach(function (el) {
       el.value = '';
+      if (el.tagName === 'SELECT') syncOcChoice(el);
     });
     if (ocTextInput) ocTextInput.value = OC_TEXT_TEMPLATE;
     if (ocStorySelect) ocStorySelect.value = '';
@@ -3480,6 +3570,22 @@
     clearOcGallery();
     clearChapterPhotoPreviews();
     clearOcErrors();
+    if (teamNameInput) teamNameInput.value = '';
+    if (teamFormationName) teamFormationName.value = '';
+    [teamStorySelect, teamTacticsSelect, teamCoachSelect, teamMemberSelect].forEach(function (el) {
+      if (el) el.value = '';
+    });
+    if (teamCaptainSelect) teamCaptainSelect.value = '';
+    [teamStorySelect, teamTacticsSelect, teamCoachSelect, teamMemberSelect].forEach(function (el) {
+      if (window.zayRefreshPicker) window.zayRefreshPicker(el);
+    });
+    state.team.members = [];
+    state.team.formations = [];
+    clearTeamKit();
+    syncTeamOthers();
+    syncTeamMembers();
+    syncTeamFormations();
+    syncTeamKit();
     syncArtistOther();
     syncOcArtistOther();
     updatePublishLabel();
@@ -3519,7 +3625,7 @@
     if (event) event.preventDefault();
     if (state.publishing) return;
     if (state.mode === 'manage') return;
-    if (state.imagesBusy > 0 || state.coverBusy || state.portraitBusy || state.chapterPhotoBusy || state.galleryBusy > 0) {
+    if (state.imagesBusy > 0 || state.coverBusy || state.portraitBusy || state.chapterPhotoBusy || state.galleryBusy > 0 || state.team.kitBusy > 0) {
       setFormMsg('Wait for the image to finish preparing, then publish.', 'error');
       return;
     }
@@ -3527,6 +3633,8 @@
       publishStory();
     } else if (state.mode === 'oc') {
       publishOc();
+    } else if (state.mode === 'team') {
+      publishTeam();
     } else {
       publishPost();
     }
@@ -4338,6 +4446,359 @@
       });
   }
 
+  /* ---------- teams ---------- */
+
+  function syncOtherInput(select, input) {
+    if (!input) return;
+    var on = !!select && select.value === '__other';
+    input.hidden = !on;
+    if (!on) input.value = '';
+  }
+
+  function syncTeamOthers() {
+    syncOtherInput(teamStorySelect, teamStoryOther);
+    syncOtherInput(teamTacticsSelect, teamTacticsOther);
+    syncOtherInput(teamCoachSelect, teamCoachOther);
+    syncOtherInput(teamMemberSelect, teamMemberOther);
+  }
+
+  function readTeamRef(select, other) {
+    var value = select ? select.value : '';
+    if (!value) return null;
+    if (value === '__other') {
+      var name = other ? other.value.replace(/\s+/g, ' ').trim() : '';
+      return name ? { name: name, oc: '' } : null;
+    }
+    if (value.indexOf('oc:') === 0) {
+      var slug = value.slice(3);
+      var oc = teamOcs.filter(function (item) {
+        return item.slug === slug;
+      })[0];
+      return { name: oc ? oc.name : slug, oc: slug };
+    }
+    return { name: value, oc: '' };
+  }
+
+  function syncTeamMembers() {
+    var members = state.team.members || [];
+    if (teamCaptainSelect) {
+      var current = teamCaptainSelect.value;
+      teamCaptainSelect.innerHTML = '';
+      var none = document.createElement('option');
+      none.value = '';
+      none.textContent = 'no captain';
+      teamCaptainSelect.appendChild(none);
+      members.forEach(function (member) {
+        var opt = document.createElement('option');
+        opt.value = member.id;
+        opt.textContent = member.name;
+        teamCaptainSelect.appendChild(opt);
+      });
+      var valid = members.some(function (member) {
+        return member.id === current;
+      });
+      teamCaptainSelect.value = valid ? current : '';
+      if (window.zayRefreshPicker) window.zayRefreshPicker(teamCaptainSelect);
+    }
+    if (!teamMembersList) return;
+    teamMembersList.innerHTML = '';
+    teamMembersList.hidden = !members.length;
+    var captainId = teamCaptainSelect ? teamCaptainSelect.value : '';
+    members.forEach(function (member) {
+      var li = document.createElement('li');
+      li.className = 'compose-team-item';
+      var name = document.createElement('span');
+      name.className = 'compose-team-item-name';
+      name.textContent = member.name;
+      li.appendChild(name);
+      if (member.id === captainId) {
+        var star = document.createElement('span');
+        star.className = 'fm-star';
+        star.textContent = '★';
+        star.title = 'captain';
+        li.appendChild(star);
+      }
+      var meta = document.createElement('span');
+      meta.className = 'compose-team-item-meta';
+      meta.textContent = member.oc ? 'wiki character' : 'custom';
+      li.appendChild(meta);
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'link-btn';
+      remove.setAttribute('data-team-member-remove', member.id);
+      remove.textContent = 'remove';
+      li.appendChild(remove);
+      teamMembersList.appendChild(li);
+    });
+  }
+
+  function addTeamMember() {
+    var value = teamMemberSelect ? teamMemberSelect.value : '';
+    if (!value) {
+      setFormMsg('Pick a character or choose Other and write a name.', 'error');
+      return;
+    }
+    var ref = readTeamRef(teamMemberSelect, teamMemberOther);
+    if (!ref || !ref.name) {
+      setFormMsg('Write the member name, or pick a character.', 'error');
+      return;
+    }
+    if (
+      ref.oc &&
+      state.team.members.some(function (member) {
+        return member.oc === ref.oc;
+      })
+    ) {
+      setFormMsg(ref.name + ' is already on the team.', 'error');
+      return;
+    }
+    state.team.seq += 1;
+    state.team.members.push({ id: 'm' + state.team.seq, name: ref.name, oc: ref.oc || '' });
+    teamMemberSelect.value = '';
+    if (teamMemberOther) teamMemberOther.value = '';
+    syncTeamOthers();
+    if (window.zayRefreshPicker) window.zayRefreshPicker(teamMemberSelect);
+    setFormMsg('', '');
+    syncTeamMembers();
+    updatePreview();
+  }
+
+  function syncTeamFormations() {
+    var items = state.team.formations || [];
+    if (!teamFormationsList) return;
+    teamFormationsList.innerHTML = '';
+    teamFormationsList.hidden = !items.length;
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      li.className = 'compose-team-item';
+      var name = document.createElement('span');
+      name.className = 'compose-team-item-name';
+      name.textContent = item.name || item.shape;
+      li.appendChild(name);
+      if (item.name) {
+        var tag = document.createElement('span');
+        tag.className = 'compose-team-item-meta';
+        tag.textContent = item.shape;
+        li.appendChild(tag);
+      }
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'link-btn';
+      remove.setAttribute('data-team-formation-remove', item.id);
+      remove.textContent = 'remove';
+      li.appendChild(remove);
+      teamFormationsList.appendChild(li);
+    });
+  }
+
+  function addTeamFormation() {
+    var shape = teamFormationSelect ? teamFormationSelect.value : '';
+    if (!shape) return;
+    var name = teamFormationName ? teamFormationName.value.trim() : '';
+    var exists = state.team.formations.some(function (item) {
+      return item.shape === shape && String(item.name || '') === name;
+    });
+    if (exists) {
+      setFormMsg('That formation is already on the list.', 'error');
+      return;
+    }
+    state.team.seq += 1;
+    state.team.formations.push({ id: 'f' + state.team.seq, shape: shape, name: name });
+    if (teamFormationName) teamFormationName.value = '';
+    setFormMsg('', '');
+    syncTeamFormations();
+    updatePreview();
+  }
+
+  function revokeTeamKitUrl(item) {
+    if (item && item.url) {
+      try {
+        URL.revokeObjectURL(item.url);
+      } catch (error) {}
+    }
+  }
+
+  function clearTeamKit() {
+    (state.team.kit || []).forEach(revokeTeamKitUrl);
+    state.team.kit = [];
+    state.team.kitBusy = 0;
+    state.team.kitRun += 1;
+  }
+
+  function syncTeamKit() {
+    var items = state.team.kit || [];
+    if (teamKitNote) {
+      var note = '';
+      if (state.team.kitBusy > 0) note = 'preparing kit photos…';
+      else if (items.length) note = items.length + ' of 5 kit photos';
+      if (items.length >= 5) note = 'the kit list is full (5 of 5 photos).';
+      teamKitNote.textContent = note;
+      teamKitNote.hidden = !note;
+      teamKitNote.className = 'compose-hint' + (items.length >= 5 ? ' is-error' : '');
+    }
+    if (!teamKitList) return;
+    teamKitList.innerHTML = '';
+    teamKitList.hidden = !items.length;
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      li.className = 'compose-team-kit-item';
+      var img = document.createElement('img');
+      img.src = item.url || item.path || '';
+      img.alt = '';
+      li.appendChild(img);
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'link-btn';
+      remove.setAttribute('data-team-kit-remove', item.id);
+      remove.textContent = 'remove';
+      li.appendChild(remove);
+      teamKitList.appendChild(li);
+    });
+  }
+
+  function updateTeamPreview() {
+    if (!preview) return;
+    var name = teamNameInput ? teamNameInput.value.trim() : '';
+    var storyValue = teamStorySelect ? teamStorySelect.value : '';
+    var story = storyValue === '__other' ? (teamStoryOther ? teamStoryOther.value.trim() : '') : storyValue;
+    var fic = story ? findFic(story) : null;
+    var tacticsValue = teamTacticsSelect ? teamTacticsSelect.value : '';
+    var tactics = tacticsValue === '__other' ? (teamTacticsOther ? teamTacticsOther.value.trim() : '') : tacticsValue;
+    var coach = readTeamRef(teamCoachSelect, teamCoachOther);
+    var captainId = teamCaptainSelect ? teamCaptainSelect.value : '';
+    var captain = state.team.members.filter(function (member) {
+      return member.id === captainId;
+    })[0] || null;
+    var facts = [];
+    if (story) facts.push('<div>story: ' + esc(fic ? fic.title : story) + '</div>');
+    if (coach && coach.name) facts.push('<div>coach: ' + esc(coach.name) + '</div>');
+    if (captain && captain.name) facts.push('<div>captain: ' + esc(captain.name) + ' ★</div>');
+    if (tactics) facts.push('<div>tactics: ' + esc(tactics) + '</div>');
+    var membersHtml = state.team.members.length
+      ? '<div class="tags">' + state.team.members.map(function (member) {
+          return '<span class="tag tag-static">' + esc(member.name) + (captain && captain.id === member.id ? ' ★' : '') + '</span>';
+        }).join('') + '</div>'
+      : '';
+    var formationsHtml = state.team.formations.length
+      ? '<div class="compose-hint">' + state.team.formations.map(function (item) {
+          return '<div>formation: ' + esc(item.name || item.shape) + (item.name ? ' (' + esc(item.shape) + ')' : '') + '</div>';
+        }).join('') + '</div>'
+      : '';
+    var kitHtml = state.team.kit.length
+      ? '<div class="compose-team-kit-preview">' + state.team.kit.map(function (item) {
+          return '<img src="' + esc(item.url) + '" alt="">';
+        }).join('') + '</div>'
+      : '';
+    preview.innerHTML =
+      '<article class="post post--chapter">' +
+      '<header class="post-head"><span class="post-kind">team</span><time class="post-date">' +
+      esc(fic ? fic.title : 'team') +
+      '</time></header>' +
+      '<h2 class="post-title">' +
+      esc(name || 'team name') +
+      '</h2>' +
+      (facts.length ? '<div class="compose-hint">' + facts.join('') + '</div>' : '') +
+      (membersHtml ? '<div class="compose-hint"><div>members:</div>' + membersHtml + '</div>' : '') +
+      formationsHtml +
+      kitHtml +
+      '</article>';
+  }
+
+  function publishTeam() {
+    var name = teamNameInput ? teamNameInput.value.trim() : '';
+    if (!name) {
+      setFormMsg('Enter the team name before publishing.', 'error');
+      if (teamNameInput) teamNameInput.focus();
+      return;
+    }
+    var storyValue = teamStorySelect ? teamStorySelect.value : '';
+    var story = storyValue === '__other' ? (teamStoryOther ? teamStoryOther.value.trim() : '') : storyValue;
+    var tacticsValue = teamTacticsSelect ? teamTacticsSelect.value : '';
+    var tactics = tacticsValue === '__other' ? (teamTacticsOther ? teamTacticsOther.value.trim() : '') : tacticsValue;
+    var coach = readTeamRef(teamCoachSelect, teamCoachOther);
+    var captainId = teamCaptainSelect ? teamCaptainSelect.value : '';
+    var captainMember = state.team.members.filter(function (member) {
+      return member.id === captainId;
+    })[0] || null;
+    var payload = {
+      name: name,
+      story: story || '',
+      coach: coach ? { name: coach.name, oc: coach.oc || '' } : null,
+      captain: captainMember ? { name: captainMember.name, oc: captainMember.oc || '' } : null,
+      members: state.team.members.map(function (member) {
+        return { name: member.name, oc: member.oc || '' };
+      }),
+      formations: state.team.formations.map(function (item) {
+        return { shape: item.shape, name: item.name || '' };
+      }),
+      tactics: tactics || '',
+      kit: [],
+    };
+    startBusy();
+    var base = slugify(name) || 'team';
+    var chosen = '';
+    var attempt = 1;
+
+    function chooseFile() {
+      var candidate = attempt === 1 ? base : base + '-' + attempt;
+      return fileExists('content/teams/' + candidate + '.json').then(function (found) {
+        if (found) {
+          attempt++;
+          return chooseFile();
+        }
+        chosen = candidate;
+      });
+    }
+
+    function uploadKitPhoto(item, index) {
+      function pickName(n) {
+        var candidate = 'team-' + chosen + '-kit-' + n + '.' + item.ext;
+        return fileExists('assets/images/' + candidate).then(function (found) {
+          if (found) return pickName(n + 1);
+          return candidate;
+        });
+      }
+      return pickName(index + 1).then(function (filename) {
+        var path = 'assets/images/' + filename;
+        return uploadImageFile(item.blob, path, 'Add kit photo for ' + name).then(function () {
+          payload.kit.push('/' + path);
+        });
+      });
+    }
+
+    function uploadKit() {
+      return state.team.kit.reduce(function (chain, item, index) {
+        return chain.then(function () {
+          return uploadKitPhoto(item, index);
+        });
+      }, Promise.resolve());
+    }
+
+    chooseFile()
+      .then(uploadKit)
+      .then(function () {
+        return putFile(
+          'content/teams/' + chosen + '.json',
+          JSON.stringify(payload, null, 2) + '\n',
+          'Add team: ' + name
+        );
+      })
+      .then(function () {
+        stopBusy();
+        clearCurrentDraft();
+        resetForm();
+        if (formMsg) {
+          formMsg.className = 'compose-msg is-ok';
+          formMsg.innerHTML =
+            'team added! the teams page updates in about a minute. <a class="text-link" href="/teams/">open the teams page</a>';
+        }
+      })
+      .catch(function (error) {
+        stopBusy();
+        setFormMsg(error && error.message ? error.message : 'Something went wrong. Try again.', 'error');
+      });
+  }
+
   /* ---------- wire up ---------- */
 
   typeButtons.forEach(function (button) {
@@ -4711,6 +5172,139 @@
     });
   }
 
+  ocFieldInputs.forEach(function (el) {
+    if (el.tagName !== 'SELECT') return;
+    el.addEventListener('change', function () {
+      syncOcChoice(el);
+      if (window.zayRefreshPicker) window.zayRefreshPicker(el);
+    });
+    var otherInput = ocOtherInputFor(el);
+    if (otherInput) {
+      otherInput.addEventListener('input', function () {
+        updatePreview();
+        queueDraftSave();
+      });
+    }
+  });
+
+  if (teamCaptainSelect) {
+    teamCaptainSelect.addEventListener('change', function () {
+      syncTeamMembers();
+      updatePreview();
+    });
+  }
+
+  [
+    [teamStorySelect, teamStoryOther],
+    [teamTacticsSelect, teamTacticsOther],
+    [teamCoachSelect, teamCoachOther],
+    [teamMemberSelect, teamMemberOther],
+  ].forEach(function (pair) {
+    if (!pair[0]) return;
+    pair[0].addEventListener('change', function () {
+      syncOtherInput(pair[0], pair[1]);
+      updatePreview();
+    });
+  });
+
+  if (teamMemberAddBtn) teamMemberAddBtn.addEventListener('click', addTeamMember);
+  if (teamFormationAddBtn) teamFormationAddBtn.addEventListener('click', addTeamFormation);
+
+  if (teamMembersList) {
+    teamMembersList.addEventListener('click', function (event) {
+      var btn = event.target && event.target.closest ? event.target.closest('[data-team-member-remove]') : null;
+      if (!btn) return;
+      var id = btn.getAttribute('data-team-member-remove');
+      state.team.members = state.team.members.filter(function (member) {
+        return member.id !== id;
+      });
+      syncTeamMembers();
+      updatePreview();
+    });
+  }
+
+  if (teamFormationsList) {
+    teamFormationsList.addEventListener('click', function (event) {
+      var btn = event.target && event.target.closest ? event.target.closest('[data-team-formation-remove]') : null;
+      if (!btn) return;
+      var id = btn.getAttribute('data-team-formation-remove');
+      state.team.formations = state.team.formations.filter(function (item) {
+        return item.id !== id;
+      });
+      syncTeamFormations();
+      updatePreview();
+    });
+  }
+
+  if (teamKitList) {
+    teamKitList.addEventListener('click', function (event) {
+      var btn = event.target && event.target.closest ? event.target.closest('[data-team-kit-remove]') : null;
+      if (!btn) return;
+      var id = btn.getAttribute('data-team-kit-remove');
+      state.team.kit = state.team.kit.filter(function (item) {
+        if (item.id === id) {
+          revokeTeamKitUrl(item);
+          return false;
+        }
+        return true;
+      });
+      syncTeamKit();
+      updatePreview();
+    });
+  }
+
+  if (teamKitInput) {
+    teamKitInput.addEventListener('change', function () {
+      var files = teamKitInput.files ? Array.prototype.slice.call(teamKitInput.files) : [];
+      if (!files.length) return;
+      for (var ki = 0; ki < files.length; ki++) {
+        if (!/^image\//.test(files[ki].type)) {
+          setFormMsg('That file is not an image. Pick a JPG, PNG, WebP, or GIF.', 'error');
+          teamKitInput.value = '';
+          return;
+        }
+      }
+      var current = (state.team.kit || []).length;
+      if (current + files.length > 5) {
+        setFormMsg('The kit list can hold up to 5 photos. Remove some first, then pick ' + Math.max(0, 5 - current) + ' or fewer.', 'error');
+        teamKitInput.value = '';
+        return;
+      }
+      var run = ++state.team.kitRun;
+      state.team.kitBusy = files.length;
+      syncTeamKit();
+      setFormMsg(files.length > 1 ? 'preparing ' + files.length + ' kit photos…' : 'preparing kit photo…', '');
+      Promise.all(files.map(prepareImage))
+        .then(function (outs) {
+          if (run !== state.team.kitRun) return;
+          state.team.kitBusy = 0;
+          var notes = [];
+          outs.forEach(function (out, index) {
+            state.team.seq += 1;
+            state.team.kit.push({
+              id: 'k' + state.team.seq,
+              blob: out.blob,
+              ext: out.ext,
+              url: URL.createObjectURL(out.blob),
+              name: files[index].name || 'kit photo ' + (state.team.kit.length + 1),
+            });
+            if (out.note && notes.indexOf(out.note) === -1) notes.push(out.note);
+          });
+          teamKitInput.value = '';
+          setFormMsg(notes.join(' '), '');
+          syncTeamKit();
+          updatePreview();
+        })
+        .catch(function (error) {
+          if (run !== state.team.kitRun) return;
+          state.team.kitBusy = 0;
+          teamKitInput.value = '';
+          syncTeamKit();
+          setFormMsg(error && error.message ? error.message : 'Could not read that image. Try another file.', 'error');
+        });
+    });
+  }
+
   if (connectBtn) connectBtn.addEventListener('click', connect);
   if (tokenInput) {
     tokenInput.addEventListener('keydown', function (event) {
@@ -4733,6 +5327,11 @@
   setType('text');
   syncStoryFields();
   setMode('post');
+
+  syncTeamOthers();
+  syncTeamMembers();
+  syncTeamFormations();
+  syncTeamKit();
 
   // Restore a saved connection.
   state.token = getStored(TOKEN_KEY);

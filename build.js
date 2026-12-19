@@ -25,6 +25,7 @@ import {
   stripEmptyHeadings,
 } from './src/markdown.js';
 import { OC_FIELDS } from './src/oc-fields.js';
+import { FORMATION_SHAPES, shapeById } from './src/formations-data.js';
 import { renderArchive } from './src/ui.js';
 
 export const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -350,6 +351,150 @@ function loadChart(ocs) {
   return { data: raw, chars };
 }
 
+function cacheBustPath(token) {
+  if (typeof token !== 'string' || !token.trim()) return '';
+  const value = token.trim();
+  if (value.startsWith('/') && !value.includes('?')) {
+    const file = join(ROOT, value.replace(/^\/+/, ''));
+    if (existsSync(file)) {
+      const hash = createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 8);
+      return `${value}?v=${hash}`;
+    }
+  }
+  return value;
+}
+
+function cleanRef(value) {
+  if (typeof value === 'string') {
+    const name = value.trim();
+    return name ? { name, oc: '', image: '' } : null;
+  }
+  if (!value || typeof value !== 'object') return null;
+  const name = String(value.name || '').trim();
+  const oc = String(value.oc || '').trim();
+  if (!name && !oc) return null;
+  return { name, oc, image: typeof value.image === 'string' ? value.image.trim() : '' };
+}
+
+function loadTeams() {
+  const dir = join(CONTENT, 'teams');
+  if (!existsSync(dir)) return [];
+  return listFiles(dir, '.json')
+    .map((file) => {
+      const slug = file.replace(/\.json$/, '');
+      const data = readJson(join(dir, file), `content/teams/${file}`);
+      const members = (Array.isArray(data.members) ? data.members : [])
+        .map(cleanRef)
+        .filter(Boolean);
+      const formations = (Array.isArray(data.formations) ? data.formations : [])
+        .map((entry) => {
+          const shape = typeof entry === 'string' ? entry.trim() : String(entry?.shape || '').trim();
+          const name = entry && typeof entry === 'object' ? String(entry.name || '').trim() : '';
+          if (!shape) return null;
+          const def = FORMATION_SHAPES.find((item) => item.id === shape);
+          return {
+            shape,
+            name,
+            title: name || shape,
+            rows: def ? def.rows : null,
+          };
+        })
+        .filter(Boolean);
+      const kit = (Array.isArray(data.kit) ? data.kit : [])
+        .filter((item) => typeof item === 'string' && item.trim())
+        .slice(0, 5)
+        .map((item) => cacheBustPath(item));
+      return {
+        slug,
+        name: String(data.name || '').trim() || humanize(slug),
+        story: String(data.story || '').trim(),
+        coach: cleanRef(data.coach),
+        captain: cleanRef(data.captain),
+        members,
+        formations,
+        tactics: String(data.tactics || '').trim(),
+        kit,
+      };
+    })
+    .filter((team) => team.name)
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function cleanPlayer(value) {
+  if (!value || typeof value !== 'object') return null;
+  const name = String(value.name || '').trim();
+  const oc = String(value.oc || '').trim();
+  const image = typeof value.image === 'string' ? value.image.trim() : '';
+  if (!name && !oc && !image) return null;
+  return {
+    name,
+    oc,
+    image,
+    position: String(value.position || '').trim(),
+    element: String(value.element || '').trim(),
+  };
+}
+
+function loadFormations() {
+  const dir = join(CONTENT, 'formations');
+  if (!existsSync(dir)) return [];
+  return listFiles(dir, '.json')
+    .map((file) => {
+      const slug = file.replace(/\.json$/, '');
+      const data = readJson(join(dir, file), `content/formations/${file}`);
+      const def = shapeById(data.shape);
+      const rawPlayers = Array.isArray(data.players) ? data.players : [];
+      const total = def.rows.reduce((sum, row) => sum + row.length, 0);
+      const players = [];
+      for (let index = 0; index < total; index++) {
+        players.push(cleanPlayer(rawPlayers[index]) || null);
+      }
+      const reserves = (Array.isArray(data.reserves) ? data.reserves : [])
+        .map(cleanPlayer)
+        .filter(Boolean);
+      const customName = String(data.name || '').trim();
+      return {
+        slug,
+        name: customName,
+        shape: def.id,
+        title: customName || def.id,
+        rows: def.rows,
+        coach: cleanRef(data.coach),
+        captain: String(data.captain || '').trim(),
+        players,
+        reserves,
+      };
+    })
+    .sort((a, b) => a.title.localeCompare(b.title));
+}
+
+function resolveRef(ref, ocs) {
+  if (!ref) return ref;
+  const oc = ref.oc ? ocs.find((item) => item.slug === ref.oc) : null;
+  if (!oc) return { ...ref, image: cacheBustPath(ref.image), href: '' };
+  return {
+    ...ref,
+    name: ref.name || oc.name,
+    image: cacheBustPath(ref.image || oc.portrait || ''),
+    href: oc.href,
+  };
+}
+
+function resolvePlayer(player, ocs) {
+  if (!player) return player;
+  const oc = player.oc ? ocs.find((item) => item.slug === player.oc) : null;
+  const ocPosition = oc && oc.fields ? oc.fields.position || '' : '';
+  const ocElement = oc && oc.fields ? oc.fields.element || '' : '';
+  return {
+    ...player,
+    name: player.name || (oc ? oc.name : ''),
+    image: cacheBustPath(player.image || (oc ? oc.portrait || '' : '')),
+    position: player.position || ocPosition,
+    element: player.element || ocElement,
+    href: oc ? oc.href : '',
+  };
+}
+
 function loadMusic() {
   const path = join(CONTENT, 'music.json');
   if (!existsSync(path)) return [];
@@ -375,6 +520,18 @@ export function build({ quiet = false } = {}) {
   const ocs = loadOcs();
   const chart = loadChart(ocs);
   const music = loadMusic();
+  const teams = loadTeams().map((team) => ({
+    ...team,
+    coach: resolveRef(team.coach, ocs),
+    captain: resolveRef(team.captain, ocs),
+    members: team.members.map((member) => resolveRef(member, ocs)),
+  }));
+  const formations = loadFormations().map((formation) => ({
+    ...formation,
+    coach: resolveRef(formation.coach, ocs),
+    players: formation.players.map((player) => (player ? resolvePlayer(player, ocs) : player)),
+    reserves: formation.reserves.map((player) => resolvePlayer(player, ocs)),
+  }));
 
   // --- wiki link resolution ---
   const wikiBySlug = new Map(ocs.map((oc) => [oc.slug, oc]));
@@ -509,6 +666,8 @@ export function build({ quiet = false } = {}) {
   cpSync(join(ROOT, 'src', 'chart.js'), join(DIST, 'assets', 'chart.js'));
   cpSync(join(ROOT, 'src', 'chart-editor.js'), join(DIST, 'assets', 'chart-editor.js'));
   cpSync(join(ROOT, 'src', 'tierlist.js'), join(DIST, 'assets', 'tierlist.js'));
+  cpSync(join(ROOT, 'src', 'pickers.js'), join(DIST, 'assets', 'pickers.js'));
+  cpSync(join(ROOT, 'src', 'formations.js'), join(DIST, 'assets', 'formations.js'));
   // Service worker must sit at the site root so it can control every page.
   cpSync(join(ROOT, 'src', 'sw.js'), join(DIST, 'sw.js'));
 
@@ -525,6 +684,8 @@ export function build({ quiet = false } = {}) {
     .update(readFileSync(join(ROOT, 'src', 'chart.js')))
     .update(readFileSync(join(ROOT, 'src', 'chart-editor.js')))
     .update(readFileSync(join(ROOT, 'src', 'tierlist.js')))
+    .update(readFileSync(join(ROOT, 'src', 'pickers.js')))
+    .update(readFileSync(join(ROOT, 'src', 'formations.js')))
     .digest('hex')
     .slice(0, 8);
 
@@ -538,6 +699,8 @@ export function build({ quiet = false } = {}) {
     art,
     chart,
     music,
+    teams,
+    formations,
     wikiBySlug,
     backlinks,
   };

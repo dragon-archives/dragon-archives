@@ -24,6 +24,8 @@ content/
   fics/<slug>/fic.json   story info
   fics/<slug>/chapters/  one .md file per chapter (sorted by filename)
   ocs/<slug>.md          one OC wiki page per file
+  teams/<slug>.json      one team for the Teams page per file
+  formations/<slug>.json one saved formation board per file
 assets/
   favicon.svg
   cursors/               Floradinn mouse cursor images (.png)
@@ -65,7 +67,8 @@ The site has its own post form at https://drakonverse.nekoweb.org/compose/ — c
 - **feed post**: pick **text**, **quote**, **image**, or **fic update**, write the post, check the live preview, and press **publish post**. For an **image** post you can pick several images at once: the preview shows them as a collage, and clicking any image opens a viewer with all of them at full size. An image post also has an optional **artist** list: **Rue**, **Crisis**, or **Other**. Pick **Other** to type a name; if you leave the text field blank, the post says "Other". The post saves it as `artist` and shows "art by …" under the images.
 - **story chapter**: pick an existing story and add the next chapter, or choose **start a new story** to make a new story with its title, summary, status, tags, optional cover and Wattpad link, plus its first chapter. Press **publish chapter** or **create story**.
 - **edit or delete → story**: choose a story and press **edit story details** to change its title, summary, status, tags, Wattpad link, or cover. Press **save changes**. Deleting a whole story still needs GitHub.
-- **character**: add an OC wiki entry with name, pronouns, age, role, story, character type (OC or canon), created by (by Zay or by others), card colour, one-line summary, tags, optional portrait, an optional **artist** list (**Rue**, **Crisis**, or **Other**; pick **Other** to type a name, or leave it blank to show "Other"), and the character text. The artist saves as `artist` and shows "art by …" in the character card. The story, type, and creator are required so the wiki filters work. The form saves `content/ocs/<name>.md` in the same format as the OC section below. Below the portrait, **gallery photos** adds several other pictures at once, and **link a feed post** adds an image post from the feed. Up to 10 images in total show in a **gallery** section under the character text on the wiki page; click one to view it full size in the image viewer. Every gallery image, including a linked feed post, can get its own optional caption, up to 150 characters. This caption is separate from the post's own caption and shows centered under the image in the gallery like on the fanart wall. If it is left blank, nothing shows under that image. Uploaded photo captions also show under the picture in the viewer. Linked feed posts show the post's own title and caption in the viewer, like on the fanart wall. In the character file this is a `gallery: [...]` line with image paths and `post:<post-slug>` entries, plus an optional `gallery_captions:` list with one caption per gallery entry. Open **more character details** for optional fields: date of birth, gender, height, weight, build, hair colour, eye colour, skin tone, distinguishing marks, accent, residence, relationship status, social status, languages, hometown, education, social class, significant other, children, friends, enemies, parents, other, hobbies, habits, religion, goals, fears, flaws, strengths, and sexual orientation. The character text starts pre-filled with `## appearance`, `## personality`, `## history`, `## relationships`, and `## trivia` headings. Fill only what you want: empty fields and empty sections do not show on the wiki page. Press **publish character**.
+- **character**: add an OC wiki entry with name, pronouns, age, role, story, character type (OC or canon), created by (by Zay or by others), card colour, one-line summary, tags, optional portrait, an optional **artist** list (**Rue**, **Crisis**, or **Other**; pick **Other** to type a name, or leave it blank to show "Other"), and the character text. The artist saves as `artist` and shows "art by …" in the character card. The story, type, and creator are required so the wiki filters work. The form saves `content/ocs/<name>.md` in the same format as the OC section below. Below the portrait, **gallery photos** adds several other pictures at once, and **link a feed post** adds an image post from the feed. Up to 10 images in total show in a **gallery** section under the character text on the wiki page; click one to view it full size in the image viewer. Every gallery image, including a linked feed post, can get its own optional caption, up to 150 characters. This caption is separate from the post's own caption and shows centered under the image in the gallery like on the fanart wall. If it is left blank, nothing shows under that image. Uploaded photo captions also show under the picture in the viewer. Linked feed posts show the post's own title and caption in the viewer, like on the fanart wall. In the character file this is a `gallery: [...]` line with image paths and `post:<post-slug>` entries, plus an optional `gallery_captions:` list with one caption per gallery entry. Open **more character details** for optional fields: date of birth, gender, height, weight, build, hair colour, eye colour, skin tone, distinguishing marks, accent, residence, relationship status, social status, languages, hometown, education, social class, significant other, children, friends, enemies, parents, other, hobbies, habits, religion, goals, fears, flaws, strengths, and sexual orientation. The character text starts pre-filled with `## appearance`, `## personality`, `## history`, `## relationships`, and `## trivia` headings. Fill only what you want: empty fields and empty sections do not show on the wiki page. **Gender**, **Year**, **Position**, and **Element** are drop-down lists that show an icon with each choice (for example the MF icon and "Midfielder"). Pick **Other** to type your own text; if you leave the Other text blank, that field does not show on the wiki page. Press **publish character**.
+- **team**: add a team to the Teams page with a required team name, plus optional story (pick a story or Other), tactics (pick one or Other), coach (pick a wiki character or Other), captain, unlimited team members (pick a wiki character or Other), formations used (pick a formation number and add an optional name; if the name is blank, the number is the name), and up to 5 kit/uniform photos. Team members have no limit. Choosing a captain puts a star beside their name. Kit photos are shrunk to 1600 px before upload. The form saves `content/teams/<name>.json`. To change or remove a team later, edit or delete its file on GitHub.
 - **edit or delete**: choose **feed post**, **chapter**, **character**, or **story**, pick the item from the list, then press **edit** or **delete**. Editing opens the item in the form; change it and press **save changes**. Deleting asks for a second click on the same button to confirm. Deleting a chapter also removes it from the story's chapter list in `fic.json`. Deleting an image post leaves its image file in `assets/images/`. Deleting a character leaves its portrait file in `assets/images/`.
 
 Publishing saves `content/posts/<date>-<name>.json` for feed posts, `content/fics/<story>/chapters/NN-name.md` for chapters, `content/ocs/<name>.md` for characters, or updates `content/fics/<story>/fic.json` for story details, in the GitHub repo through the GitHub API. For a story with an explicit chapter list in `fic.json`, the form adds the new chapter to that list too. A new story is saved without a chapter list, so later chapters are picked up by filename. An uploaded image (or images), cover, or portrait is saved to `assets/images/` at the same time (big images are shrunk to 1600 px in the browser first). A post with several images saves them as `<post>-1.jpg`, `<post>-2.jpg`, and so on, and lists them in an `images` array. Then the normal GitHub Action rebuilds the site and uploads it to Nekoweb in about a minute.
@@ -168,7 +171,7 @@ Text here.
 ## trivia
 ```
 
-`artist` is optional. Use `Rue`, `Crisis`, `Other`, or another name; the wiki page shows "art by …" in the character card. `kind` is `oc` or `canon` (default `oc`). `creator` is `zay` or `others` (default `zay`). The wiki page uses them for the search and filters, along with `story`. The profile fields are optional: `height`, `weight`, `build`, `date_of_birth`, `gender`, `hair`, `eyes`, `skin`, `marks`, `accent`, `residence`, `relationship_status`, `social_status`, `languages`, `hometown`, `education`, `social_class`, `significant_other`, `children`, `friends`, `enemies`, `parents`, `other`, `hobbies`, `habits`, `religion`, `goals`, `fears`, `flaws`, `strengths`, and `orientation`. Blank fields do not show on the wiki page. Headings in the character text with no text under them (like an empty `## history`) also do not show.
+`artist` is optional. Use `Rue`, `Crisis`, `Other`, or another name; the wiki page shows "art by …" in the character card. `kind` is `oc` or `canon` (default `oc`). `creator` is `zay` or `others` (default `zay`). The wiki page uses them for the search and filters, along with `story`. The profile fields are optional: `height`, `weight`, `build`, `date_of_birth`, `gender`, `year`, `hair`, `eyes`, `skin`, `marks`, `accent`, `residence`, `relationship_status`, `social_status`, `languages`, `hometown`, `education`, `social_class`, `significant_other`, `children`, `friends`, `enemies`, `parents`, `other`, `hobbies`, `habits`, `religion`, `goals`, `fears`, `flaws`, `strengths`, and `orientation`. Blank fields do not show on the wiki page. Headings in the character text with no text under them (like an empty `## history`) also do not show.
 
 On the wiki page, the search bar filters the character cards as you type and also shows a short list of matching character names under the bar. Type a few letters (like `dra`) to see every name with those letters, even if you do not know the full name. Use the arrow keys and Enter, or click a name, to open that character's page. The list also respects the active story, type, and creator filters.
 
@@ -199,6 +202,56 @@ The tier list maker is at `/tierlist/`. It uses the characters from `content/ocs
 - Edit a tier name in its colored box, and use the color box to change its color. Press **+ add tier** to add more, up to 20 tiers. Press **✕** to remove a tier; its characters go back to the unranked list.
 - Press **download image** to save the finished tier list as a PNG picture (up to 2560 pixels wide). The image shows the tier rows and the ranked characters.
 - Everything happens in the browser. Changes stay in this browser as a draft only, and **reset list** returns to the default five tiers (S, A, B, C, D).
+
+## Teams
+
+The Teams page at `/teams/` shows every team from `content/teams/`. Each team card shows its story, coach, captain (with a star), tactics, team members (the captain gets a star beside their name), formations used (a small pitch diagram, with the custom name when one is set), and kit/uniform photos (click one to view it full size).
+
+Add a team with the **team** mode on `/compose/`. The file format is:
+
+```json
+{
+  "name": "Aurora Storm",
+  "story": "inabikari-storm",
+  "coach": { "name": "Zayn", "oc": "zayn" },
+  "captain": { "name": "Zayn", "oc": "zayn" },
+  "members": [
+    { "name": "Zayn", "oc": "zayn" },
+    { "name": "Drakon", "oc": "" }
+  ],
+  "formations": [
+    { "shape": "4-4-2", "name": "" },
+    { "shape": "4-3-3", "name": "Storm attack" }
+  ],
+  "tactics": "Pressing",
+  "kit": ["/assets/images/team-kit-1.jpg"]
+}
+```
+
+`oc` is the wiki page slug for a linked character, or empty for a name typed in Other. `story` can be a story slug or any text. `tactics` is one of Balanced, Offensive, Defensive, Counter-attack, Pressing, or text typed in Other. `formations[].shape` uses the formation numbers (like `4-4-2`).
+
+## Formations
+
+The Formations page at `/formations/` shows saved formation boards. Each board shows the line-up on a pitch: player cards with a photo, name, captain star, and the position and element icons under the name. It also shows reserves, the coach (manager), and links to the character pages.
+
+The page has a **build a formation** builder. Pick a formation from the drop-down list (the numbers are the same as the site's formation list, like 4-4-2, 4-3-3, 4-2-3-1, 3-5-2). Fill the starting eleven: pick a wiki character, or pick **other** to upload a photo and write a name, position, and element. You can also pick a captain (a star shows beside the name), a coach, and reserves. The preview shows the board as you go. To save it to the site, connect on `/compose/` first; the **save formation** button then saves `content/formations/<slug>.json` and adds the board to the page in about a minute. The formation name is optional: if it is left blank, the number (like 4-4-2) is the name.
+
+The formation file format is:
+
+```json
+{
+  "name": "",
+  "shape": "4-4-2",
+  "captain": "Zayn",
+  "coach": { "name": "Zayn", "oc": "zayn", "image": "" },
+  "players": [
+    { "name": "Zayn", "oc": "zayn", "image": "", "position": "Forward", "element": "Wind" }
+  ],
+  "reserves": []
+}
+```
+
+`players` follows the formation rows in order (attack first, goalkeeper last). `captain` is the captain's name. `oc` links a player to the wiki page and fills the portrait, position, and element from that page. Uploaded formation photos are saved in `assets/images/`.
 
 ## Markdown you can use
 

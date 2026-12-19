@@ -10,6 +10,7 @@ export const OC_FIELD_GROUPS = [
     fields: [
       { key: 'date_of_birth', label: 'date of birth', placeholder: 'March 3' },
       { key: 'gender', label: 'gender', placeholder: 'Male' },
+      { key: 'year', label: 'year', placeholder: '2nd year' },
       { key: 'height', label: 'height', placeholder: '180 cm' },
       { key: 'weight', label: 'weight', placeholder: '70 kg' },
       { key: 'hair', label: 'hair colour', placeholder: 'Black' },
