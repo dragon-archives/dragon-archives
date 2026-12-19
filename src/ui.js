@@ -233,7 +233,7 @@ function musicPlayer(tracks) {
   </div>`;
 }
 
-function layout(archive, { title = '', description = '', active = '', body = '', hero = '', subnav = '', scripts = [], wide = false }) {
+function layout(archive, { title = '', description = '', active = '', body = '', hero = '', subnav = '', scripts = [], wide = false, head = '' }) {
   const { site, theme } = archive;
   const pageTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.tagline}`;
   const desc = description || site.description || '';
@@ -244,7 +244,7 @@ function layout(archive, { title = '', description = '', active = '', body = '',
     ['wiki', '/wiki/', 'wiki'],
     ['teams', '/teams/', 'teams'],
     ['formations', '/formations/', 'formations'],
-    ['chart', '/chart/', 'chart'],
+    ['chart', '/chart/edit/', 'chart'],
     ['tiers', '/tierlist/', 'tiers'],
   ];
   const wordmark = esc(site.wordmark).replace(
@@ -261,6 +261,7 @@ function layout(archive, { title = '', description = '', active = '', body = '',
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${esc(pageTitle)}</title>
   <meta name="description" content="${esc(desc)}">
+  ${head}
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
   <link rel="stylesheet" href="https://fonts.bunny.net/css?family=funnel-sans:400,500,600,700|lora:400,400i,600,600i|google-sans-code:400,600|gabarito:500,600,700|lexend:500,600,700&amp;display=swap">
@@ -284,8 +285,7 @@ function layout(archive, { title = '', description = '', active = '', body = '',
             if (key === 'chart') {
               const chartActive = active === 'chart' || active === 'chart-edit' || active === 'chat';
               const chartLinks = [
-                ['/chart/', 'chart', 'relationship chart'],
-                ['/chart/edit/', 'chart-edit', 'make a chart'],
+                ['/chart/edit/', 'chart-edit', 'chart maker'],
                 ['/chart/chat/', 'chat', 'chat maker'],
               ];
               return `<div class="nav-drop" data-nav-drop>
@@ -1566,55 +1566,14 @@ function renderFormationsPage(archive) {
 
 /* ---------- relationship chart ---------- */
 
-function renderChartPage(archive) {
-  const chart = archive.chart || { data: { nodes: [], groups: [], links: [] }, chars: {} };
-  const placed = chart.data.nodes.filter((node) => chart.chars[node.slug]);
-  const payload = JSON.stringify({ chart: chart.data, chars: chart.chars }).replace(/</g, '\\u003c');
-  const toolbarActions = `<div class="chart-toolbar-actions">
-        ${placed.length ? '<button type="button" class="btn btn-ghost btn-small" data-chart-download>download image</button>' : ''}
-        <a class="btn btn-ghost btn-small" href="/chart/chat/">fake chat maker</a>
-        <a class="btn btn-ghost btn-small" href="/chart/edit/">make your own chart</a>
-      </div>`;
-  const body = `
-    ${pageHead({
-      eyebrow: 'connections',
-      title: 'Relationship Chart',
-      lead: 'Who knows who, and how. Every face comes from the OC wiki. Drag to look around, use + and − to zoom, and click a face to open its wiki page.',
-    })}
-    <section class="chart-page" data-chart-page>
-      <div class="chart-toolbar">
-        <p class="compose-hint">${placed.length ? 'Click a face to open the character page. Arrows show how they know each other.' : ''}</p>
-        ${toolbarActions}
-      </div>
-      ${
-        placed.length
-          ? `<div class="chart-frame" data-chart-frame>
-        <div class="chart-viewport" data-chart-viewport>
-          <div class="chart-stage" data-chart-stage></div>
-        </div>
-        <div class="chart-zoom" aria-label="Chart zoom">
-          <button type="button" class="chart-zoom-btn" data-chart-zoom-out aria-label="Zoom out">−</button>
-          <button type="button" class="chart-zoom-btn" data-chart-zoom-reset aria-label="Reset zoom">fit</button>
-          <button type="button" class="chart-zoom-btn" data-chart-zoom-in aria-label="Zoom in">+</button>
-        </div>
-      </div>
-      <div class="chart-legend" data-chart-legend hidden></div>
-      <script type="application/json" id="chart-data">${payload}</script>`
-          : `<div class="chart-empty">
-        <p>No characters on the chart yet.</p>
-        <p class="compose-hint">Open the chart maker to pick characters from the wiki, or make your own chart and download it as an image.</p>
-        <a class="btn btn-ghost btn-small" href="/chart/edit/">make your own chart</a>
-      </div>`
-      }
-    </section>`;
-
+function renderChartRedirect(archive) {
   return layout(archive, {
-    title: 'relationship chart',
-    description: 'Character relationships in the archive.',
-    active: 'chart',
+    title: 'chart maker',
+    description: 'Make a character relationship chart.',
+    active: 'chart-edit',
     wide: true,
-    body,
-    scripts: ['/assets/chart.js'],
+    head: `<meta http-equiv="refresh" content="0; url=/chart/edit/">\n  <link rel="canonical" href="/chart/edit/">\n  <script>location.replace('/chart/edit/');</script>`,
+    body: `<p class="compose-hint">Taking you to the <a href="/chart/edit/">chart maker</a>…</p>`,
   });
 }
 
@@ -1640,7 +1599,6 @@ function renderChartEditPage(archive) {
     <section class="chart-editor" data-chart-editor data-repo="${esc(repo)}" data-branch="main">
       <div class="chart-editor-app" data-chart-editor-app>
         <div class="chart-editor-bar">
-          <a class="text-link" href="/chart/">← back to chart</a>
           <span class="chart-editor-status" data-chart-editor-status role="status" aria-live="polite"></span>
           <span class="compose-who" data-chart-editor-who hidden>connected as <strong data-chart-editor-user>github user</strong></span>
           <button type="button" class="btn btn-primary" data-chart-editor-download>download image</button>
@@ -2598,7 +2556,7 @@ export function renderArchive(archive) {
 
   pages.push({
     path: 'chart/index.html',
-    html: renderChartPage(archive),
+    html: renderChartRedirect(archive),
   });
 
   pages.push({

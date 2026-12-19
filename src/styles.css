@@ -5704,6 +5704,116 @@ body.tierlist-dragging {
   list-style: none;
 }
 
+.chat-msg-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.chat-msg-item--editing {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.chat-msg-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.chat-msg-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  align-items: baseline;
+  font-size: 0.84rem;
+  color: var(--heading);
+}
+
+.chat-msg-top strong {
+  font-weight: 600;
+}
+
+.chat-msg-item--system .chat-msg-top {
+  font-family: var(--font-caps);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.chat-msg-meta {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+
+.chat-msg-line {
+  overflow: hidden;
+  font-size: 0.82rem;
+  color: var(--ink);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chat-msg-tools {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 3px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.chat-msg-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  font-size: 0.86rem;
+  line-height: 1;
+  color: var(--muted);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+}
+
+.chat-msg-tool:hover:not(:disabled) {
+  color: var(--heading);
+  background: var(--surface-2);
+  border-color: var(--line);
+}
+
+.chat-msg-tool:disabled {
+  cursor: default;
+  opacity: 0.3;
+}
+
+.chat-msg-tool--text {
+  width: auto;
+  padding: 0 7px;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+}
+
+.chat-msg-item--editing .chat-msg-tool--text {
+  color: var(--heading);
+  background: var(--surface-2);
+  border-color: var(--line);
+}
+
 .chat-list-item {
   display: flex;
   align-items: center;

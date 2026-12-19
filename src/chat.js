@@ -35,6 +35,7 @@
     members: [],
     messages: [],
     customPerson: null,
+    editing: null,
   };
 
   function esc(text) {
@@ -178,7 +179,7 @@
       '</div>' +
       '<div class="chat-block">' +
       '<span class="chat-block-title">messages</span>' +
-      '<p class="compose-hint">Write messages in order. Times and replies are optional. A system line shows in the middle, like “Zayn joined the chat”.</p>' +
+      '<p class="compose-hint">Write messages in order. Times and replies are optional. A system line shows in the middle, like “Zayn joined the chat”. Use edit to change a line, and the arrows to move it up or down.</p>' +
       '<div class="chat-form-row">' +
       '<div class="compose-field">' +
       '<label class="compose-label" for="chat-sender">from</label>' +
@@ -199,7 +200,10 @@
       '<input class="compose-input" id="chat-time" type="text" maxlength="12" placeholder="10:24" data-chat-time>' +
       '</div>' +
       '<div class="compose-field chat-add-cell">' +
+      '<div class="chat-actions-row">' +
       '<button type="button" class="btn btn-ghost btn-small" data-chat-message-add>add message</button>' +
+      '<button type="button" class="link-btn" data-chat-message-cancel hidden>cancel edit</button>' +
+      '</div>' +
       '</div>' +
       '</div>' +
       '<div class="chat-system-row">' +
@@ -212,7 +216,10 @@
       '<input class="compose-input" id="chat-system-time" type="text" maxlength="12" placeholder="10:24" data-chat-system-time>' +
       '</div>' +
       '</div>' +
-      '<div><button type="button" class="btn btn-ghost btn-small" data-chat-system-add>add system line</button></div>' +
+      '<div class="chat-actions-row">' +
+      '<button type="button" class="btn btn-ghost btn-small" data-chat-system-add>add system line</button>' +
+      '<button type="button" class="link-btn" data-chat-system-cancel hidden>cancel edit</button>' +
+      '</div>' +
       '<ul class="chat-messages-list" data-chat-messages-list hidden></ul>' +
       '</div>';
 
@@ -402,21 +409,47 @@
     }
     list.hidden = false;
     list.innerHTML = state.messages
-      .map(function (msg) {
+      .map(function (msg, index) {
+        var isEditing = !!(state.editing && state.editing.id === msg.id);
+        var first = index === 0;
+        var last = index === state.messages.length - 1;
+        var tools =
+          '<span class="chat-msg-tools">' +
+          '<button type="button" class="chat-msg-tool" data-chat-msg-move="up" data-chat-msg-id="' +
+          esc(msg.id) +
+          '" title="Move up" aria-label="Move up"' +
+          (first ? ' disabled' : '') +
+          '>↑</button>' +
+          '<button type="button" class="chat-msg-tool" data-chat-msg-move="down" data-chat-msg-id="' +
+          esc(msg.id) +
+          '" title="Move down" aria-label="Move down"' +
+          (last ? ' disabled' : '') +
+          '>↓</button>' +
+          '<button type="button" class="chat-msg-tool chat-msg-tool--text" data-chat-msg-edit="' +
+          esc(msg.id) +
+          '" title="Edit line" aria-label="Edit line">' +
+          (isEditing ? 'editing' : 'edit') +
+          '</button>' +
+          '<button type="button" class="link-btn" data-chat-msg-remove="' +
+          esc(msg.id) +
+          '">remove</button>' +
+          '</span>';
+        var editingClass = isEditing ? ' chat-msg-item--editing' : '';
         if (msg.kind === 'system') {
-          var sysMeta = msg.time ? 'system · ' + msg.time : 'system';
           return (
-            '<li class="chat-list-item chat-list-item--system">' +
+            '<li class="chat-msg-item chat-msg-item--system' +
+            editingClass +
+            '">' +
             '<span class="chat-list-thumb chat-list-thumb--fallback" aria-hidden="true">sys</span>' +
-            '<span class="chat-list-name">' +
-            esc(sysMeta) +
+            '<span class="chat-msg-text">' +
+            '<span class="chat-msg-top"><strong>system line</strong>' +
+            (msg.time ? '<span class="chat-msg-meta">' + esc(msg.time) + '</span>' : '') +
             '</span>' +
-            '<span class="chat-list-meta">' +
+            '<span class="chat-msg-line">' +
             esc(msg.text) +
             '</span>' +
-            '<button type="button" class="link-btn" data-chat-msg-remove="' +
-            esc(msg.id) +
-            '">remove</button>' +
+            '</span>' +
+            tools +
             '</li>'
           );
         }
@@ -431,22 +464,127 @@
         var reply = replyInfo(msg);
         if (reply) meta.push('reply to ' + reply.name);
         return (
-          '<li class="chat-list-item">' +
+          '<li class="chat-msg-item' +
+          editingClass +
+          '">' +
           thumb +
-          '<span class="chat-list-name">' +
+          '<span class="chat-msg-text">' +
+          '<span class="chat-msg-top"><strong>' +
           esc(sender ? sender.name : 'unknown') +
+          '</strong>' +
+          (meta.length ? '<span class="chat-msg-meta">' + esc(meta.join(' · ')) + '</span>' : '') +
           '</span>' +
-          '<span class="chat-list-meta">' +
+          '<span class="chat-msg-line">' +
           esc(msg.text) +
           '</span>' +
-          (meta.length ? '<span class="chat-list-meta">' + esc(meta.join(' · ')) + '</span>' : '') +
-          '<button type="button" class="link-btn" data-chat-msg-remove="' +
-          esc(msg.id) +
-          '">remove</button>' +
+          '</span>' +
+          tools +
           '</li>'
         );
       })
       .join('');
+  }
+
+  function syncEditUi() {
+    var msgBtn = q('[data-chat-message-add]');
+    var msgCancel = q('[data-chat-message-cancel]');
+    var sysBtn = q('[data-chat-system-add]');
+    var sysCancel = q('[data-chat-system-cancel]');
+    var editingMsg = !!(state.editing && state.editing.kind === 'message');
+    var editingSys = !!(state.editing && state.editing.kind === 'system');
+    if (msgBtn) msgBtn.textContent = editingMsg ? 'save changes' : 'add message';
+    if (msgCancel) msgCancel.hidden = !editingMsg;
+    if (sysBtn) sysBtn.textContent = editingSys ? 'save changes' : 'add system line';
+    if (sysCancel) sysCancel.hidden = !editingSys;
+  }
+
+  function editingMessage() {
+    if (!state.editing) return null;
+    var msg = findMessage(state.editing.id);
+    if (!msg) {
+      state.editing = null;
+      syncEditUi();
+      return null;
+    }
+    return msg;
+  }
+
+  function resetEditForms() {
+    var msgText = q('[data-chat-text]');
+    var msgTime = q('[data-chat-time]');
+    var replySel = q('[data-chat-reply]');
+    var sysText = q('[data-chat-system-text]');
+    var sysTime = q('[data-chat-system-time]');
+    if (msgText) msgText.value = '';
+    if (msgTime) msgTime.value = '';
+    if (replySel) replySel.value = '';
+    if (sysText) sysText.value = '';
+    if (sysTime) sysTime.value = '';
+  }
+
+  function cancelEdit() {
+    if (!state.editing) return;
+    state.editing = null;
+    resetEditForms();
+    syncEditUi();
+    syncReplyOptions();
+    renderMessagesList();
+    setMsg('');
+  }
+
+  function setEditing(id) {
+    var msg = findMessage(id);
+    if (!msg) return;
+    if (state.editing && state.editing.id !== id) resetEditForms();
+    state.editing = { id: id, kind: msg.kind };
+    syncEditUi();
+    if (msg.kind === 'message') {
+      syncSenderOptions();
+      syncReplyOptions();
+      var senderSel = q('[data-chat-sender]');
+      if (senderSel) senderSel.value = msg.senderId || '';
+      var replySel = q('[data-chat-reply]');
+      if (replySel) replySel.value = msg.replyTo || '';
+      var textEl = q('[data-chat-text]');
+      if (textEl) {
+        textEl.value = msg.text || '';
+        textEl.focus();
+      }
+      var timeEl = q('[data-chat-time]');
+      if (timeEl) timeEl.value = msg.time || '';
+      setMsg('Editing a message. Change the fields, then press save changes.');
+    } else {
+      var sysText = q('[data-chat-system-text]');
+      if (sysText) {
+        sysText.value = msg.text || '';
+        sysText.focus();
+      }
+      var sysTime = q('[data-chat-system-time]');
+      if (sysTime) sysTime.value = msg.time || '';
+      setMsg('Editing a system line. Change the fields, then press save changes.');
+    }
+    renderMessagesList();
+    renderPreview();
+  }
+
+  function moveMessage(id, direction) {
+    var idx = -1;
+    for (var i = 0; i < state.messages.length; i++) {
+      if (state.messages[i].id === id) {
+        idx = i;
+        break;
+      }
+    }
+    if (idx < 0) return;
+    var to = direction === 'up' ? idx - 1 : idx + 1;
+    if (to < 0 || to >= state.messages.length) return;
+    var tmp = state.messages[to];
+    state.messages[to] = state.messages[idx];
+    state.messages[idx] = tmp;
+    setMsg('');
+    syncReplyOptions();
+    renderMessagesList();
+    renderPreview();
   }
 
   function syncSenderOptions() {
@@ -471,9 +609,11 @@
     var select = q('[data-chat-reply]');
     if (!select) return;
     var current = select.value;
+    var editingId = state.editing && state.editing.kind === 'message' ? state.editing.id : '';
     var opts = ['<option value="">no reply</option>'];
     state.messages.forEach(function (msg) {
       if (msg.kind !== 'message') return;
+      if (msg.id === editingId) return;
       var sender = memberById(msg.senderId);
       var name = sender ? sender.name : 'unknown';
       var preview = String(msg.text || '').replace(/\s+/g, ' ').slice(0, 28);
@@ -499,6 +639,7 @@
     renderPeopleList();
     syncSenderOptions();
     syncReplyOptions();
+    syncEditUi();
     renderMessagesList();
   }
 
@@ -771,6 +912,11 @@
     state.messages.forEach(function (msg) {
       if (msg.replyTo && removedMsgIds[msg.replyTo]) msg.replyTo = '';
     });
+    if (state.editing && removedMsgIds[state.editing.id]) {
+      state.editing = null;
+      resetEditForms();
+      syncEditUi();
+    }
     setMsg('');
     if (state.type === 'direct' && state.members.length < 2) {
       // still a valid direct chat with 0 or 1 people
@@ -799,6 +945,24 @@
       if (textEl) textEl.focus();
       return;
     }
+    var editing = editingMessage();
+    if (editing && editing.kind === 'message') {
+      var editReply = replySel ? replySel.value : '';
+      if (editReply === editing.id) editReply = '';
+      editing.senderId = senderId;
+      editing.text = text;
+      editing.time = timeEl ? timeEl.value.trim() : '';
+      editing.replyTo = editReply;
+      state.editing = null;
+      resetEditForms();
+      syncEditUi();
+      setMsg('Message updated.', false);
+      syncReplyOptions();
+      renderMessagesList();
+      renderPreview();
+      return;
+    }
+    if (state.editing) cancelEdit();
     state.messages.push({
       id: nextId('m'),
       kind: 'message',
@@ -825,11 +989,25 @@
       if (textEl) textEl.focus();
       return;
     }
+    var time = timeEl ? timeEl.value.trim() : '';
+    var editing = editingMessage();
+    if (editing && editing.kind === 'system') {
+      editing.text = text;
+      editing.time = time;
+      state.editing = null;
+      resetEditForms();
+      syncEditUi();
+      setMsg('System line updated.', false);
+      renderMessagesList();
+      renderPreview();
+      return;
+    }
+    if (state.editing) cancelEdit();
     state.messages.push({
       id: nextId('m'),
       kind: 'system',
       text: text,
-      time: timeEl ? timeEl.value.trim() : '',
+      time: time,
     });
     if (textEl) textEl.value = '';
     if (timeEl) timeEl.value = '';
@@ -839,12 +1017,18 @@
   }
 
   function removeMessage(id) {
+    var wasEditing = !!(state.editing && state.editing.id === id);
     state.messages = state.messages.filter(function (msg) {
       return msg.id !== id;
     });
     state.messages.forEach(function (msg) {
       if (msg.replyTo === id) msg.replyTo = '';
     });
+    if (wasEditing) {
+      state.editing = null;
+      resetEditForms();
+      syncEditUi();
+    }
     setMsg('');
     syncReplyOptions();
     renderMessagesList();
@@ -1563,6 +1747,8 @@
     });
     state.seq = Math.max(Number(entry.seq) || 0, maxIdNumber());
     state.customPerson = null;
+    state.editing = null;
+    resetEditForms();
     var groupPicInput = q('[data-chat-group-picture]');
     if (groupPicInput) groupPicInput.value = '';
     var personPhotoInput = q('[data-chat-person-photo]');
@@ -1616,6 +1802,22 @@
       }
       if (target.closest('[data-chat-system-add]')) {
         addSystem();
+        return;
+      }
+      if (target.closest('[data-chat-message-cancel]') || target.closest('[data-chat-system-cancel]')) {
+        cancelEdit();
+        return;
+      }
+      var editMsgBtn = target.closest('[data-chat-msg-edit]');
+      if (editMsgBtn) {
+        setEditing(editMsgBtn.getAttribute('data-chat-msg-edit'));
+        return;
+      }
+      var moveMsgBtn = target.closest('[data-chat-msg-move]');
+      if (moveMsgBtn) {
+        if (!moveMsgBtn.disabled) {
+          moveMessage(moveMsgBtn.getAttribute('data-chat-msg-id'), moveMsgBtn.getAttribute('data-chat-msg-move'));
+        }
         return;
       }
       var removeMsgBtn = target.closest('[data-chat-msg-remove]');
@@ -1742,6 +1944,7 @@
   bindEvents();
   syncAllControls();
   syncClearTypeButtons();
+  syncEditUi();
   renderPreview();
   renderHistory();
 })();
