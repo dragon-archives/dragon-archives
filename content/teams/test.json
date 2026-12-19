@@ -27,9 +27,24 @@
     }
   ],
   "logo": "/assets/images/team-test-logo.jpg",
-  "formations": [],
+  "formations": [
+    {
+      "shape": "4-4-2",
+      "name": "formnation yaya",
+      "of": 2,
+      "df": 4,
+      "description": "we ball",
+      "image": "/assets/images/team-test-formation.jpg"
+    }
+  ],
   "tactics": "Balanced",
-  "tacticItems": [],
+  "tacticItems": [
+    {
+      "name": "raaahhh",
+      "description": "dragon rarwrrwrwrwrw",
+      "image": "/assets/images/team-test-tactic.jpg"
+    }
+  ],
   "kit": [
     "/assets/images/team-test-kit-1.jpg"
   ]
