@@ -6508,6 +6508,11 @@ html.player-open .player-vinyl .player-disc {
   object-fit: contain;
 }
 
+.team-table .team-cell--icon img {
+  width: 22px;
+  height: 22px;
+}
+
 .team-cell-empty {
   color: var(--muted);
 }

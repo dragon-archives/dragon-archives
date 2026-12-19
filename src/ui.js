@@ -1262,7 +1262,10 @@ function teamStars(count) {
 function teamCellHtml(group, value) {
   if (!value) return '<span class="team-cell-empty">—</span>';
   const icon = optionIcon(group, value);
-  return `<span class="team-cell">${icon ? `<img src="${esc(icon)}" alt="">` : ''}<span>${esc(value)}</span></span>`;
+  if (icon) {
+    return `<span class="team-cell team-cell--icon" title="${esc(value)}"><img src="${esc(icon)}" alt="${esc(value)}"></span>`;
+  }
+  return `<span class="team-cell"><span>${esc(value)}</span></span>`;
 }
 
 function teamPortraitHtml(team, className) {
