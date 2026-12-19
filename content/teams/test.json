@@ -1,0 +1,33 @@
+{
+  "name": "test",
+  "story": "inabikari-storm",
+  "coach": null,
+  "captain": null,
+  "members": [
+    {
+      "name": "Zayn",
+      "oc": "zayn"
+    },
+    {
+      "name": "Vladimir Blade",
+      "oc": "vladimir-blade"
+    },
+    {
+      "name": "Drakon",
+      "oc": "drakon"
+    },
+    {
+      "name": "Dracon Yale",
+      "oc": "dracon-yale"
+    },
+    {
+      "name": "Bailong",
+      "oc": "bailong"
+    }
+  ],
+  "formations": [],
+  "tactics": "Balanced",
+  "kit": [
+    "/assets/images/team-test-kit-1.jpg"
+  ]
+}
