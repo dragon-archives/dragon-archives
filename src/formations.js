@@ -262,20 +262,13 @@
     );
   }
 
-  function customFieldsHtml(player) {
+  function metaFieldsHtml(player) {
     var p = player || {};
     var posKnown = optionFor(data.positions, p.position);
     var elKnown = optionFor(data.elements, p.element);
     var posValue = p.position ? (posKnown ? posKnown.value : '__other') : '';
     var elValue = p.element ? (elKnown ? elKnown.value : '__other') : '';
     return (
-      '<div class="fm-custom-fields">' +
-      '<div class="fm-editor-field"><label class="compose-label">photo</label>' +
-      '<input class="compose-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-fm-photo>' +
-      (playerImage(p) ? '<img class="fm-editor-thumb" src="' + esc(playerImage(p)) + '" alt="">' : '') +
-      '</div>' +
-      '<div class="fm-editor-field"><label class="compose-label">name</label>' +
-      '<input class="compose-input" type="text" maxlength="60" data-fm-name placeholder="name" value="' + esc(p.name || '') + '"></div>' +
       '<div class="fm-editor-field"><label class="compose-label">position</label>' +
       '<select class="compose-input compose-select" data-fm-position data-picker>' +
       '<option value=""' + (posValue === '' ? ' selected' : '') + '>no position</option>' +
@@ -287,7 +280,21 @@
       '<option value=""' + (elValue === '' ? ' selected' : '') + '>no element</option>' +
       iconOptions(data.elements, true, elValue) + '</select>' +
       '<input class="compose-input compose-other-input" type="text" maxlength="40" data-fm-element-other placeholder="write the element" value="' +
-      esc(!elKnown && p.element ? p.element : '') + '"' + (elValue === '__other' ? '' : ' hidden') + '></div>' +
+      esc(!elKnown && p.element ? p.element : '') + '"' + (elValue === '__other' ? '' : ' hidden') + '></div>'
+    );
+  }
+
+  function customFieldsHtml(player) {
+    var p = player || {};
+    return (
+      '<div class="fm-custom-fields">' +
+      '<div class="fm-editor-field"><label class="compose-label">photo</label>' +
+      '<input class="compose-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-fm-photo>' +
+      (playerImage(p) ? '<img class="fm-editor-thumb" src="' + esc(playerImage(p)) + '" alt="">' : '') +
+      '</div>' +
+      '<div class="fm-editor-field"><label class="compose-label">name</label>' +
+      '<input class="compose-input" type="text" maxlength="60" data-fm-name placeholder="name" value="' + esc(p.name || '') + '"></div>' +
+      metaFieldsHtml(p) +
       '</div>'
     );
   }
@@ -322,9 +329,10 @@
       html +=
         '<p class="compose-hint fm-oc-note">from the wiki: ' +
         esc(oc ? oc.name : player.name || '') +
-        (player.position ? ' · ' + esc(player.position) : '') +
-        (player.element ? ' · ' + esc(player.element) : '') +
-        '</p>';
+        '</p>' +
+        '<div class="fm-custom-fields fm-meta-fields">' +
+        metaFieldsHtml(player) +
+        '</div>';
     } else if (player && player.source === 'custom') {
       html += customFieldsHtml(player);
     }

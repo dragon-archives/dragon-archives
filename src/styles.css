@@ -6778,6 +6778,14 @@ html.player-open .player-vinyl .player-disc {
   grid-column: 1 / -1;
 }
 
+.fm-meta-fields .fm-editor-field:first-child {
+  grid-column: auto;
+}
+
+.fm-meta-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .fm-editor-thumb {
   width: 56px;
   height: 56px;
