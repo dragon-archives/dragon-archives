@@ -1122,6 +1122,7 @@ function renderOcPage(archive, oc, ctx) {
         <div class="infobox-body">
           <h2 class="infobox-name">${esc(oc.name)}</h2>
           ${oc.role ? `<p class="infobox-role">${esc(oc.role)}</p>` : ''}
+          ${oc.artist ? `<p class="infobox-artist">art by <span>${esc(oc.artist)}</span></p>` : ''}
           <dl class="facts">
             ${facts
               .map(([key, value]) => `<div class="fact"><dt>${key}</dt><dd>${value}</dd></div>`)
@@ -1703,6 +1704,17 @@ function renderComposePage(archive) {
                 <label class="compose-label" for="compose-oc-portrait">Portrait <span class="compose-opt">(optional)</span></label>
                 <input class="compose-file" id="compose-oc-portrait" type="file" accept="image/png,image/jpeg,image/webp">
                 <p class="compose-hint">JPG, PNG, or WebP. Shrunk to 1600 px before upload.</p>
+              </div>
+              <div class="compose-field">
+                <label class="compose-label" for="compose-oc-artist">artist <span class="compose-opt">(optional)</span></label>
+                <select class="compose-input compose-select" id="compose-oc-artist" name="oc-artist">
+                  <option value="">choose one…</option>
+                  <option value="Rue">Rue</option>
+                  <option value="Crisis">Crisis</option>
+                  <option value="__other">Other</option>
+                </select>
+                <input class="compose-input compose-other-input" id="compose-oc-artist-other" type="text" maxlength="60" placeholder="write the artist name (optional)" aria-label="Other artist name" hidden>
+                <p class="compose-hint">Pick who made the art. If you pick Other, you can write a name, or leave it blank to show "Other".</p>
               </div>
               <div class="compose-field">
                 <label class="compose-label" for="compose-oc-gallery-files">gallery photos <span class="compose-opt">(optional, up to 10 images)</span></label>

@@ -265,6 +265,7 @@ function loadOcs() {
         creator: /other|not.?zay/i.test(String(data.creator || 'zay')) ? 'others' : 'zay',
         story: data.story || '',
         portrait: data.portrait || '',
+        artist: typeof data.artist === 'string' ? data.artist.trim() : '',
         gallery: Array.isArray(data.gallery)
           ? data.gallery
               .filter((item) => typeof item === 'string' && item.trim())

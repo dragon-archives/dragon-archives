@@ -103,6 +103,8 @@
   var ocTextInput = byId('compose-oc-text');
   var artistSelect = byId('compose-artist');
   var artistOtherInput = byId('compose-artist-other');
+  var ocArtistSelect = byId('compose-oc-artist');
+  var ocArtistOtherInput = byId('compose-oc-artist-other');
   var ocGalleryInput = byId('compose-oc-gallery-files');
   var ocGalleryPostSelect = byId('compose-oc-gallery-post');
   var ocGalleryAddBtn = root.querySelector('[data-oc-gallery-add]');
@@ -279,6 +281,8 @@
         short: ocShortInput ? ocShortInput.value : '',
         tags: ocTagsInput ? ocTagsInput.value : '',
         text: ocTextInput ? ocTextInput.value : '',
+        artist: ocArtistSelect ? ocArtistSelect.value : '',
+        artistOther: ocArtistOtherInput ? ocArtistOtherInput.value : '',
         gallery: ocGallerySlugList(),
       };
     }
@@ -321,6 +325,8 @@
         trimText(fields.color) ||
         trimText(fields.short) ||
         trimText(fields.tags) ||
+        trimText(fields.artist) ||
+        trimText(fields.artistOther) ||
         (Array.isArray(fields.gallery) && fields.gallery.length)
       ) {
         return true;
@@ -527,6 +533,15 @@
       setDraftValue(ocShortInput, fields.short);
       setDraftValue(ocTagsInput, fields.tags);
       setDraftValue(ocTextInput, fields.text);
+      if (ocArtistSelect) {
+        var draftOcArtist = typeof fields.artist === 'string' ? fields.artist : '';
+        ocArtistSelect.value =
+          draftOcArtist === 'Rue' || draftOcArtist === 'Crisis' || draftOcArtist === '__other'
+            ? draftOcArtist
+            : '';
+      }
+      setDraftValue(ocArtistOtherInput, fields.artistOther);
+      syncOcArtistOther();
       if (Array.isArray(fields.gallery)) {
         clearOcGallery();
         fields.gallery.forEach(function (slug) {
@@ -1032,6 +1047,7 @@
     });
     if (fields.story) lines.push('story: ' + yamlScalar(fields.story));
     if (fields.portrait) lines.push('portrait: ' + fields.portrait);
+    if (fields.artist) lines.push('artist: ' + yamlScalar(fields.artist));
     if (fields.color) lines.push('color: "' + fields.color + '"');
     if (fields.short) lines.push('short: ' + yamlScalar(fields.short));
     if (fields.gallery && fields.gallery.length) lines.push('gallery: [' + fields.gallery.join(', ') + ']');
@@ -1740,6 +1756,7 @@
     var portrait =
       state.portraitUrl ||
       (state.editing && state.editing.kind === 'oc' ? state.editing.existingPortrait : '');
+    var previewOcArtist = readOcArtist();
     var facts = [];
     ocFieldInputs.forEach(function (el) {
       var value = String(el.value || '').trim();
@@ -1766,6 +1783,9 @@
       '<h2 class="post-title">' +
       esc(name || 'character name') +
       '</h2>' +
+      (previewOcArtist
+        ? '<p class="post-artist">art by <span>' + esc(previewOcArtist) + '</span></p>'
+        : '') +
       (facts.length
         ? '<div class="compose-hint">' +
           facts
@@ -2198,21 +2218,37 @@
 
   /* ---------- image post artist ---------- */
 
-  function syncArtistOther() {
-    if (!artistOtherInput) return;
-    var other = !!(artistSelect && artistSelect.value === '__other');
-    artistOtherInput.hidden = !other;
-    if (!other) artistOtherInput.value = '';
+  function syncArtistOtherFor(select, input) {
+    if (!input) return;
+    var other = !!(select && select.value === '__other');
+    input.hidden = !other;
+    if (!other) input.value = '';
   }
 
-  function readArtist() {
-    var choice = artistSelect ? artistSelect.value : '';
+  function syncArtistOther() {
+    syncArtistOtherFor(artistSelect, artistOtherInput);
+  }
+
+  function syncOcArtistOther() {
+    syncArtistOtherFor(ocArtistSelect, ocArtistOtherInput);
+  }
+
+  function readArtistFor(select, input) {
+    var choice = select ? select.value : '';
     if (!choice) return '';
     if (choice === '__other') {
-      var name = artistOtherInput ? artistOtherInput.value.replace(/\s+/g, ' ').trim() : '';
+      var name = input ? input.value.replace(/\s+/g, ' ').trim() : '';
       return name || 'Other';
     }
     return choice;
+  }
+
+  function readArtist() {
+    return readArtistFor(artistSelect, artistOtherInput);
+  }
+
+  function readOcArtist() {
+    return readArtistFor(ocArtistSelect, ocArtistOtherInput);
   }
 
   /* ---------- OC wiki gallery ---------- */
@@ -3078,6 +3114,18 @@
         if (ocShortInput) ocShortInput.value = data.short || '';
         if (ocTagsInput) ocTagsInput.value = Array.isArray(data.tags) ? data.tags.join(', ') : '';
         if (ocTextInput) ocTextInput.value = parsed.body || '';
+        var savedOcArtist = typeof data.artist === 'string' ? data.artist.trim() : '';
+        if (ocArtistSelect) {
+          ocArtistSelect.value =
+            savedOcArtist === 'Rue' || savedOcArtist === 'Crisis' ? savedOcArtist : savedOcArtist ? '__other' : '';
+        }
+        if (ocArtistOtherInput) {
+          ocArtistOtherInput.value =
+            savedOcArtist && savedOcArtist !== 'Rue' && savedOcArtist !== 'Crisis' && savedOcArtist !== 'Other'
+              ? savedOcArtist
+              : '';
+        }
+        syncOcArtistOther();
         if (ocPortraitInput) ocPortraitInput.value = '';
         clearPortrait();
         clearOcGallery();
@@ -3371,6 +3419,8 @@
     if (ocPortraitInput) ocPortraitInput.value = '';
     if (artistSelect) artistSelect.value = '';
     if (artistOtherInput) artistOtherInput.value = '';
+    if (ocArtistSelect) ocArtistSelect.value = '';
+    if (ocArtistOtherInput) ocArtistOtherInput.value = '';
     if (ocGalleryPostSelect) ocGalleryPostSelect.value = '';
     if (imageInput) imageInput.value = '';
     state.imagesBusy = 0;
@@ -3385,6 +3435,7 @@
     clearChapterPhotoPreviews();
     clearOcErrors();
     syncArtistOther();
+    syncOcArtistOther();
     updatePublishLabel();
     updatePreview();
   }
@@ -4131,6 +4182,7 @@
       story: ocStory,
       color: color,
       short: ocShortInput ? ocShortInput.value.trim() : '',
+      artist: readOcArtist(),
       tags: readOcTags(),
       body: ocTextInput ? ocTextInput.value : '',
       portrait: '',
@@ -4494,6 +4546,13 @@
   if (artistSelect) {
     artistSelect.addEventListener('change', function () {
       syncArtistOther();
+      updatePreview();
+    });
+  }
+
+  if (ocArtistSelect) {
+    ocArtistSelect.addEventListener('change', function () {
+      syncOcArtistOther();
       updatePreview();
     });
   }

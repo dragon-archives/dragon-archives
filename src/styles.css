@@ -1431,7 +1431,8 @@ button.tag:hover,
   font-size: 0.95rem;
 }
 
-.post-artist {
+.post-artist,
+.infobox-artist {
   margin-top: 6px;
   font-family: var(--font-caps);
   font-size: 0.72rem;
@@ -1440,7 +1441,8 @@ button.tag:hover,
   color: var(--muted);
 }
 
-.post-artist span {
+.post-artist span,
+.infobox-artist span {
   font-weight: 600;
   color: var(--heading);
 }
