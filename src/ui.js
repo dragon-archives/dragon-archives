@@ -1253,78 +1253,206 @@ function teamRefHtml(ref) {
   return ref.href ? `<a class="text-link" href="${ref.href}">${label}</a>` : label;
 }
 
+function teamStars(count) {
+  const n = Math.max(0, Math.min(5, Math.round(Number(count) || 0)));
+  if (!n) return '<span class="team-cell-empty">—</span>';
+  return `<span class="team-stars" title="${n} of 5 stars" aria-label="${n} of 5 stars">${'★'.repeat(n)}${'☆'.repeat(5 - n)}</span>`;
+}
+
+function teamCellHtml(group, value) {
+  if (!value) return '<span class="team-cell-empty">—</span>';
+  const icon = optionIcon(group, value);
+  return `<span class="team-cell">${icon ? `<img src="${esc(icon)}" alt="">` : ''}<span>${esc(value)}</span></span>`;
+}
+
+function teamPortraitHtml(team, className) {
+  if (team.logo) {
+    return `<img class="${className}" src="${esc(team.logo)}" alt="${esc(team.name)} logo" loading="lazy">`;
+  }
+  return `<span class="${className} ${className}--fallback" aria-hidden="true">${esc(String(team.name || '?').slice(0, 1).toUpperCase())}</span>`;
+}
+
+function renderTeamMemberTable(team) {
+  if (!team.members.length) return '';
+  const rows = team.members
+    .map((member, index) => {
+      const num = member.number || String(index + 1);
+      const portrait = member.image
+        ? `<img class="team-table-face" src="${esc(member.image)}" alt="portrait of ${esc(member.name)}" loading="lazy">`
+        : `<span class="team-table-face team-table-face--fallback" aria-hidden="true">${esc(String(member.name || '?').slice(0, 1).toUpperCase())}</span>`;
+      const name = member.href
+        ? `<a class="text-link" href="${esc(member.href)}">${esc(member.name)}</a>`
+        : esc(member.name);
+      return `<tr>
+          <td class="team-table-num">${esc(num)}</td>
+          <td class="team-table-player">${portrait}</td>
+          <td class="team-table-name">${name}</td>
+          <td>${teamCellHtml('position', member.position)}</td>
+          <td>${teamCellHtml('element', member.element)}</td>
+          <td>${teamCellHtml('gender', member.gender)}</td>
+          <td>${teamCellHtml('year', member.year)}</td>
+        </tr>`;
+    })
+    .join('');
+  return `<div class="team-block">
+      <h3 class="infobox-label">members</h3>
+      <div class="team-table-wrap" data-gallery>
+        <table class="team-table team-table--members">
+          <thead><tr><th>№</th><th>player</th><th>name</th><th>position</th><th>element</th><th>gender</th><th>year</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function renderTeamFormationTable(team) {
+  if (!team.formations.length) return '';
+  const rows = team.formations
+    .map((f) => {
+      const preview = f.image
+        ? `<button type="button" class="team-table-shot" data-gallery-open data-full="${esc(f.image)}" data-alt="${esc(
+            team.name
+          )} formation ${esc(f.title)}" aria-label="view formation picture full size"><img src="${esc(f.image)}" alt="${esc(
+            f.title
+          )} formation picture" loading="lazy"></button>`
+        : f.rows
+          ? `<div class="team-pitch-mini team-pitch-mini--table" aria-hidden="true">${f.rows
+              .map((row) => `<div class="team-pitch-mini-row">${row.map((slot) => `<span>${esc(slot)}</span>`).join('')}</div>`)
+              .join('')}</div>`
+          : '<span class="team-cell-empty">—</span>';
+      return `<tr>
+          <td class="team-table-preview">${preview}</td>
+          <td class="team-table-name"><strong>${esc(f.title)}</strong></td>
+          <td>${f.shape ? `<span class="team-shape-tag">${esc(f.shape)}</span>` : '<span class="team-cell-empty">—</span>'}</td>
+          <td class="team-table-stars">${teamStars(f.of)}</td>
+          <td class="team-table-stars">${teamStars(f.df)}</td>
+          <td class="team-table-desc">${f.description ? esc(f.description) : '<span class="team-cell-empty">—</span>'}</td>
+        </tr>`;
+    })
+    .join('');
+  return `<div class="team-block">
+      <h3 class="infobox-label">formations</h3>
+      <div class="team-table-wrap" data-gallery>
+        <table class="team-table team-table--formations">
+          <thead><tr><th>preview</th><th>name</th><th>layout</th><th>OF</th><th>DF</th><th>game description</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function renderTeamTacticTable(team) {
+  const items =
+    Array.isArray(team.tacticItems) && team.tacticItems.length
+      ? team.tacticItems
+      : team.tactics
+        ? [{ name: team.tactics, description: '', image: '' }]
+        : [];
+  if (!items.length) return '';
+  const hasImages = items.some((item) => item.image);
+  const rows = items
+    .map(
+      (item) => `<tr>
+          ${
+            hasImages
+              ? `<td class="team-table-preview">${
+                  item.image
+                    ? `<button type="button" class="team-table-shot" data-gallery-open data-full="${esc(
+                        item.image
+                      )}" data-alt="${esc(item.name || 'tactic')} tactic picture" aria-label="view tactic picture full size"><img src="${esc(
+                        item.image
+                      )}" alt="${esc(item.name || 'tactic')} tactic picture" loading="lazy"></button>`
+                    : ''
+                }</td>`
+              : ''
+          }
+          <td class="team-table-name"><strong>${item.name ? esc(item.name) : '<span class="team-cell-empty">—</span>'}</strong></td>
+          <td class="team-table-desc">${item.description ? esc(item.description) : '<span class="team-cell-empty">—</span>'}</td>
+        </tr>`
+    )
+    .join('');
+  return `<div class="team-block">
+      <h3 class="infobox-label">tactics</h3>
+      <div class="team-table-wrap" data-gallery>
+        <table class="team-table team-table--tactics">
+          <thead><tr>${hasImages ? '<th>preview</th>' : ''}<th>name</th><th>description</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
 function renderTeamsPage(archive, ctx) {
   const teams = archive.teams || [];
+  const storyFilters = Object.entries(FIC_TAG_ALIASES)
+    .map(([label, slug]) => {
+      const fic = ctx.ficBySlug.get(slug);
+      return fic ? { label, slug, title: fic.title } : null;
+    })
+    .filter(Boolean);
   const cards = teams
     .map((team) => {
       const fic = team.story ? ctx.ficBySlug.get(team.story) : null;
-      const storyHtml = team.story
-        ? fic
-          ? `<a class="text-link" href="${fic.href}">${esc(fic.title)}</a>`
-          : esc(team.story)
-        : '';
-      const captainName = team.captain && team.captain.name ? team.captain.name.toLowerCase() : '';
-      const members = team.members
-        .map((member) => {
-          const isCap = !!(captainName && member.name && member.name.toLowerCase() === captainName);
-          return `<li class="team-member${isCap ? ' is-captain' : ''}">${
-            member.image
-              ? `<img class="team-member-face" src="${esc(member.image)}" alt="" loading="lazy">`
-              : ''
-          }<span class="team-member-name">${teamRefHtml(member)}${isCap ? '<span class="fm-star" aria-label="captain" title="captain">★</span>' : ''}</span></li>`;
-        })
-        .join('');
-      const facts = [];
-      if (storyHtml) facts.push(`<div class="fact"><dt>story</dt><dd>${storyHtml}</dd></div>`);
-      if (team.coach && team.coach.name) facts.push(`<div class="fact"><dt>coach</dt><dd>${teamRefHtml(team.coach)}</dd></div>`);
-      if (team.captain && team.captain.name) {
-        facts.push(`<div class="fact"><dt>captain</dt><dd>${teamRefHtml(team.captain)} <span class="fm-star" aria-label="captain">★</span></dd></div>`);
-      }
-      if (team.tactics) facts.push(`<div class="fact"><dt>tactics</dt><dd>${esc(team.tactics)}</dd></div>`);
-      const formations = team.formations.length
-        ? `<div class="team-block">
-            <h3 class="infobox-label">formations used</h3>
-            <div class="team-formations">${team.formations
-              .map((f) => {
-                const rows = f.rows || null;
-                const diagram = rows
-                  ? `<div class="team-pitch-mini" aria-hidden="true">${rows
-                      .map((row) => `<div class="team-pitch-mini-row">${row.map((slot) => `<span>${esc(slot)}</span>`).join('')}</div>`)
-                      .join('')}</div>`
-                  : '';
-                return `<figure class="team-formation">${diagram}<figcaption><strong>${esc(f.title)}</strong>${
-                  f.name ? `<span class="team-shape-tag">${esc(f.shape)}</span>` : ''
-                }</figcaption></figure>`;
-              })
-              .join('')}</div>
-          </div>`
-        : '';
-      const kit = team.kit.length
-        ? `<div class="team-block">
-            <h3 class="infobox-label">kit / uniform</h3>
-            <div class="team-kit-grid" data-gallery>${team.kit
-              .map(
-                (src, index) =>
-                  `<button type="button" class="oc-gallery-tile" data-gallery-open data-full="${esc(src)}" data-alt="${esc(
-                    team.name
-                  )} kit photo ${index + 1}" aria-label="view kit photo ${index + 1} of ${team.kit.length} full size"><img src="${esc(src)}" alt="${esc(
-                    team.name
-                  )} kit photo ${index + 1}" loading="lazy"></button>`
-              )
-              .join('')}</div>
-          </div>`
-        : '';
-      return `<article class="team-card">
-          <header class="team-card-head">
-            <h2 class="team-name">${esc(team.name)}</h2>
-          </header>
-          ${facts.length ? `<dl class="facts team-facts">${facts.join('')}</dl>` : ''}
-          ${members ? `<div class="team-block"><h3 class="infobox-label">team members</h3><ul class="team-members">${members}</ul></div>` : ''}
-          ${formations}
-          ${kit}
-        </article>`;
+      const alias = storyFilters.find((item) => item.slug === team.story);
+      const storyTitle = fic ? fic.title : team.story || '';
+      const search = [
+        team.name,
+        storyTitle,
+        team.story || '',
+        alias ? alias.label : '',
+        team.tactics || '',
+        ...(team.tacticItems || []).map((item) => item.name || ''),
+        ...team.members.map((member) => member.name || ''),
+        team.coach && team.coach.name ? team.coach.name : '',
+        'football team club',
+      ]
+        .join(' ')
+        .toLowerCase();
+      return `<a class="oc-card team-index-card" href="${esc(team.href)}" data-wiki-card data-story="${esc(
+        team.story || ''
+      )}" data-search="${esc(search)}">
+        <span class="oc-card-stripe" aria-hidden="true"></span>
+        <span class="oc-card-portrait oc-card-portrait--team">${teamPortraitHtml(team, 'team-index-logo')}</span>
+        <span class="oc-card-body">
+          ${storyTitle ? `<span class="chip chip-role">${esc(storyTitle)}</span>` : ''}
+          <h2 class="oc-card-name">${esc(team.name)}</h2>
+          <span class="oc-card-meta">${
+            storyTitle ? `appears in <em>${esc(storyTitle)}</em>` : 'football team'
+          }<span class="oc-card-go">→</span></span>
+        </span>
+      </a>`;
     })
     .join('\n');
+
+  const storyChips = storyFilters
+    .map(
+      (item) =>
+        `<button type="button" class="filter-chip" data-wiki-filter="story" data-wiki-value="${esc(
+          item.slug
+        )}" aria-pressed="false" title="${esc(item.title)}">${esc(item.label)}</button>`
+    )
+    .join('');
+
+  const tools = `
+    <div class="wiki-tools" data-wiki-tools>
+      <div class="wiki-search-box">
+        <label class="wiki-search">
+          <span class="wiki-search-label">search</span>
+          <input class="wiki-search-input" type="search" placeholder="search teams…" data-wiki-search autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="team-search-suggest">
+        </label>
+        <ul class="wiki-search-suggest" id="team-search-suggest" data-wiki-suggest role="listbox" aria-label="Team suggestions" hidden></ul>
+      </div>
+      <button type="button" class="filter-chip wiki-filter-toggle" data-wiki-filter-toggle aria-expanded="false" aria-controls="team-filters">filters <span class="tag-count" data-wiki-filter-count hidden></span></button>
+    </div>
+    <div class="wiki-filters" id="team-filters" data-wiki-filters hidden>
+      <div class="wiki-filter-group" role="group" aria-label="Filter by story">
+        <span class="wiki-filter-label">story</span>
+        <div class="wiki-filter-row">
+          <button type="button" class="filter-chip is-active" data-wiki-filter="story" data-wiki-value="" aria-pressed="true">all</button>
+          ${storyChips}
+        </div>
+      </div>
+    </div>`;
 
   const body = `
     ${pageHead({
@@ -1334,13 +1462,77 @@ function renderTeamsPage(archive, ctx) {
     })}
     ${
       teams.length
-        ? `<div class="team-list">${cards}</div>`
+        ? `${tools}
+    <div class="oc-grid team-index-grid" data-wiki-grid>${cards}</div>
+    <p class="empty-note wiki-empty" data-wiki-empty hidden>no teams match that search or those filters.</p>`
         : `<p class="empty-note">no teams yet. add one in the <a class="text-link" href="/compose/">compose page</a> under <strong>team</strong>.</p>`
     }`;
 
   return layout(archive, {
     title: 'teams',
     description: 'Football teams from the stories.',
+    active: 'teams',
+    body,
+  });
+}
+
+function renderTeamPage(archive, team, ctx) {
+  const fic = team.story ? ctx.ficBySlug.get(team.story) : null;
+  const storyHtml = team.story
+    ? fic
+      ? `<a class="text-link" href="${esc(fic.href)}">${esc(fic.title)}</a>`
+      : esc(team.story)
+    : '';
+  const captainName = team.captain && team.captain.name ? team.captain.name.toLowerCase() : '';
+  const members = team.members
+    .map((member) => {
+      const isCap = !!(captainName && member.name && member.name.toLowerCase() === captainName);
+      return `<li class="team-member${isCap ? ' is-captain' : ''}">${
+        member.image ? `<img class="team-member-face" src="${esc(member.image)}" alt="" loading="lazy">` : ''
+      }<span class="team-member-name">${teamRefHtml(member)}${isCap ? '<span class="fm-star" aria-label="captain" title="captain">★</span>' : ''}</span></li>`;
+    })
+    .join('');
+  const facts = [];
+  if (storyHtml) facts.push(`<div class="fact"><dt>story</dt><dd>${storyHtml}</dd></div>`);
+  if (team.coach && team.coach.name) facts.push(`<div class="fact"><dt>coach</dt><dd>${teamRefHtml(team.coach)}</dd></div>`);
+  if (team.captain && team.captain.name) {
+    facts.push(`<div class="fact"><dt>captain</dt><dd>${teamRefHtml(team.captain)} <span class="fm-star" aria-label="captain">★</span></dd></div>`);
+  }
+  const tacticNames = (team.tacticItems || []).map((item) => item.name).filter(Boolean);
+  const tacticsLine = team.tactics || tacticNames.join(', ');
+  if (tacticsLine) facts.push(`<div class="fact"><dt>tactics</dt><dd>${esc(tacticsLine)}</dd></div>`);
+  const kit = team.kit.length
+    ? `<div class="team-block">
+        <h3 class="infobox-label">kit / uniform</h3>
+        <div class="team-kit-grid" data-gallery>${team.kit
+          .map(
+            (src, index) =>
+              `<button type="button" class="oc-gallery-tile" data-gallery-open data-full="${esc(src)}" data-alt="${esc(
+                team.name
+              )} kit photo ${index + 1}" aria-label="view kit photo ${index + 1} of ${team.kit.length} full size"><img src="${esc(src)}" alt="${esc(
+                team.name
+              )} kit photo ${index + 1}" loading="lazy"></button>`
+          )
+          .join('')}</div>
+      </div>`
+    : '';
+  const body = `
+    ${crumb([{ label: 'teams', href: '/teams/' }, { label: team.name }])}
+    <article class="team-card team-page-card">
+      <header class="team-card-head team-page-head">
+        ${team.logo ? `<img class="team-page-logo" src="${esc(team.logo)}" alt="${esc(team.name)} logo">` : ''}
+        <h1 class="team-name team-page-name">${esc(team.name)}</h1>
+      </header>
+      ${facts.length ? `<dl class="facts team-facts">${facts.join('')}</dl>` : ''}
+      ${members ? `<div class="team-block"><h3 class="infobox-label">team members</h3><ul class="team-members">${members}</ul></div>` : ''}
+      ${renderTeamMemberTable(team)}
+      ${renderTeamFormationTable(team)}
+      ${renderTeamTacticTable(team)}
+      ${kit}
+    </article>`;
+  return layout(archive, {
+    title: team.name,
+    description: `${team.name} — football team${fic ? ` from ${fic.title}` : ''}.`,
     active: 'teams',
     body,
   });
@@ -1774,6 +1966,9 @@ function renderComposePage(archive) {
   const teamFormationOptions = FORMATION_SHAPES.map(
     (shape) => `<option value="${esc(shape.id)}">${esc(shape.id)}</option>`
   ).join('');
+  const teamStarOptions = [1, 2, 3, 4, 5]
+    .map((value) => `<option value="${value}">${'★'.repeat(value)}${'☆'.repeat(5 - value)} (${value})</option>`)
+    .join('');
   const teamTacticOptions = TEAM_TACTICS.map(
     (tactic) => `<option value="${esc(tactic)}">${esc(tactic)}</option>`
   ).join('');
@@ -2100,6 +2295,13 @@ function renderComposePage(archive) {
                 <label class="compose-label" for="compose-team-name">Team Name <span class="compose-opt">(required)</span></label>
                 <input class="compose-input" id="compose-team-name" type="text" maxlength="80" placeholder="Aurora Storm">
               </div>
+              <div class="compose-field">
+                <label class="compose-label" for="compose-team-logo">Team Logo / Icon <span class="compose-opt">(optional)</span></label>
+                <input class="compose-file" id="compose-team-logo" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+                <p class="compose-hint">Shown on the teams list and team page. Big images are shrunk before upload.</p>
+                <p class="compose-hint" data-team-logo-note hidden></p>
+                <ul class="compose-team-kit-list" data-team-logo-list hidden></ul>
+              </div>
               <div class="compose-row">
                 <div class="compose-field">
                   <label class="compose-label" for="compose-team-story">Story <span class="compose-opt">(optional)</span></label>
@@ -2152,16 +2354,70 @@ function renderComposePage(archive) {
                 <ul class="compose-team-list" data-team-members-list hidden></ul>
               </div>
               <div class="compose-field">
-                <label class="compose-label" for="compose-team-formation">Formations Used <span class="compose-opt">(optional)</span></label>
-                <div class="compose-oc-gallery-add">
-                  <select class="compose-input compose-select" id="compose-team-formation" data-picker>
-                    ${teamFormationOptions}
-                  </select>
-                  <input class="compose-input" id="compose-team-formation-name" type="text" maxlength="60" placeholder="formation name (optional)">
+                <span class="compose-label">Formations <span class="compose-opt">(optional)</span></span>
+                <div class="compose-row">
+                  <div class="compose-field">
+                    <label class="compose-label" for="compose-team-formation">Layout</label>
+                    <select class="compose-input compose-select" id="compose-team-formation" data-picker>
+                      ${teamFormationOptions}
+                    </select>
+                  </div>
+                  <div class="compose-field">
+                    <label class="compose-label" for="compose-team-formation-name">Formation Name <span class="compose-opt">(optional)</span></label>
+                    <input class="compose-input" id="compose-team-formation-name" type="text" maxlength="60" placeholder="leave blank to use the layout">
+                  </div>
+                </div>
+                <div class="compose-row">
+                  <div class="compose-field">
+                    <label class="compose-label" for="compose-team-formation-of">Offence (OF) stars</label>
+                    <select class="compose-input compose-select" id="compose-team-formation-of" data-picker>
+                      <option value="">no stars</option>
+                      ${teamStarOptions}
+                    </select>
+                  </div>
+                  <div class="compose-field">
+                    <label class="compose-label" for="compose-team-formation-df">Defence (DF) stars</label>
+                    <select class="compose-input compose-select" id="compose-team-formation-df" data-picker>
+                      <option value="">no stars</option>
+                      ${teamStarOptions}
+                    </select>
+                  </div>
+                </div>
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-team-formation-desc">Game Description <span class="compose-opt">(optional)</span></label>
+                  <input class="compose-input" id="compose-team-formation-desc" type="text" maxlength="160" placeholder="like Resistance: Japan's 3-4-3 is a balance formation.">
+                </div>
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-team-formation-image">Formation Picture <span class="compose-opt">(optional)</span></label>
+                  <input class="compose-file" id="compose-team-formation-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+                  <p class="compose-hint" data-team-formation-image-note hidden></p>
+                </div>
+                <div>
                   <button type="button" class="btn btn-ghost btn-small" data-team-formation-add>add formation</button>
                 </div>
-                <p class="compose-hint">Leave the name blank to use the number as the name.</p>
                 <ul class="compose-team-list" data-team-formations-list hidden></ul>
+              </div>
+              <div class="compose-field">
+                <span class="compose-label">Tactic Entries <span class="compose-opt">(optional, shown in the tactics table)</span></span>
+                <div class="compose-row">
+                  <div class="compose-field">
+                    <label class="compose-label" for="compose-team-tactic-name">Tactic Name</label>
+                    <input class="compose-input" id="compose-team-tactic-name" type="text" maxlength="60" placeholder="Infinite Zero">
+                  </div>
+                  <div class="compose-field">
+                    <label class="compose-label" for="compose-team-tactic-desc">Description <span class="compose-opt">(optional)</span></label>
+                    <input class="compose-input" id="compose-team-tactic-desc" type="text" maxlength="160" placeholder="Transport an opposing player to outer space, and steal the ball!">
+                  </div>
+                </div>
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-team-tactic-image">Tactic Picture <span class="compose-opt">(optional)</span></label>
+                  <input class="compose-file" id="compose-team-tactic-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+                  <p class="compose-hint" data-team-tactic-image-note hidden></p>
+                </div>
+                <div>
+                  <button type="button" class="btn btn-ghost btn-small" data-team-tactic-add>add tactic</button>
+                </div>
+                <ul class="compose-team-list" data-team-tactics-list hidden></ul>
               </div>
               <div class="compose-field">
                 <label class="compose-label" for="compose-team-kit">Kit / Uniform Photos <span class="compose-opt">(optional, up to 5)</span></label>
@@ -2297,6 +2553,13 @@ export function renderArchive(archive) {
     path: 'teams/index.html',
     html: renderTeamsPage(archive, ctx),
   });
+
+  for (const team of archive.teams || []) {
+    pages.push({
+      path: `teams/${team.slug}/index.html`,
+      html: renderTeamPage(archive, team, ctx),
+    });
+  }
 
   pages.push({
     path: 'formations/index.html',

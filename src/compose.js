@@ -136,10 +136,24 @@
   var teamMemberOther = byId('compose-team-member-other');
   var teamMemberAddBtn = root.querySelector('[data-team-member-add]');
   var teamMembersList = root.querySelector('[data-team-members-list]');
+  var teamLogoInput = byId('compose-team-logo');
+  var teamLogoNote = root.querySelector('[data-team-logo-note]');
+  var teamLogoList = root.querySelector('[data-team-logo-list]');
   var teamFormationSelect = byId('compose-team-formation');
   var teamFormationName = byId('compose-team-formation-name');
+  var teamFormationOf = byId('compose-team-formation-of');
+  var teamFormationDf = byId('compose-team-formation-df');
+  var teamFormationDesc = byId('compose-team-formation-desc');
+  var teamFormationImageInput = byId('compose-team-formation-image');
+  var teamFormationImageNote = root.querySelector('[data-team-formation-image-note]');
   var teamFormationAddBtn = root.querySelector('[data-team-formation-add]');
   var teamFormationsList = root.querySelector('[data-team-formations-list]');
+  var teamTacticName = byId('compose-team-tactic-name');
+  var teamTacticDesc = byId('compose-team-tactic-desc');
+  var teamTacticImageInput = byId('compose-team-tactic-image');
+  var teamTacticImageNote = root.querySelector('[data-team-tactic-image-note]');
+  var teamTacticAddBtn = root.querySelector('[data-team-tactic-add]');
+  var teamTacticsList = root.querySelector('[data-team-tactics-list]');
   var teamKitInput = byId('compose-team-kit');
   var teamKitNote = root.querySelector('[data-team-kit-note]');
   var teamKitList = root.querySelector('[data-team-kit-list]');
@@ -187,7 +201,20 @@
     gallerySeq: 0,
     galleryPosts: null,
     galleryPostsLoading: false,
-    team: { members: [], formations: [], kit: [], kitBusy: 0, kitRun: 0, seq: 0 },
+    team: {
+      members: [],
+      formations: [],
+      tacticItems: [],
+      logo: null,
+      logoBusy: 0,
+      pendingImages: 0,
+      formationImage: null,
+      tacticImage: null,
+      kit: [],
+      kitBusy: 0,
+      kitRun: 0,
+      seq: 0,
+    },
     chapterPhotoPreviews: {},
     chapterPhotoBusy: false,
     chapterPhotoRun: 0,
@@ -3579,12 +3606,30 @@
     [teamStorySelect, teamTacticsSelect, teamCoachSelect, teamMemberSelect].forEach(function (el) {
       if (window.zayRefreshPicker) window.zayRefreshPicker(el);
     });
+    if (teamLogoInput) teamLogoInput.value = '';
+    if (teamFormationImageInput) teamFormationImageInput.value = '';
+    if (teamFormationDesc) teamFormationDesc.value = '';
+    if (teamTacticName) teamTacticName.value = '';
+    if (teamTacticDesc) teamTacticDesc.value = '';
+    if (teamTacticImageInput) teamTacticImageInput.value = '';
+    [teamFormationOf, teamFormationDf].forEach(function (el) {
+      if (el) el.value = '';
+      if (el && window.zayRefreshPicker) window.zayRefreshPicker(el);
+    });
     state.team.members = [];
     state.team.formations = [];
+    state.team.tacticItems = [];
+    clearTeamLogo();
+    clearTeamFormationImage();
+    clearTeamTacticImage();
     clearTeamKit();
     syncTeamOthers();
     syncTeamMembers();
+    syncTeamLogo();
     syncTeamFormations();
+    syncTeamFormationImage();
+    syncTeamTactics();
+    syncTeamTacticImage();
     syncTeamKit();
     syncArtistOther();
     syncOcArtistOther();
@@ -3625,7 +3670,16 @@
     if (event) event.preventDefault();
     if (state.publishing) return;
     if (state.mode === 'manage') return;
-    if (state.imagesBusy > 0 || state.coverBusy || state.portraitBusy || state.chapterPhotoBusy || state.galleryBusy > 0 || state.team.kitBusy > 0) {
+    if (
+      state.imagesBusy > 0 ||
+      state.coverBusy ||
+      state.portraitBusy ||
+      state.chapterPhotoBusy ||
+      state.galleryBusy > 0 ||
+      state.team.kitBusy > 0 ||
+      state.team.logoBusy > 0 ||
+      state.team.pendingImages > 0
+    ) {
       setFormMsg('Wait for the image to finish preparing, then publish.', 'error');
       return;
     }
@@ -4571,14 +4625,25 @@
     items.forEach(function (item) {
       var li = document.createElement('li');
       li.className = 'compose-team-item';
+      if (item.image && item.image.url) {
+        var thumb = document.createElement('img');
+        thumb.className = 'compose-team-item-thumb';
+        thumb.src = item.image.url;
+        thumb.alt = '';
+        li.appendChild(thumb);
+      }
       var name = document.createElement('span');
       name.className = 'compose-team-item-name';
       name.textContent = item.name || item.shape;
       li.appendChild(name);
-      if (item.name) {
+      var bits = [];
+      if (item.name && item.shape) bits.push(item.shape);
+      if (item.of) bits.push('OF ' + '★'.repeat(item.of));
+      if (item.df) bits.push('DF ' + '★'.repeat(item.df));
+      if (bits.length) {
         var tag = document.createElement('span');
         tag.className = 'compose-team-item-meta';
-        tag.textContent = item.shape;
+        tag.textContent = bits.join(' · ');
         li.appendChild(tag);
       }
       var remove = document.createElement('button');
@@ -4593,8 +4658,14 @@
 
   function addTeamFormation() {
     var shape = teamFormationSelect ? teamFormationSelect.value : '';
-    if (!shape) return;
+    if (!shape) {
+      setFormMsg('Pick a formation layout.', 'error');
+      return;
+    }
     var name = teamFormationName ? teamFormationName.value.trim() : '';
+    var of = teamFormationOf ? Number(teamFormationOf.value) || 0 : 0;
+    var df = teamFormationDf ? Number(teamFormationDf.value) || 0 : 0;
+    var description = teamFormationDesc ? teamFormationDesc.value.trim() : '';
     var exists = state.team.formations.some(function (item) {
       return item.shape === shape && String(item.name || '') === name;
     });
@@ -4603,11 +4674,198 @@
       return;
     }
     state.team.seq += 1;
-    state.team.formations.push({ id: 'f' + state.team.seq, shape: shape, name: name });
+    var image = state.team.formationImage || null;
+    state.team.formationImage = null;
+    state.team.formations.push({
+      id: 'f' + state.team.seq,
+      shape: shape,
+      name: name,
+      of: of,
+      df: df,
+      description: description,
+      image: image,
+    });
     if (teamFormationName) teamFormationName.value = '';
+    if (teamFormationDesc) teamFormationDesc.value = '';
+    if (teamFormationImageInput) teamFormationImageInput.value = '';
+    [teamFormationOf, teamFormationDf].forEach(function (el) {
+      if (el) el.value = '';
+      if (el && window.zayRefreshPicker) window.zayRefreshPicker(el);
+    });
+    syncTeamFormationImage();
     setFormMsg('', '');
     syncTeamFormations();
     updatePreview();
+  }
+
+  function revokeTeamItemUrl(item) {
+    if (item && item.url) {
+      try {
+        URL.revokeObjectURL(item.url);
+      } catch (error) {}
+    }
+  }
+
+  function syncTeamLogo() {
+    var item = state.team.logo;
+    if (teamLogoNote) {
+      if (state.team.logoBusy > 0) {
+        teamLogoNote.textContent = 'preparing logo…';
+        teamLogoNote.hidden = false;
+      } else {
+        teamLogoNote.textContent = '';
+        teamLogoNote.hidden = true;
+      }
+    }
+    if (!teamLogoList) return;
+    teamLogoList.innerHTML = '';
+    teamLogoList.hidden = !item;
+    if (!item) return;
+    var li = document.createElement('li');
+    li.className = 'compose-team-kit-item';
+    var img = document.createElement('img');
+    img.src = item.url;
+    img.alt = '';
+    li.appendChild(img);
+    var remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'link-btn';
+    remove.setAttribute('data-team-logo-remove', '');
+    remove.textContent = 'remove';
+    li.appendChild(remove);
+    teamLogoList.appendChild(li);
+  }
+
+  function clearTeamLogo() {
+    if (state.team.logo) revokeTeamItemUrl(state.team.logo);
+    state.team.logo = null;
+    state.team.logoBusy = 0;
+    if (teamLogoInput) teamLogoInput.value = '';
+    syncTeamLogo();
+  }
+
+  function syncTeamFormationImage() {
+    if (!teamFormationImageNote) return;
+    var item = state.team.formationImage;
+    teamFormationImageNote.textContent = item ? 'formation picture ready: will upload with the team.' : '';
+    teamFormationImageNote.hidden = !item;
+  }
+
+  function clearTeamFormationImage() {
+    if (state.team.formationImage) revokeTeamItemUrl(state.team.formationImage);
+    state.team.formationImage = null;
+    if (teamFormationImageInput) teamFormationImageInput.value = '';
+    syncTeamFormationImage();
+  }
+
+  function syncTeamTacticImage() {
+    if (!teamTacticImageNote) return;
+    var item = state.team.tacticImage;
+    teamTacticImageNote.textContent = item ? 'tactic picture ready: will upload with the team.' : '';
+    teamTacticImageNote.hidden = !item;
+  }
+
+  function clearTeamTacticImage() {
+    if (state.team.tacticImage) revokeTeamItemUrl(state.team.tacticImage);
+    state.team.tacticImage = null;
+    if (teamTacticImageInput) teamTacticImageInput.value = '';
+    syncTeamTacticImage();
+  }
+
+  function syncTeamTactics() {
+    var items = state.team.tacticItems || [];
+    if (!teamTacticsList) return;
+    teamTacticsList.innerHTML = '';
+    teamTacticsList.hidden = !items.length;
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      li.className = 'compose-team-item';
+      if (item.image && item.image.url) {
+        var thumb = document.createElement('img');
+        thumb.className = 'compose-team-item-thumb';
+        thumb.src = item.image.url;
+        thumb.alt = '';
+        li.appendChild(thumb);
+      }
+      var name = document.createElement('span');
+      name.className = 'compose-team-item-name';
+      name.textContent = item.name || 'tactic';
+      li.appendChild(name);
+      if (item.description) {
+        var meta = document.createElement('span');
+        meta.className = 'compose-team-item-meta';
+        meta.textContent = item.description;
+        li.appendChild(meta);
+      }
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'link-btn';
+      remove.setAttribute('data-team-tactic-remove', item.id);
+      remove.textContent = 'remove';
+      li.appendChild(remove);
+      teamTacticsList.appendChild(li);
+    });
+  }
+
+  function addTeamTactic() {
+    var name = teamTacticName ? teamTacticName.value.trim() : '';
+    var description = teamTacticDesc ? teamTacticDesc.value.trim() : '';
+    if (!name) {
+      setFormMsg('Write the tactic name.', 'error');
+      return;
+    }
+    state.team.seq += 1;
+    var image = state.team.tacticImage || null;
+    state.team.tacticImage = null;
+    state.team.tacticItems.push({ id: 't' + state.team.seq, name: name, description: description, image: image });
+    if (teamTacticName) teamTacticName.value = '';
+    if (teamTacticDesc) teamTacticDesc.value = '';
+    if (teamTacticImageInput) teamTacticImageInput.value = '';
+    syncTeamTacticImage();
+    setFormMsg('', '');
+    syncTeamTactics();
+    updatePreview();
+  }
+
+  function handleTeamImageUpload(input, target, after) {
+    var file = input && input.files && input.files[0];
+    if (!file) return;
+    if (!/^image\//.test(file.type)) {
+      setFormMsg('That file is not an image. Pick a JPG, PNG, WebP, or GIF.', 'error');
+      input.value = '';
+      return;
+    }
+    state.team.pendingImages += 1;
+    setFormMsg('preparing image…', '');
+    prepareImage(file)
+      .then(function (out) {
+        state.team.pendingImages = Math.max(0, state.team.pendingImages - 1);
+        var item = {
+          blob: out.blob,
+          ext: out.ext,
+          url: URL.createObjectURL(out.blob),
+          name: file.name || 'image',
+        };
+        if (target === 'logo') {
+          if (state.team.logo) revokeTeamItemUrl(state.team.logo);
+          state.team.logo = item;
+        } else if (target === 'formation') {
+          if (state.team.formationImage) revokeTeamItemUrl(state.team.formationImage);
+          state.team.formationImage = item;
+        } else if (target === 'tactic') {
+          if (state.team.tacticImage) revokeTeamItemUrl(state.team.tacticImage);
+          state.team.tacticImage = item;
+        }
+        setFormMsg(out.note || '', '');
+        after();
+        updatePreview();
+      })
+      .catch(function (error) {
+        state.team.pendingImages = Math.max(0, state.team.pendingImages - 1);
+        input.value = '';
+        after();
+        setFormMsg(error && error.message ? error.message : 'Could not read that image. Try another file.', 'error');
+      });
   }
 
   function revokeTeamKitUrl(item) {
@@ -4681,7 +4939,17 @@
       : '';
     var formationsHtml = state.team.formations.length
       ? '<div class="compose-hint">' + state.team.formations.map(function (item) {
-          return '<div>formation: ' + esc(item.name || item.shape) + (item.name ? ' (' + esc(item.shape) + ')' : '') + '</div>';
+          var bits = [];
+          if (item.of) bits.push('OF ' + '★'.repeat(item.of));
+          if (item.df) bits.push('DF ' + '★'.repeat(item.df));
+          if (item.description) bits.push(item.description);
+          return '<div>formation: ' + esc(item.name || item.shape) + (item.name ? ' (' + esc(item.shape) + ')' : '') +
+            (bits.length ? ' — ' + esc(bits.join(' · ')) : '') + '</div>';
+        }).join('') + '</div>'
+      : '';
+    var tacticsHtml = state.team.tacticItems.length
+      ? '<div class="compose-hint">' + state.team.tacticItems.map(function (item) {
+          return '<div>tactic: ' + esc(item.name) + (item.description ? ' — ' + esc(item.description) : '') + '</div>';
         }).join('') + '</div>'
       : '';
     var kitHtml = state.team.kit.length
@@ -4697,9 +4965,11 @@
       '<h2 class="post-title">' +
       esc(name || 'team name') +
       '</h2>' +
+      (state.team.logo && state.team.logo.url ? '<div class="compose-team-logo-preview"><img src="' + esc(state.team.logo.url) + '" alt=""></div>' : '') +
       (facts.length ? '<div class="compose-hint">' + facts.join('') + '</div>' : '') +
       (membersHtml ? '<div class="compose-hint"><div>members:</div>' + membersHtml + '</div>' : '') +
       formationsHtml +
+      tacticsHtml +
       kitHtml +
       '</article>';
   }
@@ -4728,10 +4998,21 @@
       members: state.team.members.map(function (member) {
         return { name: member.name, oc: member.oc || '' };
       }),
+      logo: '',
       formations: state.team.formations.map(function (item) {
-        return { shape: item.shape, name: item.name || '' };
+        return {
+          shape: item.shape,
+          name: item.name || '',
+          of: item.of || 0,
+          df: item.df || 0,
+          description: item.description || '',
+          image: '',
+        };
       }),
       tactics: tactics || '',
+      tacticItems: state.team.tacticItems.map(function (item) {
+        return { name: item.name || '', description: item.description || '', image: '' };
+      }),
       kit: [],
     };
     startBusy();
@@ -4774,8 +5055,57 @@
       }, Promise.resolve());
     }
 
+    function uploadTeamAsset(item, baseName, message, count) {
+      var n = count || 1;
+      function pickName(attempt) {
+        var candidate = 'team-' + chosen + '-' + baseName + (n > 1 ? '-' + n : '') + (attempt === 1 ? '' : '-' + attempt) + '.' + item.ext;
+        return fileExists('assets/images/' + candidate).then(function (found) {
+          if (found) return pickName(attempt + 1);
+          return candidate;
+        });
+      }
+      return pickName(1).then(function (filename) {
+        var path = 'assets/images/' + filename;
+        return uploadImageFile(item.blob, path, message).then(function () {
+          return '/' + path;
+        });
+      });
+    }
+
+    function uploadLogo() {
+      if (!state.team.logo) return Promise.resolve();
+      return uploadTeamAsset(state.team.logo, 'logo', 'Add logo for ' + name).then(function (path) {
+        payload.logo = path;
+      });
+    }
+
+    function uploadFormationImages() {
+      return state.team.formations.reduce(function (chain, item, index) {
+        if (!item.image) return chain;
+        return chain.then(function () {
+          return uploadTeamAsset(item.image, 'formation', 'Add formation picture for ' + name, index + 1).then(function (path) {
+            payload.formations[index].image = path;
+          });
+        });
+      }, Promise.resolve());
+    }
+
+    function uploadTacticImages() {
+      return state.team.tacticItems.reduce(function (chain, item, index) {
+        if (!item.image) return chain;
+        return chain.then(function () {
+          return uploadTeamAsset(item.image, 'tactic', 'Add tactic picture for ' + name, index + 1).then(function (path) {
+            payload.tacticItems[index].image = path;
+          });
+        });
+      }, Promise.resolve());
+    }
+
     chooseFile()
+      .then(uploadLogo)
       .then(uploadKit)
+      .then(uploadFormationImages)
+      .then(uploadTacticImages)
       .then(function () {
         return putFile(
           'content/teams/' + chosen + '.json',
@@ -5209,6 +5539,53 @@
 
   if (teamMemberAddBtn) teamMemberAddBtn.addEventListener('click', addTeamMember);
   if (teamFormationAddBtn) teamFormationAddBtn.addEventListener('click', addTeamFormation);
+  if (teamTacticAddBtn) teamTacticAddBtn.addEventListener('click', addTeamTactic);
+
+  if (teamLogoInput) {
+    teamLogoInput.addEventListener('change', function () {
+      if (!teamLogoInput.files || !teamLogoInput.files[0]) return;
+      state.team.logoBusy = 1;
+      syncTeamLogo();
+      handleTeamImageUpload(teamLogoInput, 'logo', function () {
+        state.team.logoBusy = 0;
+        syncTeamLogo();
+      });
+    });
+  }
+  if (teamLogoList) {
+    teamLogoList.addEventListener('click', function (event) {
+      var btn = event.target && event.target.closest ? event.target.closest('[data-team-logo-remove]') : null;
+      if (!btn) return;
+      clearTeamLogo();
+      updatePreview();
+    });
+  }
+  if (teamFormationImageInput) {
+    teamFormationImageInput.addEventListener('change', function () {
+      handleTeamImageUpload(teamFormationImageInput, 'formation', syncTeamFormationImage);
+    });
+  }
+  if (teamTacticImageInput) {
+    teamTacticImageInput.addEventListener('change', function () {
+      handleTeamImageUpload(teamTacticImageInput, 'tactic', syncTeamTacticImage);
+    });
+  }
+  if (teamTacticsList) {
+    teamTacticsList.addEventListener('click', function (event) {
+      var btn = event.target && event.target.closest ? event.target.closest('[data-team-tactic-remove]') : null;
+      if (!btn) return;
+      var id = btn.getAttribute('data-team-tactic-remove');
+      state.team.tacticItems = state.team.tacticItems.filter(function (item) {
+        if (item.id === id) {
+          revokeTeamItemUrl(item.image);
+          return false;
+        }
+        return true;
+      });
+      syncTeamTactics();
+      updatePreview();
+    });
+  }
 
   if (teamMembersList) {
     teamMembersList.addEventListener('click', function (event) {
@@ -5229,7 +5606,11 @@
       if (!btn) return;
       var id = btn.getAttribute('data-team-formation-remove');
       state.team.formations = state.team.formations.filter(function (item) {
-        return item.id !== id;
+        if (item.id === id) {
+          revokeTeamItemUrl(item.image);
+          return false;
+        }
+        return true;
       });
       syncTeamFormations();
       updatePreview();

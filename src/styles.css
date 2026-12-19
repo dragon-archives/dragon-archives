@@ -6337,6 +6337,7 @@ html.player-open .player-vinyl .player-disc {
   color: var(--muted);
   background: var(--surface-2);
   border-radius: 999px;
+  white-space: nowrap;
 }
 
 .team-pitch-mini {
@@ -6375,6 +6376,217 @@ html.player-open .player-vinyl .player-disc {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   gap: 10px;
+}
+
+.oc-card-portrait--team {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 4 / 3;
+  padding: 18px;
+}
+
+.team-index-logo {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.team-index-logo--fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  font-family: var(--font-display);
+  font-size: 2.4rem;
+  color: var(--heading);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+
+.team-page-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.team-page-logo {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px;
+}
+
+.team-page-name {
+  margin: 0;
+}
+
+.team-table-wrap {
+  margin-top: 8px;
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.team-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-ui);
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+
+.team-table th {
+  padding: 8px 10px;
+  font-family: var(--font-caps);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--muted);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.team-table td {
+  padding: 8px 10px;
+  vertical-align: middle;
+  border-top: 1px solid var(--line);
+}
+
+.team-table tbody tr:first-child td {
+  border-top: 0;
+}
+
+.team-table-num {
+  font-weight: 700;
+  color: var(--heading);
+  white-space: nowrap;
+}
+
+.team-table-face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.team-table-face--fallback {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  color: var(--heading);
+}
+
+.team-table-name {
+  font-weight: 600;
+}
+
+.team-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.team-cell img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.team-cell-empty {
+  color: var(--muted);
+}
+
+.team-stars {
+  font-size: 0.95em;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: #d99a00;
+}
+
+.team-table-preview {
+  width: 1%;
+  min-width: 88px;
+}
+
+.team-table-shot {
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  cursor: zoom-in;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.team-table-shot img {
+  display: block;
+  max-width: 140px;
+  max-height: 92px;
+  object-fit: cover;
+}
+
+.team-pitch-mini--table {
+  width: 70px;
+  margin: 0 auto;
+  padding: 6px 5px;
+  gap: 4px;
+  border-width: 1px;
+  border-radius: 6px;
+}
+
+.team-pitch-mini--table .team-pitch-mini-row {
+  gap: 2px;
+}
+
+.team-pitch-mini--table .team-pitch-mini-row span {
+  width: 14px;
+  height: 9px;
+  font-size: 0;
+  border-radius: 2px;
+}
+
+.team-table-desc {
+  min-width: 160px;
+  max-width: 280px;
+  font-size: 0.84rem;
+}
+
+.compose-team-item-thumb {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.compose-team-logo-preview {
+  margin: 8px 0;
+}
+
+.compose-team-logo-preview img {
+  max-width: 100px;
+  max-height: 100px;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: 8px;
 }
 
 /* ---------- formation board ---------- */

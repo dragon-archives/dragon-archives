@@ -373,7 +373,18 @@ function cleanRef(value) {
   const name = String(value.name || '').trim();
   const oc = String(value.oc || '').trim();
   if (!name && !oc) return null;
-  return { name, oc, image: typeof value.image === 'string' ? value.image.trim() : '' };
+  const clean = { name, oc, image: typeof value.image === 'string' ? value.image.trim() : '' };
+  for (const key of ['position', 'element', 'gender', 'year', 'number']) {
+    const text = value[key] === undefined || value[key] === null ? '' : String(value[key]).trim();
+    if (text) clean[key] = text;
+  }
+  return clean;
+}
+
+function starCount(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return 0;
+  return Math.max(0, Math.min(5, Math.round(number)));
 }
 
 function loadTeams() {
@@ -390,14 +401,31 @@ function loadTeams() {
         .map((entry) => {
           const shape = typeof entry === 'string' ? entry.trim() : String(entry?.shape || '').trim();
           const name = entry && typeof entry === 'object' ? String(entry.name || '').trim() : '';
-          if (!shape) return null;
-          const def = FORMATION_SHAPES.find((item) => item.id === shape);
+          if (!shape && !name) return null;
+          const def = shape ? FORMATION_SHAPES.find((item) => item.id === shape) : null;
+          const image = entry && typeof entry === 'object'
+            ? String(entry.image || entry.picture || '').trim()
+            : '';
           return {
             shape,
             name,
-            title: name || shape,
+            title: name || shape || 'formation',
             rows: def ? def.rows : null,
+            image: cacheBustPath(image),
+            of: entry && typeof entry === 'object' ? starCount(entry.of ?? entry.ofStars) : 0,
+            df: entry && typeof entry === 'object' ? starCount(entry.df ?? entry.dfStars) : 0,
+            description: entry && typeof entry === 'object' ? String(entry.description || entry.game || '').trim() : '',
           };
+        })
+        .filter(Boolean);
+      const tacticItems = (Array.isArray(data.tacticItems) ? data.tacticItems : [])
+        .map((entry) => {
+          if (!entry || typeof entry !== 'object') return null;
+          const name = String(entry.name || '').trim();
+          const description = String(entry.description || '').trim();
+          const image = String(entry.image || entry.picture || '').trim();
+          if (!name && !description && !image) return null;
+          return { name, description, image: cacheBustPath(image) };
         })
         .filter(Boolean);
       const kit = (Array.isArray(data.kit) ? data.kit : [])
@@ -408,11 +436,13 @@ function loadTeams() {
         slug,
         name: String(data.name || '').trim() || humanize(slug),
         story: String(data.story || '').trim(),
+        logo: cacheBustPath(typeof data.logo === 'string' ? data.logo.trim() : ''),
         coach: cleanRef(data.coach),
         captain: cleanRef(data.captain),
         members,
         formations,
         tactics: String(data.tactics || '').trim(),
+        tacticItems,
         kit,
       };
     })
@@ -495,6 +525,21 @@ function resolvePlayer(player, ocs) {
   };
 }
 
+function resolveTeamMember(ref, ocs) {
+  const base = resolveRef(ref, ocs);
+  const oc = base.oc ? ocs.find((item) => item.slug === base.oc) : null;
+  const fields = oc && oc.fields ? oc.fields : {};
+  return {
+    ...base,
+    image: base.image || cacheBustPath(oc ? oc.portrait || '' : ''),
+    position: String(base.position || fields.position || '').trim(),
+    element: String(base.element || fields.element || '').trim(),
+    gender: String(base.gender || fields.gender || '').trim(),
+    year: String(base.year || fields.year || '').trim(),
+    number: String(base.number || fields.number || '').trim(),
+  };
+}
+
 function loadMusic() {
   const path = join(CONTENT, 'music.json');
   if (!existsSync(path)) return [];
@@ -522,9 +567,11 @@ export function build({ quiet = false } = {}) {
   const music = loadMusic();
   const teams = loadTeams().map((team) => ({
     ...team,
+    logo: team.logo || '',
+    href: `/teams/${team.slug}/`,
     coach: resolveRef(team.coach, ocs),
     captain: resolveRef(team.captain, ocs),
-    members: team.members.map((member) => resolveRef(member, ocs)),
+    members: team.members.map((member) => resolveTeamMember(member, ocs)),
   }));
   const formations = loadFormations().map((formation) => ({
     ...formation,

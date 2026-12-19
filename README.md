@@ -205,14 +205,19 @@ The tier list maker is at `/tierlist/`. It uses the characters from `content/ocs
 
 ## Teams
 
-The Teams page at `/teams/` shows every team from `content/teams/`. Each team card shows its story, coach, captain (with a star), tactics, team members (the captain gets a star beside their name), formations used (a small pitch diagram, with the custom name when one is set), and kit/uniform photos (click one to view it full size).
+The Teams page at `/teams/` works like the OC wiki: it has a search box with suggestions, a story filter, and cards with the team logo (or an initial), team name, and story. Each card opens its own team page at `/teams/<slug>/`. The team page keeps the story, coach, captain (with a star), tactics, team member chips, and kit/uniform photos, and adds three tables:
 
-Add a team with the **team** mode on `/compose/`. The file format is:
+- **members**: number, portrait, name, position, element, gender, and year (taken from each linked wiki character).
+- **formations**: picture (or the small pitch diagram when there is no picture), name, layout, OF stars, DF stars, and game description.
+- **tactics**: picture when one is uploaded, plus the tactic name and description.
+
+Add a team with the **team** mode on `/compose/`. You can upload a team logo, pick formations with a picture, name, layout, OF/DF stars and game description, and add tactic entries with a name, description, and optional picture. The file format is:
 
 ```json
 {
   "name": "Aurora Storm",
   "story": "inabikari-storm",
+  "logo": "/assets/images/team-aurora-storm-logo.png",
   "coach": { "name": "Zayn", "oc": "zayn" },
   "captain": { "name": "Zayn", "oc": "zayn" },
   "members": [
@@ -220,15 +225,18 @@ Add a team with the **team** mode on `/compose/`. The file format is:
     { "name": "Drakon", "oc": "" }
   ],
   "formations": [
-    { "shape": "4-4-2", "name": "" },
-    { "shape": "4-3-3", "name": "Storm attack" }
+    { "shape": "4-4-2", "name": "", "of": 3, "df": 4, "description": "", "image": "" },
+    { "shape": "4-3-3", "name": "Storm attack", "of": 4, "df": 3, "description": "Balanced press.", "image": "/assets/images/team-aurora-storm-formation-2.png" }
   ],
   "tactics": "Pressing",
+  "tacticItems": [
+    { "name": "Infinite Zero", "description": "Steal the ball!", "image": "" }
+  ],
   "kit": ["/assets/images/team-kit-1.jpg"]
 }
 ```
 
-`oc` is the wiki page slug for a linked character, or empty for a name typed in Other. `story` can be a story slug or any text. `tactics` is one of Balanced, Offensive, Defensive, Counter-attack, Pressing, or text typed in Other. `formations[].shape` uses the formation numbers (like `4-4-2`).
+`oc` is the wiki page slug for a linked character, or empty for a name typed in Other. `story` can be a story slug or any text. `tactics` is one of Balanced, Offensive, Defensive, Counter-attack, Pressing, or text typed in Other. `formations[].shape` uses the formation numbers (like `4-4-2`). `of` and `df` are star counts from 0 to 5. Old teams without `logo`, `image`, `of`, `df`, or `tacticItems` still work.
 
 ## Formations
 
