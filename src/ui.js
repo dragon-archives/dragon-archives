@@ -1629,7 +1629,14 @@ function renderChartEditPage(archive) {
           <aside class="chart-editor-side">
             <section class="chart-editor-block">
               <h2 class="chart-editor-title">wiki characters</h2>
-              <p class="compose-hint">Click a character to put them on the chart. They keep their portrait and wiki page link.</p>
+              <p class="compose-hint">Click a character to put them on the chart. They keep their portrait and wiki page link. Type in the search box to find a character fast.</p>
+              <div class="wiki-search-box chart-wiki-searchbox">
+                <label class="wiki-search">
+                  <span class="wiki-search-label">search</span>
+                  <input class="wiki-search-input" type="search" placeholder="search characters…" data-chart-wiki-search autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="chart-wiki-suggest">
+                </label>
+                <ul class="wiki-search-suggest" id="chart-wiki-suggest" data-chart-wiki-suggest role="listbox" aria-label="Character suggestions" hidden></ul>
+              </div>
               <div class="chart-wiki-list" data-chart-wiki-list></div>
             </section>
             <section class="chart-editor-block" data-chart-node-panel hidden>

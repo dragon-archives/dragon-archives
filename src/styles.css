@@ -4708,6 +4708,10 @@ body.theme-open {
   margin-top: 10px;
 }
 
+.chart-wiki-searchbox {
+  margin-bottom: 10px;
+}
+
 .chart-wiki-list {
   display: flex;
   flex-direction: column;
