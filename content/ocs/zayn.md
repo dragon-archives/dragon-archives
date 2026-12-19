@@ -5,6 +5,7 @@ creator: zay
 pronouns: he/him
 role: Shining Dragon
 gender: male
+number: 10
 position: Forward
 element: Wind
 team: Aurora Storm
