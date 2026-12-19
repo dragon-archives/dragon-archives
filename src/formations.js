@@ -245,14 +245,20 @@
     else state.slots[index] = player;
   }
 
-  function iconOptions(list, withOther) {
+  function iconOptions(list, withOther, selected) {
     return (
       list
         .map(function (opt) {
-          return '<option value="' + esc(opt.value) + '" data-icon="' + esc(opt.icon) + '">' + esc(opt.value) + '</option>';
+          return (
+            '<option value="' + esc(opt.value) + '" data-icon="' + esc(opt.icon) + '"' +
+            (selected === opt.value ? ' selected' : '') +
+            '>' + esc(opt.value) + '</option>'
+          );
         })
         .join('') +
-      (withOther ? '<option value="__other">Other</option>' : '')
+      (withOther
+        ? '<option value="__other"' + (selected === '__other' ? ' selected' : '') + '>Other</option>'
+        : '')
     );
   }
 
@@ -272,12 +278,14 @@
       '<input class="compose-input" type="text" maxlength="60" data-fm-name placeholder="name" value="' + esc(p.name || '') + '"></div>' +
       '<div class="fm-editor-field"><label class="compose-label">position</label>' +
       '<select class="compose-input compose-select" data-fm-position data-picker>' +
-      '<option value="">no position</option>' + iconOptions(data.positions, true) + '</select>' +
+      '<option value=""' + (posValue === '' ? ' selected' : '') + '>no position</option>' +
+      iconOptions(data.positions, true, posValue) + '</select>' +
       '<input class="compose-input compose-other-input" type="text" maxlength="40" data-fm-position-other placeholder="write the position" value="' +
       esc(!posKnown && p.position ? p.position : '') + '"' + (posValue === '__other' ? '' : ' hidden') + '></div>' +
       '<div class="fm-editor-field"><label class="compose-label">element</label>' +
       '<select class="compose-input compose-select" data-fm-element data-picker>' +
-      '<option value="">no element</option>' + iconOptions(data.elements, true) + '</select>' +
+      '<option value=""' + (elValue === '' ? ' selected' : '') + '>no element</option>' +
+      iconOptions(data.elements, true, elValue) + '</select>' +
       '<input class="compose-input compose-other-input" type="text" maxlength="40" data-fm-element-other placeholder="write the element" value="' +
       esc(!elKnown && p.element ? p.element : '') + '"' + (elValue === '__other' ? '' : ' hidden') + '></div>' +
       '</div>'
@@ -293,6 +301,7 @@
         var elOpt = oc.element ? optionFor(data.elements, oc.element) : null;
         return (
           '<option value="oc:' + esc(oc.slug) + '"' +
+          (sourceValue === 'oc:' + oc.slug ? ' selected' : '') +
           ' data-portrait="' + esc(oc.portrait || '') + '"' +
           ' data-pos="' + esc(oc.position || '') + '"' +
           (posOpt ? ' data-pos-icon="' + esc(posOpt.icon) + '"' : '') +
@@ -304,9 +313,9 @@
       .join('');
     var html =
       '<select class="compose-input compose-select fm-source-select" data-fm-source data-picker data-picker-rich data-picker-search>' +
-      '<option value="">empty</option>' +
+      '<option value=""' + (sourceValue === '' ? ' selected' : '') + '>empty</option>' +
       ocOptions +
-      '<option value="__custom">other (custom photo + name)</option>' +
+      '<option value="__custom"' + (sourceValue === '__custom' ? ' selected' : '') + '>other (custom photo + name)</option>' +
       '</select>';
     if (player && player.source === 'oc') {
       var oc = ocBySlug(player.oc);
