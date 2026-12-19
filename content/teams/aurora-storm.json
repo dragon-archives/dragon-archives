@@ -3,7 +3,10 @@
   "story": "inabikari-storm",
   "details": "",
   "coach": null,
-  "captain": null,
+  "captain": {
+    "name": "Liquid",
+    "oc": "liquid"
+  },
   "members": [
     {
       "name": "Liquid",
