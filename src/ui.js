@@ -1272,6 +1272,12 @@ function teamPortraitHtml(team, className) {
   return `<span class="${className} ${className}--fallback" aria-hidden="true">${esc(String(team.name || '?').slice(0, 1).toUpperCase())}</span>`;
 }
 
+function teamIsCaptain(member, captain) {
+  if (!member || !captain || !captain.name) return false;
+  if (captain.oc && member.oc) return captain.oc === member.oc;
+  return String(member.name || '').trim().toLowerCase() === String(captain.name || '').trim().toLowerCase();
+}
+
 function renderTeamMemberTable(team) {
   if (!team.members.length) return '';
   const rows = team.members
@@ -1280,15 +1286,21 @@ function renderTeamMemberTable(team) {
       const portrait = member.image
         ? `<img class="team-table-face" src="${esc(member.image)}" alt="portrait of ${esc(member.name)}" loading="lazy">`
         : `<span class="team-table-face team-table-face--fallback" aria-hidden="true">${esc(String(member.name || '?').slice(0, 1).toUpperCase())}</span>`;
+      const subParts = [];
+      if (member.position) subParts.push(teamCellHtml('position', member.position));
+      if (member.element) subParts.push(teamCellHtml('element', member.element));
+      const subtitle = subParts.length
+        ? `<span class="team-table-sub">${subParts.join('<span class="team-table-sub-sep" aria-hidden="true">·</span>')}</span>`
+        : '<span class="team-table-sub team-table-sub--empty">—</span>';
+      const isCap = teamIsCaptain(member, team.captain);
       const name = member.href
         ? `<a class="text-link" href="${esc(member.href)}">${esc(member.name)}</a>`
         : esc(member.name);
+      const star = isCap ? ' <span class="fm-star" aria-label="captain" title="captain">★</span>' : '';
       return `<tr>
           <td class="team-table-num">${esc(num)}</td>
-          <td class="team-table-player">${portrait}</td>
-          <td class="team-table-name">${name}</td>
-          <td>${teamCellHtml('position', member.position)}</td>
-          <td>${teamCellHtml('element', member.element)}</td>
+          <td class="team-table-player"><span class="team-table-player-inner">${portrait}${subtitle}</span></td>
+          <td class="team-table-name">${name}${star}</td>
           <td>${teamCellHtml('gender', member.gender)}</td>
           <td>${teamCellHtml('year', member.year)}</td>
         </tr>`;
@@ -1298,7 +1310,7 @@ function renderTeamMemberTable(team) {
       <h3 class="infobox-label">members</h3>
       <div class="team-table-wrap" data-gallery>
         <table class="team-table team-table--members">
-          <thead><tr><th>№</th><th>player</th><th>name</th><th>position</th><th>element</th><th>gender</th><th>year</th></tr></thead>
+          <thead><tr><th>№</th><th>player</th><th>name</th><th>gender</th><th>year</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
       </div>
@@ -1483,15 +1495,6 @@ function renderTeamPage(archive, team, ctx) {
       ? `<a class="text-link" href="${esc(fic.href)}">${esc(fic.title)}</a>`
       : esc(team.story)
     : '';
-  const captainName = team.captain && team.captain.name ? team.captain.name.toLowerCase() : '';
-  const members = team.members
-    .map((member) => {
-      const isCap = !!(captainName && member.name && member.name.toLowerCase() === captainName);
-      return `<li class="team-member${isCap ? ' is-captain' : ''}">${
-        member.image ? `<img class="team-member-face" src="${esc(member.image)}" alt="" loading="lazy">` : ''
-      }<span class="team-member-name">${teamRefHtml(member)}${isCap ? '<span class="fm-star" aria-label="captain" title="captain">★</span>' : ''}</span></li>`;
-    })
-    .join('');
   const facts = [];
   if (storyHtml) facts.push(`<div class="fact"><dt>story</dt><dd>${storyHtml}</dd></div>`);
   if (team.coach && team.coach.name) facts.push(`<div class="fact"><dt>coach</dt><dd>${teamRefHtml(team.coach)}</dd></div>`);
@@ -1524,7 +1527,6 @@ function renderTeamPage(archive, team, ctx) {
         <h1 class="team-name team-page-name">${esc(team.name)}</h1>
       </header>
       ${facts.length ? `<dl class="facts team-facts">${facts.join('')}</dl>` : ''}
-      ${members ? `<div class="team-block"><h3 class="infobox-label">team members</h3><ul class="team-members">${members}</ul></div>` : ''}
       ${renderTeamMemberTable(team)}
       ${renderTeamFormationTable(team)}
       ${renderTeamTacticTable(team)}

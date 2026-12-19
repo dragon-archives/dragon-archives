@@ -6285,35 +6285,6 @@ html.player-open .player-vinyl .player-disc {
   margin-top: 14px;
 }
 
-.team-members {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.team-member {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 11px 4px 6px;
-  font-size: 0.86rem;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-}
-
-.team-member-face {
-  width: 22px;
-  height: 22px;
-  object-fit: cover;
-  border-radius: 50%;
-}
-
-.team-member.is-captain {
-  border-color: color-mix(in srgb, #d99a00 55%, var(--line));
-  background: color-mix(in srgb, #ffe26a 22%, var(--surface));
-}
-
 .team-formations {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
@@ -6489,6 +6460,36 @@ html.player-open .player-vinyl .player-disc {
   font-family: var(--font-display);
   font-size: 1.2rem;
   color: var(--heading);
+}
+
+.team-table-player-inner {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.team-table-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.team-table-sub .team-cell {
+  gap: 3px;
+}
+
+.team-table-sub .team-cell img {
+  width: 13px;
+  height: 13px;
+}
+
+.team-table-sub--empty {
+  color: var(--muted);
 }
 
 .team-table-name {
