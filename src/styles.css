@@ -3298,6 +3298,10 @@ body.theme-open {
   align-items: start;
 }
 
+.compose-col {
+  min-width: 0;
+}
+
 .compose-bar {
   display: flex;
   flex-wrap: wrap;
@@ -3345,8 +3349,129 @@ body.theme-open {
   padding-top: 0;
 }
 
+.compose-drafts {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--card-shadow);
+}
+
+.compose-drafts-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+}
+
+.compose-drafts-title {
+  margin: 0;
+  font-family: var(--font-caps);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.compose-drafts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.compose-draft-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.compose-draft-item.is-current {
+  border-color: var(--primary);
+}
+
+.compose-draft-info {
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.compose-draft-name {
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--heading);
+  overflow-wrap: anywhere;
+}
+
+.compose-draft-meta {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.compose-draft-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (max-width: 460px) {
+  .compose-drafts {
+    padding: 10px;
+  }
+
+  .compose-draft-item {
+    padding: 8px;
+  }
+
+  .compose-draft-actions {
+    width: 100%;
+  }
+
+  .compose-draft-actions .btn-small {
+    flex: 1 1 auto;
+  }
+}
+
 .compose-form {
+  max-width: 100%;
   padding: 22px 24px 24px;
+}
+
+@media (max-width: 380px) {
+  .compose-seg {
+    flex-wrap: wrap;
+  }
+
+  .compose-seg .seg-btn {
+    flex: 1 1 50%;
+  }
+
+  .compose-seg .seg-btn:nth-child(2n) {
+    border-right: 0;
+  }
+
+  .compose-seg .seg-btn:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
 }
 
 .compose-block {

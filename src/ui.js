@@ -1344,6 +1344,13 @@ function renderComposePage(archive) {
             <span class="compose-draft-text" data-compose-draft-status role="status" aria-live="polite"></span>
             <button type="button" class="link-btn" data-compose-draft-discard>discard draft</button>
           </div>
+          <section class="compose-drafts" data-compose-drafts aria-label="Saved drafts in this browser" hidden>
+            <div class="compose-drafts-head">
+              <h2 class="compose-drafts-title">saved drafts in this browser</h2>
+              <span class="compose-hint" data-compose-drafts-count></span>
+            </div>
+            <ul class="compose-drafts-list" data-compose-drafts-list></ul>
+          </section>
           <form class="compose-form" data-compose-form novalidate>
             <fieldset class="compose-block" data-compose-modes>
               <legend class="compose-label">what do you want to do?</legend>
