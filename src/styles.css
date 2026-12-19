@@ -3320,6 +3320,31 @@ body.theme-open {
   padding-top: 0;
 }
 
+.compose-draft {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 10px;
+  padding: 9px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.compose-draft.is-error {
+  color: var(--italic);
+  font-weight: 600;
+}
+
+.compose-draft .link-btn {
+  padding-top: 0;
+}
+
 .compose-form {
   padding: 22px 24px 24px;
 }

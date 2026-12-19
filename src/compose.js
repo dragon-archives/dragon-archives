@@ -12,6 +12,8 @@
   var BRANCH = root.getAttribute('data-branch') || 'main';
   var TOKEN_KEY = 'zay-compose-token';
   var USER_KEY = 'zay-compose-user';
+  var DRAFT_PREFIX = 'zay-compose-draft:';
+  var DRAFT_LAST_KEY = 'zay-compose-draft-last';
   var MONTHS = [
     'jan', 'feb', 'mar', 'apr', 'may', 'jun',
     'jul', 'aug', 'sep', 'oct', 'nov', 'dec',
@@ -69,6 +71,9 @@
   var editingBanner = root.querySelector('[data-compose-editing]');
   var editingLabel = root.querySelector('[data-compose-editing-label]');
   var cancelEditBtn = root.querySelector('[data-compose-cancel-edit]');
+  var draftBar = root.querySelector('[data-compose-draft]');
+  var draftStatus = root.querySelector('[data-compose-draft-status]');
+  var draftDiscardBtn = root.querySelector('[data-compose-draft-discard]');
   var publishRow = root.querySelector('[data-compose-publish-row]');
   var manageKindButtons = Array.prototype.slice.call(root.querySelectorAll('[data-manage-kind]'));
   var manageBodies = Array.prototype.slice.call(root.querySelectorAll('[data-manage-body]'));
@@ -144,6 +149,8 @@
     manageOcs: null,
     pendingDelete: '',
     editing: null,
+    draftDirty: false,
+    draftBooted: false,
   };
 
   /* ---------- storage ---------- */
@@ -163,6 +170,426 @@
     } catch (error) {
       /* storage can be blocked; the post still works for this visit */
     }
+  }
+
+  /* ---------- text drafts (images are not saved) ---------- */
+
+  var draftTimer = null;
+  var draftSuspended = false;
+
+  function trimText(value) {
+    return String(value == null ? '' : value).trim();
+  }
+
+  function currentDraftKey() {
+    if (state.mode === 'manage') return '';
+    if (state.mode === 'post') {
+      if (state.editing && state.editing.kind === 'post') return 'edit-post:' + state.editing.path;
+      return 'post';
+    }
+    if (state.mode === 'story') {
+      if (state.editing && state.editing.kind === 'chapter') return 'edit-chapter:' + state.editing.path;
+      if (state.editing && state.editing.kind === 'story') return 'edit-story:' + state.editing.path;
+      return 'story';
+    }
+    if (state.mode === 'oc') {
+      if (state.editing && state.editing.kind === 'oc') return 'edit-oc:' + state.editing.path;
+      return 'oc';
+    }
+    return '';
+  }
+
+  function draftHasImages() {
+    if (state.images && state.images.length) return true;
+    if (state.cover || state.portrait) return true;
+    if (state.chapterPhotoBusy) return true;
+    if (imageInput && imageInput.files && imageInput.files.length) return true;
+    if (storyCoverInput && storyCoverInput.files && storyCoverInput.files.length) return true;
+    if (ocPortraitInput && ocPortraitInput.files && ocPortraitInput.files.length) return true;
+    return false;
+  }
+
+  function collectDraftFields() {
+    if (state.mode === 'post') {
+      return {
+        mode: 'post',
+        type: state.type,
+        date: dateInput ? dateInput.value : '',
+        title: titleInput ? titleInput.value : '',
+        text: textInput ? textInput.value : '',
+        source: sourceInput ? sourceInput.value : '',
+        fic: ficSelect ? ficSelect.value : '',
+        note: noteInput ? noteInput.value : '',
+        alt: altInput ? altInput.value : '',
+        caption: captionInput ? captionInput.value : '',
+        fanart: !!(fanartCheck && fanartCheck.checked),
+        pin: !!(pinCheck && pinCheck.checked),
+        tags: tagsInput ? tagsInput.value : '',
+      };
+    }
+    if (state.mode === 'story') {
+      var editingStory = !!(state.editing && state.editing.kind === 'story');
+      var showDetails = editingStory || (!state.editing && isNewStory());
+      var showChapter = !editingStory;
+      return {
+        mode: 'story',
+        story: storySelect ? storySelect.value : '',
+        storyTitle: showDetails && storyTitleInput ? storyTitleInput.value : '',
+        storySummary: showDetails && storySummaryInput ? storySummaryInput.value : '',
+        storyStatus: showDetails && storyStatusSelect ? storyStatusSelect.value : 'ongoing',
+        storyTags: showDetails && storyTagsInput ? storyTagsInput.value : '',
+        storyWattpad: showDetails && storyWattpadInput ? storyWattpadInput.value : '',
+        chapterTitle: showChapter && chapterTitleInput ? chapterTitleInput.value : '',
+        chapterText: showChapter && chapterTextInput ? chapterTextInput.value : '',
+      };
+    }
+    if (state.mode === 'oc') {
+      var profile = {};
+      ocFieldInputs.forEach(function (el) {
+        profile[el.getAttribute('data-oc-field')] = el.value || '';
+      });
+      return {
+        mode: 'oc',
+        name: ocNameInput ? ocNameInput.value : '',
+        profile: profile,
+        story: ocStorySelect ? ocStorySelect.value : '',
+        kind: ocKindSelect ? ocKindSelect.value : '',
+        creator: ocCreatorSelect ? ocCreatorSelect.value : '',
+        color: ocColorInput ? ocColorInput.value : '',
+        short: ocShortInput ? ocShortInput.value : '',
+        tags: ocTagsInput ? ocTagsInput.value : '',
+        text: ocTextInput ? ocTextInput.value : '',
+      };
+    }
+    return null;
+  }
+
+  function hasMeaningfulDraft(fields) {
+    if (!fields || typeof fields !== 'object') return false;
+    if (fields.mode === 'post') {
+      return !!(
+        trimText(fields.title) ||
+        trimText(fields.text) ||
+        trimText(fields.source) ||
+        trimText(fields.note) ||
+        trimText(fields.alt) ||
+        trimText(fields.caption) ||
+        trimText(fields.tags) ||
+        fields.fanart ||
+        fields.pin
+      );
+    }
+    if (fields.mode === 'story') {
+      return !!(
+        trimText(fields.storyTitle) ||
+        trimText(fields.storySummary) ||
+        trimText(fields.storyTags) ||
+        trimText(fields.storyWattpad) ||
+        trimText(fields.chapterTitle) ||
+        trimText(fields.chapterText)
+      );
+    }
+    if (fields.mode === 'oc') {
+      if (
+        trimText(fields.name) ||
+        trimText(fields.kind) ||
+        trimText(fields.creator) ||
+        trimText(fields.story) ||
+        trimText(fields.color) ||
+        trimText(fields.short) ||
+        trimText(fields.tags)
+      ) {
+        return true;
+      }
+      var profile = fields.profile || {};
+      if (
+        Object.keys(profile).some(function (key) {
+          return !!trimText(profile[key]);
+        })
+      ) {
+        return true;
+      }
+      return !!(trimText(fields.text) && trimText(fields.text) !== trimText(OC_TEXT_TEMPLATE));
+    }
+    return false;
+  }
+
+  function readDraft(key) {
+    if (!key) return null;
+    try {
+      var raw = localStorage.getItem(DRAFT_PREFIX + key);
+      if (!raw) return null;
+      var data = JSON.parse(raw);
+      if (!data || typeof data !== 'object' || !data.fields || typeof data.fields !== 'object') return null;
+      return data;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function removeDraftKey(key) {
+    if (!key) return;
+    try {
+      localStorage.removeItem(DRAFT_PREFIX + key);
+    } catch (error) {
+      /* storage can be blocked */
+    }
+    if (getStored(DRAFT_LAST_KEY) === key) setStored(DRAFT_LAST_KEY, '');
+  }
+
+  function setDraftBar(message, kind, canDiscard) {
+    if (!draftBar) return;
+    if (draftStatus) draftStatus.textContent = message || '';
+    draftBar.hidden = !message;
+    draftBar.classList.toggle('is-error', kind === 'error');
+    if (draftDiscardBtn) draftDiscardBtn.hidden = !(message && canDiscard);
+  }
+
+  function writeDraft(key, fields, savedAt) {
+    var payload = {
+      savedAt: savedAt || Date.now(),
+      fields: fields,
+      hadImages: draftHasImages(),
+    };
+    try {
+      localStorage.setItem(DRAFT_PREFIX + key, JSON.stringify(payload));
+      setStored(DRAFT_LAST_KEY, key);
+      return payload;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function saveCurrentDraft() {
+    if (draftSuspended) return;
+    if (editor && editor.hidden) return;
+    var key = currentDraftKey();
+    if (!key) return;
+    var fields = collectDraftFields();
+    if (!hasMeaningfulDraft(fields)) {
+      removeDraftKey(key);
+      setDraftBar('', '', false);
+      return;
+    }
+    var payload = writeDraft(key, fields, Date.now());
+    if (payload) {
+      setDraftBar('draft saved in this browser', '', true);
+    } else {
+      setDraftBar('could not save the draft in this browser', 'error', false);
+    }
+  }
+
+  function queueDraftSave() {
+    if (draftSuspended) return;
+    state.draftDirty = true;
+    if (draftTimer) clearTimeout(draftTimer);
+    draftTimer = setTimeout(function () {
+      draftTimer = null;
+      saveCurrentDraft();
+    }, 300);
+  }
+
+  function flushDraftSave() {
+    if (draftTimer) {
+      clearTimeout(draftTimer);
+      draftTimer = null;
+    }
+    if (state.draftDirty) saveCurrentDraft();
+  }
+
+  function clearCurrentDraft() {
+    if (draftTimer) {
+      clearTimeout(draftTimer);
+      draftTimer = null;
+    }
+    state.draftDirty = false;
+    var key = currentDraftKey();
+    if (key) removeDraftKey(key);
+    setDraftBar('', '', false);
+  }
+
+  function setDraftValue(el, value) {
+    if (el) el.value = typeof value === 'string' ? value : '';
+  }
+
+  function applyDraftFields(fields) {
+    if (!fields || typeof fields !== 'object') return;
+    if (fields.mode === 'post') {
+      if (state.mode !== 'post') setMode('post');
+      setType(['text', 'quote', 'image', 'fic'].indexOf(fields.type) === -1 ? 'text' : fields.type);
+      if (dateInput && typeof fields.date === 'string' && fields.date) dateInput.value = fields.date;
+      setDraftValue(titleInput, fields.title);
+      setDraftValue(textInput, fields.text);
+      setDraftValue(sourceInput, fields.source);
+      setDraftValue(noteInput, fields.note);
+      setDraftValue(altInput, fields.alt);
+      setDraftValue(captionInput, fields.caption);
+      setDraftValue(tagsInput, fields.tags);
+      if (ficSelect && typeof fields.fic === 'string') {
+        ficSelect.value = fields.fic;
+        if (ficSelect.value !== fields.fic) ficSelect.value = '';
+      }
+      if (fanartCheck) fanartCheck.checked = !!fields.fanart;
+      if (pinCheck) pinCheck.checked = !!fields.pin;
+    } else if (fields.mode === 'story') {
+      if (state.mode !== 'story') setMode('story');
+      if (!state.editing && storySelect && typeof fields.story === 'string' && fields.story) {
+        storySelect.value = fields.story;
+        if (storySelect.value !== fields.story) {
+          storySelect.value = findFic(fields.story) ? fields.story : '__new';
+        }
+      }
+      var editingStory = !!(state.editing && state.editing.kind === 'story');
+      var showDetails = editingStory || (!state.editing && isNewStory());
+      var showChapter = !editingStory;
+      if (showDetails) {
+        setDraftValue(storyTitleInput, fields.storyTitle);
+        setDraftValue(storySummaryInput, fields.storySummary);
+        if (storyStatusSelect) {
+          storyStatusSelect.value =
+            ['ongoing', 'complete', 'hiatus'].indexOf(fields.storyStatus) === -1
+              ? 'ongoing'
+              : fields.storyStatus;
+        }
+        setDraftValue(storyTagsInput, fields.storyTags);
+        setDraftValue(storyWattpadInput, fields.storyWattpad);
+      }
+      if (showChapter) {
+        setDraftValue(chapterTitleInput, fields.chapterTitle);
+        setDraftValue(chapterTextInput, fields.chapterText);
+      }
+      syncStoryFields();
+    } else if (fields.mode === 'oc') {
+      if (state.mode !== 'oc') setMode('oc');
+      setDraftValue(ocNameInput, fields.name);
+      var profile = fields.profile || {};
+      ocFieldInputs.forEach(function (el) {
+        var key = el.getAttribute('data-oc-field');
+        el.value = typeof profile[key] === 'string' ? profile[key] : '';
+      });
+      if (ocStorySelect) {
+        if (fields.story) {
+          var hasStory = Array.prototype.some.call(ocStorySelect.options, function (opt) {
+            return opt.value === fields.story;
+          });
+          if (!hasStory) {
+            var storyOption = document.createElement('option');
+            storyOption.value = fields.story;
+            storyOption.textContent = fields.story;
+            ocStorySelect.appendChild(storyOption);
+          }
+          ocStorySelect.value = fields.story;
+        } else {
+          ocStorySelect.value = '';
+        }
+      }
+      if (ocKindSelect) ocKindSelect.value = fields.kind === 'canon' || fields.kind === 'oc' ? fields.kind : '';
+      if (ocCreatorSelect) {
+        ocCreatorSelect.value = fields.creator === 'zay' || fields.creator === 'others' ? fields.creator : '';
+      }
+      setDraftValue(ocColorInput, fields.color);
+      setDraftValue(ocShortInput, fields.short);
+      setDraftValue(ocTagsInput, fields.tags);
+      setDraftValue(ocTextInput, fields.text);
+    }
+    updatePreview();
+  }
+
+  function showRestoredDraft(payload) {
+    var fields = payload && payload.fields ? payload.fields : {};
+    var needsImages =
+      !!(payload && payload.hadImages) ||
+      (!state.editing && fields.mode === 'post' && fields.type === 'image');
+    var message = 'draft restored from this browser.';
+    if (needsImages) message += ' pick your image files again before publishing.';
+    setDraftBar(message, '', true);
+  }
+
+  function restoreDraftForCurrentMode() {
+    state.draftDirty = false;
+    var key = currentDraftKey();
+    if (!key || key.indexOf('edit-') === 0) {
+      setDraftBar('', '', false);
+      return false;
+    }
+    var payload = readDraft(key);
+    if (!payload || !hasMeaningfulDraft(payload.fields)) {
+      setDraftBar('', '', false);
+      return false;
+    }
+    draftSuspended = true;
+    try {
+      applyDraftFields(payload.fields);
+    } finally {
+      draftSuspended = false;
+    }
+    state.draftDirty = false;
+    setStored(DRAFT_LAST_KEY, key);
+    showRestoredDraft(payload);
+    return true;
+  }
+
+  function restoreBootDraft() {
+    var lastKey = getStored(DRAFT_LAST_KEY);
+    if (['post', 'story', 'oc'].indexOf(lastKey) === -1) return false;
+    var payload = readDraft(lastKey);
+    if (!payload || payload.fields.mode !== lastKey || !hasMeaningfulDraft(payload.fields)) return false;
+    draftSuspended = true;
+    try {
+      if (lastKey === 'post') setMode('post');
+      else if (lastKey === 'story') setMode('story');
+      else setMode('oc');
+      applyDraftFields(payload.fields);
+    } finally {
+      draftSuspended = false;
+    }
+    showRestoredDraft(payload);
+    return true;
+  }
+
+  function restoreEditDraft(key) {
+    state.draftDirty = false;
+    if (!key || key.indexOf('edit-') !== 0) return;
+    var payload = readDraft(key);
+    if (!payload || !hasMeaningfulDraft(payload.fields)) {
+      setDraftBar('', '', false);
+      return;
+    }
+    draftSuspended = true;
+    try {
+      applyDraftFields(payload.fields);
+    } finally {
+      draftSuspended = false;
+    }
+    state.draftDirty = false;
+    showRestoredDraft(payload);
+  }
+
+  function discardCurrentDraft() {
+    var key = currentDraftKey();
+    if (!key) return;
+    if (window.confirm && !window.confirm('Discard this draft? This removes the saved text in this browser.')) {
+      return;
+    }
+    if (state.editing) {
+      cancelEdit();
+    } else {
+      if (draftTimer) {
+        clearTimeout(draftTimer);
+        draftTimer = null;
+      }
+      state.draftDirty = false;
+      draftSuspended = true;
+      try {
+        removeDraftKey(key);
+        resetForm();
+        if (dateInput) dateInput.value = today();
+      } finally {
+        draftSuspended = false;
+      }
+    }
+    state.draftDirty = false;
+    setDraftBar('', '', false);
   }
 
   /* ---------- small helpers ---------- */
@@ -738,6 +1165,10 @@
     if (gate) gate.hidden = true;
     if (editor) editor.hidden = false;
     if (userEl) userEl.textContent = state.user || 'github user';
+    if (!state.draftBooted) {
+      state.draftBooted = true;
+      restoreBootDraft();
+    }
     updatePreview();
   }
 
@@ -770,6 +1201,7 @@
   }
 
   function disconnect() {
+    flushDraftSave();
     state.token = '';
     state.user = '';
     setStored(TOKEN_KEY, '');
@@ -1346,6 +1778,7 @@
             var path = '/' + imagePath;
             state.chapterPhotoPreviews[path] = URL.createObjectURL(out.blob);
             insertChapterPhotoMarkdown(path);
+            queueDraftSave();
             state.chapterPhotoBusy = false;
             if (chapterPhotoInput) chapterPhotoInput.value = '';
             setChapterPhotoNote(
@@ -1843,6 +2276,7 @@
     setType(type);
     setFormMsg('', '');
     showEditingBanner('editing post: ' + postSummary(data, item.name));
+    restoreEditDraft(currentDraftKey());
   }
 
   function enterEditChapter() {
@@ -1887,6 +2321,7 @@
         showEditingBanner(
           'editing chapter: ' + (parsed.title || chapterLabelFromFile(file)) + ' · ' + fic.title
         );
+        restoreEditDraft(currentDraftKey());
         updatePreview();
       })
       .catch(function (error) {
@@ -1947,6 +2382,7 @@
         syncStoryFields();
         setFormMsg('', '');
         showEditingBanner('editing story details: ' + (meta.title || fic.title));
+        restoreEditDraft(currentDraftKey());
         updatePreview();
       })
       .catch(function (error) {
@@ -2002,6 +2438,7 @@
         clearPortrait();
         setFormMsg('', '');
         showEditingBanner('editing character: ' + (data.name || ocLabelFromFile(item.name)));
+        restoreEditDraft(currentDraftKey());
         updatePreview();
       })
       .catch(function (error) {
@@ -2012,6 +2449,7 @@
 
   function cancelEdit() {
     if (!state.editing) return;
+    clearCurrentDraft();
     state.editing = null;
     if (storySelect) storySelect.disabled = false;
     hideEditingBanner();
@@ -2021,6 +2459,7 @@
   }
 
   function exitEdit(returnTo) {
+    clearCurrentDraft();
     state.editing = null;
     if (storySelect) storySelect.disabled = false;
     hideEditingBanner();
@@ -2281,6 +2720,7 @@
 
   function finishStory(slug, label) {
     stopBusy();
+    clearCurrentDraft();
     resetForm();
     if (formMsg) {
       formMsg.className = 'compose-msg is-ok';
@@ -2555,6 +2995,7 @@
       })
       .then(function () {
         stopBusy();
+        clearCurrentDraft();
         resetForm();
         if (formMsg) {
           formMsg.className = 'compose-msg is-ok';
@@ -3035,6 +3476,7 @@
       })
       .then(function () {
         stopBusy();
+        clearCurrentDraft();
         resetForm();
         if (formMsg) {
           formMsg.className = 'compose-msg is-ok';
@@ -3058,12 +3500,22 @@
   typeButtons.forEach(function (button) {
     button.addEventListener('click', function () {
       setType(button.getAttribute('data-post-type'));
+      queueDraftSave();
     });
   });
 
   modeButtons.forEach(function (button) {
     button.addEventListener('click', function () {
-      setMode(button.getAttribute('data-post-mode'));
+      var next = button.getAttribute('data-post-mode');
+      if (next === state.mode) return;
+      flushDraftSave();
+      setMode(next);
+      state.draftDirty = false;
+      if (next === 'manage') {
+        setDraftBar('', '', false);
+      } else {
+        restoreDraftForCurrentMode();
+      }
     });
   });
 
@@ -3125,11 +3577,18 @@
   if (editOcBtn) editOcBtn.addEventListener('click', enterEditOc);
   if (deleteOcBtn) deleteOcBtn.addEventListener('click', handleDeleteOc);
   if (cancelEditBtn) cancelEditBtn.addEventListener('click', cancelEdit);
+  if (draftDiscardBtn) draftDiscardBtn.addEventListener('click', discardCurrentDraft);
 
   if (form) {
     form.addEventListener('submit', publish);
-    form.addEventListener('input', updatePreview);
-    form.addEventListener('change', updatePreview);
+    form.addEventListener('input', function () {
+      updatePreview();
+      queueDraftSave();
+    });
+    form.addEventListener('change', function () {
+      updatePreview();
+      queueDraftSave();
+    });
   }
 
   Object.keys(ocErrorFields).forEach(function (key) {
@@ -3308,6 +3767,11 @@
     });
   }
   if (disconnectBtn) disconnectBtn.addEventListener('click', disconnect);
+
+  window.addEventListener('pagehide', flushDraftSave);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') flushDraftSave();
+  });
 
   if (dateInput && !dateInput.value) dateInput.value = today();
   if (storySelect && !findFic(storySelect.value)) storySelect.value = '__new';

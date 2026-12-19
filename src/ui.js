@@ -1340,6 +1340,10 @@ function renderComposePage(archive) {
             <span class="compose-who">connected as <strong data-compose-user>…</strong></span>
             <button type="button" class="link-btn" data-compose-disconnect>disconnect</button>
           </div>
+          <div class="compose-draft" data-compose-draft hidden>
+            <span class="compose-draft-text" data-compose-draft-status role="status" aria-live="polite"></span>
+            <button type="button" class="link-btn" data-compose-draft-discard>discard draft</button>
+          </div>
           <form class="compose-form" data-compose-form novalidate>
             <fieldset class="compose-block" data-compose-modes>
               <legend class="compose-label">what do you want to do?</legend>
