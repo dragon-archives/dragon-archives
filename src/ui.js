@@ -69,6 +69,10 @@ const PRESET_COLORS = {
   midnight: { primary: '#3DD6C6', secondary: '#FF9ECB', accent: '#FFC857' },
 };
 
+// Picks a random home header photo on each page load. In the same tab, the
+// next refresh shows a different photo than the one before it.
+const HERO_ROTATE_SCRIPT = `(function(){var s=document.currentScript;var img=s&&s.previousElementSibling;if(!img)return;var list;try{list=JSON.parse(img.getAttribute('data-hero-images')||'[]');}catch(e){return;}if(!Array.isArray(list)||list.length<2)return;var n=list.length,last=-1;try{last=parseInt(sessionStorage.getItem('zay-hero-last'),10);}catch(e){}var i=last>=0&&last<n?(last+1+Math.floor(Math.random()*(n-1)))%n:Math.floor(Math.random()*n);if(list[i])img.src=list[i];try{sessionStorage.setItem('zay-hero-last',String(i));}catch(e){}})();`;
+
 const EARLY_THEME_SCRIPT = `(function(){try{var s=JSON.parse(localStorage.getItem('zay-theme')||'null');if(!s)return;var d=document.documentElement;if(s.preset)d.dataset.theme=s.preset;if(s.font)d.dataset.font=s.font;if(s.colors){var lum=function(h){h=String(h).replace('#','');if(h.length===3)h=h.split('').map(function(c){return c+c;}).join('');var a=[0,2,4].map(function(i){var v=parseInt(h.substr(i,2),16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);});return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2];};['primary','secondary','accent'].forEach(function(k){var c=s.colors[k];if(!/^#[0-9a-fA-F]{6}$/.test(c||''))return;d.style.setProperty('--'+k,c);d.style.setProperty('--'+k+'-ink',lum(c)>0.4?'#0D120F':'#FFFFFF');});}}catch(e){}})();`;
 
 function makeWikiResolver(wikiBySlug) {
@@ -499,13 +503,19 @@ function renderHome(archive, ctx) {
     })
     .join('');
 
+  const headerImages = (Array.isArray(site.headerImages) ? site.headerImages : []).filter(Boolean);
+  if (!headerImages.length && site.headerImage) headerImages.push(site.headerImage);
+  const heroAlt = headerImages.length > 1 ? `${site.name} header art` : site.headerAlt;
+  const heroImg =
+    headerImages.length === 1
+      ? `<img class="home-hero-img" src="${esc(headerImages[0])}" alt="${esc(heroAlt)}">`
+      : headerImages.length > 1
+        ? `<img class="home-hero-img" data-hero-images="${esc(JSON.stringify(headerImages))}" src="${esc(headerImages[0])}" alt="${esc(heroAlt)}">\n      <script>${HERO_ROTATE_SCRIPT}</script>`
+        : '';
+
   const hero = `
     <section class="home-hero">
-      ${
-        site.headerImage
-          ? `<img class="home-hero-img" src="${esc(site.headerImage)}" alt="${esc(site.headerAlt)}">`
-          : ''
-      }
+      ${heroImg}
       <div class="home-hero-inner">
         <div class="hero-copy">
           <p class="eyebrow">a story archive ★ est. ${new Date().getFullYear()}</p>

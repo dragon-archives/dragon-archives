@@ -54,6 +54,22 @@ function humanize(slug) {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+// Header photos in assets/images/headers/ rotate on the home page. If the
+// folder is empty, fall back to the single headerImage in site.json.
+const HEADER_EXT = /\.(jpe?g|png|webp|gif|avif)$/i;
+
+function loadHeaderImages(site) {
+  const dir = join(ROOT, 'assets', 'images', 'headers');
+  const files = existsSync(dir)
+    ? readdirSync(dir)
+        .filter((name) => HEADER_EXT.test(name))
+        .sort((a, b) => a.localeCompare(b))
+    : [];
+  const images = files.map((name) => `/assets/images/headers/${encodeURIComponent(name)}`);
+  if (images.length) return images;
+  return site.headerImage ? [site.headerImage] : [];
+}
+
 function loadSite() {
   const site = readJson(join(CONTENT, 'site.json'), 'content/site.json');
   site.name = site.name || "zay's archive";
@@ -61,6 +77,7 @@ function loadSite() {
   site.tagline = site.tagline || '';
   site.headerImage = site.headerImage || '';
   site.headerAlt = site.headerAlt || '';
+  site.headerImages = loadHeaderImages(site);
   site.description = site.description || '';
   site.note = site.note || '';
   site.links = Array.isArray(site.links) ? site.links : [];

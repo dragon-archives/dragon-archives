@@ -29,6 +29,7 @@ assets/
   cursors/               Floradinn mouse cursor images (.png)
   music/                 songs and cover images for the vinyl music player
   images/                real art, covers, portraits, etc.
+  images/headers/        home page header photos (rotated at random)
 src/                     template, styles, browser scripts (theme, compose), markdown helpers
 build.js                 turns content/ into dist/
 serve.js                 local preview server
@@ -214,6 +215,12 @@ The default is the **blue hour** preset (`blue`) with the `serif` font. Presets:
 The default layout copies the Guardian Deity Tumblr theme by glenthemes: post headers, cards with light borders, and warm link colors. With the `blue` preset, the top bar and backgrounds use the bold blue hour palette from `src/styles.css`. Fonts (Lora, Funnel Sans, Gabarito, Lexend, Google Sans Code) load from Bunny Fonts, so the exact fonts need an internet connection; offline, the browser uses system fonts.
 
 Visitors can change the theme with the **theme** button in the top bar (presets, three custom colors, font). That choice is saved in their own browser only and does not change the site for others.
+
+## Header photos
+
+Put header photos in `assets/images/headers/` (`.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`, or `.avif`). The home page picks one at random on each refresh. In the same browser tab, the next refresh shows a different photo than the one before it. Files are listed in name order; rename them with numbers at the front to change that order. Wide images near **2:1** look best (for example 1600 × 800 px).
+
+If `assets/images/headers/` has no images, the home page uses the single `headerImage` from `content/site.json` and its `headerAlt` text.
 
 ## Cursor
 
