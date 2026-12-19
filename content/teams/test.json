@@ -25,8 +25,10 @@
       "oc": "bailong"
     }
   ],
+  "logo": "",
   "formations": [],
   "tactics": "Balanced",
+  "tacticItems": [],
   "kit": [
     "/assets/images/team-test-kit-1.jpg"
   ]
