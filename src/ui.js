@@ -2431,11 +2431,12 @@ function renderComposePage(archive) {
             <div data-mode-body="manage" hidden>
               <fieldset class="compose-block">
                 <legend class="compose-label">edit or delete</legend>
-                <div class="seg compose-seg" role="radiogroup" aria-label="Feed post, chapter, character, or story">
+                <div class="seg compose-seg" role="radiogroup" aria-label="Feed post, chapter, character, story, or team">
                   <button type="button" class="seg-btn is-active" data-manage-kind="post" role="radio" aria-checked="true">feed post</button>
                   <button type="button" class="seg-btn" data-manage-kind="chapter" role="radio" aria-checked="false">chapter</button>
                   <button type="button" class="seg-btn" data-manage-kind="oc" role="radio" aria-checked="false">character</button>
                   <button type="button" class="seg-btn" data-manage-kind="story" role="radio" aria-checked="false">story</button>
+                  <button type="button" class="seg-btn" data-manage-kind="team" role="radio" aria-checked="false">team</button>
                 </div>
               </fieldset>
               <div data-manage-body="post">
@@ -2481,6 +2482,16 @@ function renderComposePage(archive) {
                   <button type="button" class="btn btn-primary" data-manage-edit-story>edit story details</button>
                 </div>
                 <p class="compose-hint">change title, summary, status, tags, cover, or Wattpad link. to delete a whole story or change its shelf order, use GitHub.</p>
+              </div>
+              <div data-manage-body="team" hidden>
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-manage-team">team</label>
+                  <select class="compose-input compose-select" id="compose-manage-team"><option value="">choose a team…</option></select>
+                </div>
+                <div class="compose-actions">
+                  <button type="button" class="btn btn-primary" data-manage-edit-team>edit team</button>
+                  <button type="button" class="btn btn-ghost compose-danger" data-manage-delete-team>delete team</button>
+                </div>
               </div>
               <p class="compose-hint compose-delete-note">editing opens the item in the editor. deleting asks you to confirm first: click the delete button twice. after deleting, the site updates in about a minute.</p>
             </div>

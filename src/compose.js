@@ -124,6 +124,9 @@
   var manageOcSelect = byId('compose-manage-oc');
   var editOcBtn = root.querySelector('[data-manage-edit-oc]');
   var deleteOcBtn = root.querySelector('[data-manage-delete-oc]');
+  var manageTeamSelect = byId('compose-manage-team');
+  var editTeamBtn = root.querySelector('[data-manage-edit-team]');
+  var deleteTeamBtn = root.querySelector('[data-manage-delete-team]');
   var teamNameInput = byId('compose-team-name');
   var teamStorySelect = byId('compose-team-story');
   var teamStoryOther = byId('compose-team-story-other');
@@ -225,6 +228,7 @@
     managePosts: null,
     manageChapters: null,
     manageOcs: null,
+    manageTeams: null,
     pendingDelete: '',
     editing: null,
     draftDirty: false,
@@ -2929,6 +2933,111 @@
       });
   }
 
+  function selectedManageTeam() {
+    var items = state.manageTeams || [];
+    var value = manageTeamSelect ? manageTeamSelect.value : '';
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].path === value) return items[i];
+    }
+    return null;
+  }
+
+  function teamLabelFromFile(name) {
+    return String(name || '')
+      .replace(/\.json$/i, '')
+      .replace(/-/g, ' ')
+      .replace(/\b\w/g, function (c) {
+        return c.toUpperCase();
+      });
+  }
+
+  function teamItemLabel(item) {
+    var data = item && item.data ? item.data : {};
+    return String(data.name || '').trim() || teamLabelFromFile(item && item.name);
+  }
+
+  function fillManageTeams() {
+    if (!manageTeamSelect) return;
+    var items = state.manageTeams || [];
+    if (!items.length) {
+      manageTeamSelect.innerHTML = '<option value="">no teams yet</option>';
+      return;
+    }
+    var current = manageTeamSelect.value;
+    manageTeamSelect.innerHTML = items
+      .map(function (item) {
+        return (
+          '<option value="' +
+          esc(item.path) +
+          '">' +
+          esc(teamItemLabel(item)) +
+          '</option>'
+        );
+      })
+      .join('');
+    if (current && items.some(function (item) { return item.path === current; })) {
+      manageTeamSelect.value = current;
+    }
+  }
+
+  function loadManageTeams() {
+    if (!manageTeamSelect) return;
+    if (state.manageTeams && state.manageTeams.length) {
+      fillManageTeams();
+      updatePreview();
+      return;
+    }
+    manageTeamSelect.innerHTML = '<option value="">loading teams…</option>';
+    api('/repos/' + REPO + '/contents/content/teams?ref=' + encodeURIComponent(BRANCH))
+      .then(function (res) {
+        if (res.status === 404) return [];
+        if (!res.ok) throw new Error(apiError(res));
+        return (res.data || [])
+          .filter(function (entry) {
+            return entry && entry.type === 'file' && /\.json$/i.test(entry.name);
+          })
+          .sort(function (a, b) {
+            return a.name.localeCompare(b.name);
+          });
+      })
+      .then(function (files) {
+        return Promise.all(
+          files.map(function (entry) {
+            return api(
+              '/repos/' + REPO + '/contents/' + encodeURI(entry.path) + '?ref=' + encodeURIComponent(BRANCH)
+            ).then(function (fileRes) {
+              if (!fileRes.ok) return null;
+              var text = b64ToUtf8(
+                fileRes.data && typeof fileRes.data.content === 'string' ? fileRes.data.content : ''
+              );
+              var data = null;
+              try {
+                data = JSON.parse(text);
+              } catch (error) {
+                data = null;
+              }
+              return {
+                path: entry.path,
+                name: entry.name,
+                sha: (fileRes.data && fileRes.data.sha) || entry.sha,
+                data: data && typeof data === 'object' && !Array.isArray(data) ? data : {},
+              };
+            });
+          })
+        );
+      })
+      .then(function (items) {
+        state.manageTeams = items.filter(Boolean);
+        fillManageTeams();
+        updatePreview();
+      })
+      .catch(function (error) {
+        state.manageTeams = null;
+        manageTeamSelect.innerHTML = '<option value="">could not load teams</option>';
+        setFormMsg(error && error.message ? error.message : 'Could not load teams from GitHub.', 'error');
+      });
+  }
+
   function resetDeleteConfirm() {
     state.pendingDelete = '';
     if (deletePostBtn) {
@@ -2943,12 +3052,17 @@
       deleteOcBtn.textContent = 'delete character';
       deleteOcBtn.classList.remove('is-armed');
     }
+    if (deleteTeamBtn) {
+      deleteTeamBtn.textContent = 'delete team';
+      deleteTeamBtn.classList.remove('is-armed');
+    }
   }
 
   function onEnterManage() {
     setFormMsg('', '');
     if (state.manageKind === 'chapter') loadManageChapters();
     else if (state.manageKind === 'oc') loadManageOcs();
+    else if (state.manageKind === 'team') loadManageTeams();
     else if (state.manageKind === 'story') updatePreview();
     else loadManagePosts();
   }
@@ -2968,6 +3082,7 @@
     if (!skipReload) {
       if (kind === 'chapter') loadManageChapters();
       else if (kind === 'oc') loadManageOcs();
+      else if (kind === 'team') loadManageTeams();
       else if (kind === 'story') {
         /* story choices are already in the page */
       } else loadManagePosts();
@@ -2978,13 +3093,16 @@
   function updateManagePreview() {
     if (!preview) return;
     var kind = state.manageKind;
-    var text = 'choose a post, chapter, character, or story.';
+    var text = 'choose a post, chapter, character, story, or team.';
     if (kind === 'post') {
       var item = selectedManagePost();
       if (item) text = postSummary(item.data, item.name);
     } else if (kind === 'oc') {
       var ocItem = selectedManageOc();
       if (ocItem) text = ocLabelFromFile(ocItem.name) + ' · wiki character';
+    } else if (kind === 'team') {
+      var teamItem = selectedManageTeam();
+      if (teamItem) text = teamItemLabel(teamItem) + ' · football team';
     } else if (kind === 'story') {
       var storySlug = manageFicSelect ? manageFicSelect.value : '';
       var storyFic = storySlug ? findFic(storySlug) : null;
@@ -3001,7 +3119,7 @@
       '<header class="post-head">' +
       '<span class="post-kind">manage</span>' +
       '<time class="post-date">' +
-      (kind === 'chapter' ? 'chapter' : kind === 'oc' ? 'character' : kind === 'story' ? 'story' : 'post') +
+      (kind === 'chapter' ? 'chapter' : kind === 'oc' ? 'character' : kind === 'team' ? 'team' : kind === 'story' ? 'story' : 'post') +
       '</time>' +
       '</header>' +
       '<div class="prose prose--post"><p>' +
@@ -3338,6 +3456,217 @@
     openEditOcItem(item);
   }
 
+  function setTeamChoice(select, other, value) {
+    if (!select) return;
+    var text = value == null ? '' : String(value).trim();
+    if (!text) {
+      select.value = '';
+      if (other) other.value = '';
+      return;
+    }
+    var matched = '';
+    Array.prototype.some.call(select.options, function (opt) {
+      if (opt.value && opt.value !== '__other' && (opt.value === text || opt.textContent.trim().toLowerCase() === text.toLowerCase())) {
+        matched = opt.value;
+        return true;
+      }
+      return false;
+    });
+    if (matched) {
+      select.value = matched;
+      if (other) other.value = '';
+    } else {
+      select.value = '__other';
+      if (other) other.value = text;
+    }
+  }
+
+  function setTeamRefSelect(select, other, ref) {
+    if (!select) return;
+    if (!ref || !ref.name) {
+      select.value = '';
+      if (other) other.value = '';
+      return;
+    }
+    var want = ref.oc ? 'oc:' + ref.oc : '';
+    var has = want && Array.prototype.some.call(select.options, function (opt) {
+      return opt.value === want;
+    });
+    if (has) {
+      select.value = want;
+      if (other) other.value = '';
+      return;
+    }
+    select.value = '__other';
+    if (other) other.value = ref.name;
+  }
+
+  function teamStarCount(value) {
+    var n = Math.round(Number(value) || 0);
+    return Math.max(0, Math.min(5, n));
+  }
+
+  function openEditTeamItem(item) {
+    if (!item || !item.path) {
+      setFormMsg('Pick a team first.', 'error');
+      return Promise.resolve(false);
+    }
+    if (state.loadingEdit) return Promise.resolve(false);
+    state.loadingEdit = true;
+    setFormMsg('loading team…', '');
+    return getFile(item.path)
+      .then(function (fileData) {
+        state.loadingEdit = false;
+        if (!fileData) throw new Error('Could not find that team file.');
+        var data;
+        try {
+          data = JSON.parse(fileData.text);
+        } catch (error) {
+          throw new Error('That team file has a format problem.');
+        }
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+          throw new Error('That team file has a format problem.');
+        }
+        resetForm();
+        state.editing = {
+          kind: 'team',
+          path: item.path,
+          sha: fileData.sha,
+          existingLogo: typeof data.logo === 'string' ? data.logo.trim() : '',
+        };
+        resetDeleteConfirm();
+        setMode('team');
+        if (teamNameInput) teamNameInput.value = String(data.name || '').trim() || teamLabelFromFile(item.name);
+        setTeamChoice(teamStorySelect, teamStoryOther, data.story || '');
+        setTeamChoice(teamTacticsSelect, teamTacticsOther, typeof data.tactics === 'string' ? data.tactics : '');
+        setTeamRefSelect(teamCoachSelect, teamCoachOther, data.coach);
+        syncTeamOthers();
+        [teamStorySelect, teamTacticsSelect, teamCoachSelect].forEach(function (el) {
+          if (el && window.zayRefreshPicker) window.zayRefreshPicker(el);
+        });
+        if (state.editing.existingLogo) {
+          state.team.logo = { existing: true, path: state.editing.existingLogo, url: state.editing.existingLogo };
+        }
+        syncTeamLogo();
+        var members = Array.isArray(data.members) ? data.members : [];
+        members.forEach(function (member) {
+          if (!member || typeof member !== 'object') return;
+          var oc = String(member.oc || '').trim();
+          var memberName = String(member.name || '').trim();
+          if (!memberName && oc) {
+            var ocItem = teamOcs.filter(function (entry) {
+              return entry.slug === oc;
+            })[0];
+            memberName = ocItem ? ocItem.name : oc;
+          }
+          if (!memberName) return;
+          state.team.seq += 1;
+          state.team.members.push({ id: 'm' + state.team.seq, name: memberName, oc: oc });
+        });
+        syncTeamMembers();
+        if (teamCaptainSelect) {
+          var captain = data.captain && typeof data.captain === 'object' ? data.captain : null;
+          var capOc = captain ? String(captain.oc || '').trim() : '';
+          var capName = captain ? String(captain.name || '').trim().toLowerCase() : '';
+          var capMember = null;
+          if (capOc) {
+            capMember = state.team.members.filter(function (member) {
+              return member.oc === capOc;
+            })[0] || null;
+          }
+          if (!capMember && capName) {
+            capMember = state.team.members.filter(function (member) {
+              return String(member.name).toLowerCase() === capName;
+            })[0] || null;
+          }
+          teamCaptainSelect.value = capMember ? capMember.id : '';
+          if (window.zayRefreshPicker) window.zayRefreshPicker(teamCaptainSelect);
+        }
+        var formations = Array.isArray(data.formations) ? data.formations : [];
+        formations.forEach(function (entry) {
+          if (!entry) return;
+          if (typeof entry === 'string') {
+            var shapeOnly = entry.trim();
+            if (!shapeOnly) return;
+            state.team.seq += 1;
+            state.team.formations.push({
+              id: 'f' + state.team.seq,
+              shape: shapeOnly,
+              name: '',
+              of: 0,
+              df: 0,
+              description: '',
+              image: null,
+            });
+            return;
+          }
+          if (typeof entry !== 'object') return;
+          var shape = String(entry.shape || '').trim();
+          var formationName = String(entry.name || '').trim();
+          if (!shape && !formationName) return;
+          var formationImage = String(entry.image || entry.picture || '').trim();
+          state.team.seq += 1;
+          state.team.formations.push({
+            id: 'f' + state.team.seq,
+            shape: shape,
+            name: formationName,
+            of: teamStarCount(entry.of != null ? entry.of : entry.ofStars),
+            df: teamStarCount(entry.df != null ? entry.df : entry.dfStars),
+            description: String(entry.description || entry.game || '').trim(),
+            image: formationImage ? { existing: true, path: formationImage, url: formationImage } : null,
+          });
+        });
+        syncTeamFormations();
+        var tacticItems = Array.isArray(data.tacticItems) ? data.tacticItems : [];
+        tacticItems.forEach(function (entry) {
+          if (!entry || typeof entry !== 'object') return;
+          var tName = String(entry.name || '').trim();
+          var tDesc = String(entry.description || '').trim();
+          var tImage = String(entry.image || entry.picture || '').trim();
+          if (!tName && !tDesc && !tImage) return;
+          state.team.seq += 1;
+          state.team.tacticItems.push({
+            id: 't' + state.team.seq,
+            name: tName,
+            description: tDesc,
+            image: tImage ? { existing: true, path: tImage, url: tImage } : null,
+          });
+        });
+        syncTeamTactics();
+        var kit = Array.isArray(data.kit) ? data.kit : [];
+        kit
+          .filter(function (path) {
+            return typeof path === 'string' && path.trim();
+          })
+          .slice(0, 5)
+          .forEach(function (path) {
+            var kitPath = path.trim();
+            state.team.seq += 1;
+            state.team.kit.push({ id: 'k' + state.team.seq, path: kitPath, url: kitPath, existing: true });
+          });
+        syncTeamKit();
+        setFormMsg('', '');
+        showEditingBanner('editing team: ' + (String(data.name || '').trim() || teamLabelFromFile(item.name)));
+        updatePreview();
+        return true;
+      })
+      .catch(function (error) {
+        state.loadingEdit = false;
+        setFormMsg(error && error.message ? error.message : 'Could not load that team.', 'error');
+        return false;
+      });
+  }
+
+  function enterEditTeam() {
+    if (state.loadingEdit) return;
+    var item = selectedManageTeam();
+    if (!item) {
+      setFormMsg('Pick a team first.', 'error');
+      return;
+    }
+    openEditTeamItem(item);
+  }
+
   function cancelEdit() {
     if (!state.editing) return;
     clearCurrentDraft();
@@ -3355,7 +3684,7 @@
     if (storySelect) storySelect.disabled = false;
     hideEditingBanner();
     resetForm();
-    if (returnTo === 'post' || returnTo === 'chapter' || returnTo === 'oc' || returnTo === 'story') {
+    if (returnTo === 'post' || returnTo === 'chapter' || returnTo === 'oc' || returnTo === 'team' || returnTo === 'story') {
       state.manageKind = returnTo;
       setMode('manage');
       setManageKind(returnTo, true);
@@ -3543,6 +3872,53 @@
         if (editOcBtn) editOcBtn.disabled = false;
         resetDeleteConfirm();
         setFormMsg(error && error.message ? error.message : 'Could not delete that character. Try again.', 'error');
+      });
+  }
+
+  function handleDeleteTeam() {
+    if (!deleteTeamBtn) return;
+    var item = selectedManageTeam();
+    if (!item) {
+      setFormMsg('Pick a team to delete first.', 'error');
+      return;
+    }
+    var key = 'team:' + item.path;
+    if (state.pendingDelete !== key) {
+      resetDeleteConfirm();
+      state.pendingDelete = key;
+      deleteTeamBtn.textContent = 'confirm delete team';
+      deleteTeamBtn.classList.add('is-armed');
+      setFormMsg('Press "confirm delete team" again to remove this team. This cannot be undone from this page.', '');
+      return;
+    }
+    state.pendingDelete = '';
+    deleteTeamBtn.disabled = true;
+    if (editTeamBtn) editTeamBtn.disabled = true;
+    deleteTeamBtn.textContent = 'deleting…';
+    api('/repos/' + REPO + '/contents/' + encodeURI(item.path), {
+      method: 'DELETE',
+      body: {
+        message: 'Delete team: ' + teamItemLabel(item),
+        sha: item.sha,
+        branch: BRANCH,
+      },
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error(apiError(res));
+        resetDeleteConfirm();
+        deleteTeamBtn.disabled = false;
+        if (editTeamBtn) editTeamBtn.disabled = false;
+        state.manageTeams = null;
+        loadManageTeams();
+        setOkHtml(
+          'team deleted! the teams page updates in about a minute. <a class="text-link" href="/teams/">open the teams page</a>'
+        );
+      })
+      .catch(function (error) {
+        deleteTeamBtn.disabled = false;
+        if (editTeamBtn) editTeamBtn.disabled = false;
+        resetDeleteConfirm();
+        setFormMsg(error && error.message ? error.message : 'Could not delete that team. Try again.', 'error');
       });
   }
 
@@ -4699,7 +5075,7 @@
   }
 
   function revokeTeamItemUrl(item) {
-    if (item && item.url) {
+    if (item && item.url && !item.existing) {
       try {
         URL.revokeObjectURL(item.url);
       } catch (error) {}
@@ -4869,7 +5245,7 @@
   }
 
   function revokeTeamKitUrl(item) {
-    if (item && item.url) {
+    if (item && item.url && !item.existing) {
       try {
         URL.revokeObjectURL(item.url);
       } catch (error) {}
@@ -5015,12 +5391,14 @@
       }),
       kit: [],
     };
+    var editingTeam = state.editing && state.editing.kind === 'team' ? state.editing : null;
     startBusy();
     var base = slugify(name) || 'team';
-    var chosen = '';
+    var chosen = editingTeam ? editingTeam.path.split('/').pop().replace(/\.json$/i, '') : '';
     var attempt = 1;
 
     function chooseFile() {
+      if (editingTeam) return Promise.resolve();
       var candidate = attempt === 1 ? base : base + '-' + attempt;
       return fileExists('content/teams/' + candidate + '.json').then(function (found) {
         if (found) {
@@ -5032,6 +5410,10 @@
     }
 
     function uploadKitPhoto(item, index) {
+      if (item.existing) {
+        if (item.path) payload.kit.push(item.path);
+        return Promise.resolve();
+      }
       function pickName(n) {
         var candidate = 'team-' + chosen + '-kit-' + n + '.' + item.ext;
         return fileExists('assets/images/' + candidate).then(function (found) {
@@ -5074,6 +5456,10 @@
 
     function uploadLogo() {
       if (!state.team.logo) return Promise.resolve();
+      if (state.team.logo.existing) {
+        payload.logo = state.team.logo.path || '';
+        return Promise.resolve();
+      }
       return uploadTeamAsset(state.team.logo, 'logo', 'Add logo for ' + name).then(function (path) {
         payload.logo = path;
       });
@@ -5082,6 +5468,10 @@
     function uploadFormationImages() {
       return state.team.formations.reduce(function (chain, item, index) {
         if (!item.image) return chain;
+        if (item.image.existing) {
+          payload.formations[index].image = item.image.path || '';
+          return chain;
+        }
         return chain.then(function () {
           return uploadTeamAsset(item.image, 'formation', 'Add formation picture for ' + name, index + 1).then(function (path) {
             payload.formations[index].image = path;
@@ -5093,6 +5483,10 @@
     function uploadTacticImages() {
       return state.team.tacticItems.reduce(function (chain, item, index) {
         if (!item.image) return chain;
+        if (item.image.existing) {
+          payload.tacticItems[index].image = item.image.path || '';
+          return chain;
+        }
         return chain.then(function () {
           return uploadTeamAsset(item.image, 'tactic', 'Add tactic picture for ' + name, index + 1).then(function (path) {
             payload.tacticItems[index].image = path;
@@ -5107,6 +5501,14 @@
       .then(uploadFormationImages)
       .then(uploadTacticImages)
       .then(function () {
+        if (editingTeam) {
+          return putFile(
+            editingTeam.path,
+            JSON.stringify(payload, null, 2) + '\n',
+            'Update team: ' + name,
+            editingTeam.sha
+          );
+        }
         return putFile(
           'content/teams/' + chosen + '.json',
           JSON.stringify(payload, null, 2) + '\n',
@@ -5115,6 +5517,17 @@
       })
       .then(function () {
         stopBusy();
+        if (editingTeam) {
+          var teamSlug = editingTeam.path.split('/').pop().replace(/\.json$/i, '');
+          state.manageTeams = null;
+          exitEdit('team');
+          setOkHtml(
+            'changes saved! the teams page updates in about a minute. <a class="text-link" href="/teams/' +
+              esc(encodeURIComponent(teamSlug)) +
+              '/">open the team page</a>'
+          );
+          return;
+        }
         clearCurrentDraft();
         resetForm();
         if (formMsg) {
@@ -5204,6 +5617,14 @@
     });
   }
 
+  if (manageTeamSelect) {
+    manageTeamSelect.addEventListener('change', function () {
+      resetDeleteConfirm();
+      setFormMsg('', '');
+      updatePreview();
+    });
+  }
+
   if (editPostBtn) editPostBtn.addEventListener('click', enterEditPost);
   if (deletePostBtn) deletePostBtn.addEventListener('click', handleDeletePost);
   if (editChapterBtn) editChapterBtn.addEventListener('click', enterEditChapter);
@@ -5211,6 +5632,8 @@
   if (editStoryBtn) editStoryBtn.addEventListener('click', enterEditStory);
   if (editOcBtn) editOcBtn.addEventListener('click', enterEditOc);
   if (deleteOcBtn) deleteOcBtn.addEventListener('click', handleDeleteOc);
+  if (editTeamBtn) editTeamBtn.addEventListener('click', enterEditTeam);
+  if (deleteTeamBtn) deleteTeamBtn.addEventListener('click', handleDeleteTeam);
   if (cancelEditBtn) cancelEditBtn.addEventListener('click', cancelEdit);
   if (draftDiscardBtn) draftDiscardBtn.addEventListener('click', discardCurrentDraft);
 
