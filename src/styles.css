@@ -6563,6 +6563,18 @@ html.player-open .player-vinyl .player-disc {
   font-size: 0.84rem;
 }
 
+.team-table--formations th,
+.team-table--formations td,
+.team-table--tactics th,
+.team-table--tactics td {
+  text-align: center;
+}
+
+.team-table--formations .team-table-shot,
+.team-table--tactics .team-table-shot {
+  margin: 0 auto;
+}
+
 .compose-team-item-thumb {
   flex: none;
   width: 40px;
