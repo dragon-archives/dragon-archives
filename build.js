@@ -25,7 +25,7 @@ import {
   stripEmptyHeadings,
 } from './src/markdown.js';
 import { OC_FIELDS } from './src/oc-fields.js';
-import { FORMATION_SHAPES, shapeById } from './src/formations-data.js';
+import { FORMATION_SHAPES } from './src/formations-data.js';
 import { renderArchive } from './src/ui.js';
 
 export const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -451,54 +451,6 @@ function loadTeams() {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-function cleanPlayer(value) {
-  if (!value || typeof value !== 'object') return null;
-  const name = String(value.name || '').trim();
-  const oc = String(value.oc || '').trim();
-  const image = typeof value.image === 'string' ? value.image.trim() : '';
-  if (!name && !oc && !image) return null;
-  return {
-    name,
-    oc,
-    image,
-    position: String(value.position || '').trim(),
-    element: String(value.element || '').trim(),
-  };
-}
-
-function loadFormations() {
-  const dir = join(CONTENT, 'formations');
-  if (!existsSync(dir)) return [];
-  return listFiles(dir, '.json')
-    .map((file) => {
-      const slug = file.replace(/\.json$/, '');
-      const data = readJson(join(dir, file), `content/formations/${file}`);
-      const def = shapeById(data.shape);
-      const rawPlayers = Array.isArray(data.players) ? data.players : [];
-      const total = def.rows.reduce((sum, row) => sum + row.length, 0);
-      const players = [];
-      for (let index = 0; index < total; index++) {
-        players.push(cleanPlayer(rawPlayers[index]) || null);
-      }
-      const reserves = (Array.isArray(data.reserves) ? data.reserves : [])
-        .map(cleanPlayer)
-        .filter(Boolean);
-      const customName = String(data.name || '').trim();
-      return {
-        slug,
-        name: customName,
-        shape: def.id,
-        title: customName || def.id,
-        rows: def.rows,
-        coach: cleanRef(data.coach),
-        captain: String(data.captain || '').trim(),
-        players,
-        reserves,
-      };
-    })
-    .sort((a, b) => a.title.localeCompare(b.title));
-}
-
 function resolveRef(ref, ocs) {
   if (!ref) return ref;
   const oc = ref.oc ? ocs.find((item) => item.slug === ref.oc) : null;
@@ -508,21 +460,6 @@ function resolveRef(ref, ocs) {
     name: ref.name || oc.name,
     image: cacheBustPath(ref.image || oc.portrait || ''),
     href: oc.href,
-  };
-}
-
-function resolvePlayer(player, ocs) {
-  if (!player) return player;
-  const oc = player.oc ? ocs.find((item) => item.slug === player.oc) : null;
-  const ocPosition = oc && oc.fields ? oc.fields.position || '' : '';
-  const ocElement = oc && oc.fields ? oc.fields.element || '' : '';
-  return {
-    ...player,
-    name: player.name || (oc ? oc.name : ''),
-    image: cacheBustPath(player.image || (oc ? oc.portrait || '' : '')),
-    position: player.position || ocPosition,
-    element: player.element || ocElement,
-    href: oc ? oc.href : '',
   };
 }
 
@@ -574,13 +511,6 @@ export function build({ quiet = false } = {}) {
     captain: resolveRef(team.captain, ocs),
     members: team.members.map((member) => resolveTeamMember(member, ocs)),
   }));
-  const formations = loadFormations().map((formation) => ({
-    ...formation,
-    coach: resolveRef(formation.coach, ocs),
-    players: formation.players.map((player) => (player ? resolvePlayer(player, ocs) : player)),
-    reserves: formation.reserves.map((player) => resolvePlayer(player, ocs)),
-  }));
-
   // --- wiki link resolution ---
   const wikiBySlug = new Map(ocs.map((oc) => [oc.slug, oc]));
   const wikiByName = new Map(ocs.map((oc) => [oc.name.toLowerCase(), oc]));
@@ -753,7 +683,6 @@ export function build({ quiet = false } = {}) {
     chart,
     music,
     teams,
-    formations,
     wikiBySlug,
     backlinks,
   };

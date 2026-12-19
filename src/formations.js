@@ -1,16 +1,11 @@
 // Formation builder on /formations/. Build a line-up on the pitch with wiki
-// characters or custom photos, then save it to content/formations/<slug>.json
-// with the same GitHub token that /compose/ uses.
+// characters or custom photos, then download the board as a PNG picture.
 
 (function () {
   'use strict';
 
   var root = document.querySelector('[data-fm-builder]');
   if (!root) return;
-
-  var REPO = root.getAttribute('data-repo') || 'dragon-archives/dragon-archives';
-  var BRANCH = 'main';
-  var TOKEN_KEY = 'zay-compose-token';
 
   var data = { shapes: [], positions: [], elements: [], ocs: [] };
   try {
@@ -24,12 +19,7 @@
 
   var controlsEl = root.querySelector('[data-fm-controls]');
   var previewEl = root.querySelector('[data-fm-preview]');
-  var saveBtn = root.querySelector('[data-fm-save]');
   var msgEl = root.querySelector('[data-fm-msg]');
-  var clearSavedBtn = document.querySelector('[data-fm-clear-saved]');
-  var savedListEl = document.querySelector('[data-fm-saved-list]');
-  var clearSavedArmed = false;
-  var clearingSaved = false;
 
   if (!data.shapes.length) {
     if (controlsEl) controlsEl.innerHTML = '<p class="compose-hint">The formation list could not load.</p>';
@@ -43,7 +33,6 @@
     slots: new Array(11).fill(null),
     reserves: [],
     captainKey: '',
-    saving: false,
   };
 
   function esc(text) {
@@ -52,14 +41,6 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
-  }
-
-  function getStored(key) {
-    try {
-      return localStorage.getItem(key) || '';
-    } catch (error) {
-      return '';
-    }
   }
 
   function slugify(text) {
@@ -113,19 +94,6 @@
     return player.url || player.image || '';
   }
 
-  function markUploaded(player, path) {
-    if (!player || player.source !== 'custom' || !path) return;
-    player.image = path;
-    if (player.url) {
-      try {
-        URL.revokeObjectURL(player.url);
-      } catch (error) {}
-    }
-    player.url = '';
-    player.blob = null;
-    player.ext = '';
-  }
-
   function cardHtml(player, opts) {
     opts = opts || {};
     var p = player || {};
@@ -173,14 +141,6 @@
   }
 
   /* ---------- preview ---------- */
-
-  function captainName() {
-    if (!state.captainKey) return '';
-    var parts = state.captainKey.split(':');
-    var list = parts[0] === 'reserve' ? state.reserves : state.slots;
-    var player = list[Number(parts[1])];
-    return player && player.name ? player.name : '';
-  }
 
   function renderPreview() {
     if (!previewEl) return;
@@ -1025,37 +985,6 @@
     });
   }
 
-  function hookSavedDownloads() {
-    Array.prototype.forEach.call(document.querySelectorAll('.fm-saved'), function (article) {
-      var btn = article.querySelector('[data-fm-download-saved]');
-      var modelEl = article.querySelector('[data-fm-saved-model]');
-      if (!btn || !modelEl) return;
-      btn.addEventListener('click', function () {
-        if (btn.disabled) return;
-        var model;
-        try {
-          model = JSON.parse(modelEl.textContent || '{}');
-        } catch (error) {
-          setMsg('Could not read this formation.', true);
-          return;
-        }
-        var oldLabel = btn.textContent;
-        btn.disabled = true;
-        btn.textContent = 'making image…';
-        downloadModel(model)
-          .then(function () {
-            btn.disabled = false;
-            btn.textContent = oldLabel;
-          })
-          .catch(function (error) {
-            btn.disabled = false;
-            btn.textContent = oldLabel;
-            setMsg(error && error.message ? error.message : 'Could not make the image.', true);
-          });
-      });
-    });
-  }
-
   /* ---------- browser history (last 3) ---------- */
 
   var HISTORY_KEY = 'zay-formation-history';
@@ -1317,23 +1246,12 @@
     });
   }
 
-  /* ---------- save ---------- */
+  /* ---------- messages & photo files ---------- */
 
   function setMsg(text, isError) {
     if (!msgEl) return;
     msgEl.textContent = text || '';
     msgEl.className = 'compose-hint' + (isError ? ' is-error' : text ? ' is-ok' : '');
-  }
-
-  function syncSavedClearButton() {
-    if (clearSavedBtn) clearSavedBtn.hidden = !getStored(TOKEN_KEY);
-  }
-
-  function syncSaveButton() {
-    var token = getStored(TOKEN_KEY);
-    if (saveBtn) saveBtn.hidden = !token;
-    syncSavedClearButton();
-    if (!token) setMsg('Connect on the compose page to save a formation to the site.', false);
   }
 
   function prepareFile(file) {
@@ -1374,347 +1292,12 @@
     });
   }
 
-  function blobToBase64(blob) {
-    return new Promise(function (resolve, reject) {
-      var reader = new FileReader();
-      reader.onload = function () {
-        var result = String(reader.result || '');
-        var comma = result.indexOf(',');
-        resolve(comma === -1 ? result : result.slice(comma + 1));
-      };
-      reader.onerror = function () {
-        reject(new Error('Could not read the image file.'));
-      };
-      reader.readAsDataURL(blob);
-    });
-  }
-
-  function utf8ToBase64(text) {
-    var bytes = new TextEncoder().encode(String(text));
-    var binary = '';
-    for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-    return btoa(binary);
-  }
-
-  function api(path, options) {
-    var token = getStored(TOKEN_KEY);
-    var headers = {
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
-      Authorization: 'Bearer ' + token,
-    };
-    if (options && options.body) headers['Content-Type'] = 'application/json';
-    return fetch('https://api.github.com' + path, {
-      method: (options && options.method) || 'GET',
-      headers: headers,
-      body: options && options.body ? JSON.stringify(options.body) : undefined,
-    });
-  }
-
-  function ghError(res) {
-    if (res.status === 401) return 'GitHub did not accept the token. Open the compose editor to reconnect.';
-    if (res.status === 403) return 'GitHub refused the save (403). The token needs Contents read and write access.';
-    if (res.status === 404) return 'Could not open ' + REPO + '. Check the token and repo access.';
-    return 'GitHub answered ' + res.status + '. Try again.';
-  }
-
-  function fileExists(path) {
-    return api('/repos/' + REPO + '/contents/' + encodeURI(path) + '?ref=' + encodeURIComponent(BRANCH)).then(function (res) {
-      if (res.status === 404) return false;
-      if (res.ok) return true;
-      throw new Error(ghError(res));
-    });
-  }
-
-  function uploadBlob(blob, path, message) {
-    return blobToBase64(blob).then(function (content) {
-      return api('/repos/' + REPO + '/contents/' + encodeURI(path), {
-        method: 'PUT',
-        body: { message: message, content: content, branch: BRANCH },
-      }).then(function (res) {
-        if (!res.ok) throw new Error(ghError(res));
-      });
-    });
-  }
-
-  function putText(path, text, message) {
-    return api('/repos/' + REPO + '/contents/' + encodeURI(path), {
-      method: 'PUT',
-      body: { message: message, content: utf8ToBase64(text), branch: BRANCH },
-    }).then(function (res) {
-      if (!res.ok) throw new Error(ghError(res));
-    });
-  }
-
-  function saveFormation() {
-    if (state.saving) return;
-    if (state.teamSaveBlocked) return;
-    state.saving = true;
-    if (saveBtn) saveBtn.disabled = true;
-    setMsg('saving formation…', false);
-    var title = state.name.trim() || state.shapeId;
-    var base = slugify(state.name.trim() || state.shapeId) || 'formation';
-    var chosen = '';
-    var fileCounter = 0;
-
-    function chooseSlug(attempt) {
-      var candidate = attempt === 1 ? base : base + '-' + attempt;
-      return fileExists('content/formations/' + candidate + '.json').then(function (found) {
-        if (found) return chooseSlug(attempt + 1);
-        chosen = candidate;
-      });
-    }
-
-    function ensurePlayerBlob(player) {
-      if (!player || player.source !== 'custom' || player.blob) return Promise.resolve();
-      var src = player.url && player.url.indexOf('data:') === 0 ? player.url : player.image && player.image.indexOf('data:') === 0 ? player.image : '';
-      if (!src) return Promise.resolve();
-      return fetch(src)
-        .then(function (res) {
-          return res.blob();
-        })
-        .then(function (blob) {
-          player.blob = blob;
-          player.ext = 'jpg';
-        });
-    }
-
-    function uploadPlayerPhoto(player) {
-      if (!player || player.source !== 'custom') return Promise.resolve(player ? player.image || '' : '');
-      return ensurePlayerBlob(player).then(function () {
-        if (!player.blob) return player.image || '';
-        var ext = player.ext || 'jpg';
-        var path = 'assets/images/formation-' + chosen + '-' + (fileCounter + 1) + '.' + ext;
-        fileCounter++;
-        return uploadBlob(player.blob, path, 'Add formation photo for ' + title).then(function () {
-          return '/' + path;
-        });
-      });
-    }
-
-    function cleanPlayer(player) {
-      if (!player) return null;
-      var has = player.name || playerImage(player);
-      if (!has) return null;
-      return {
-        name: player.name || '',
-        oc: player.source === 'oc' ? player.oc || '' : '',
-        image: player.image || '',
-        position: player.position || '',
-        element: player.element || '',
-      };
-    }
-
-    var payload = {
-      name: state.name.trim(),
-      shape: state.shapeId,
-      captain: captainName(),
-      coach: null,
-      players: [],
-      reserves: [],
-    };
-
-    chooseSlug(1)
-      .then(function () {
-        var chain = Promise.resolve();
-        state.slots.forEach(function (player, index) {
-          chain = chain.then(function () {
-            if (!player) return null;
-            return uploadPlayerPhoto(player).then(function (path) {
-              markUploaded(player, path);
-              payload.players[index] = cleanPlayer(player);
-            });
-          });
-        });
-        state.reserves.forEach(function (player, index) {
-          chain = chain.then(function () {
-            if (!player) return null;
-            return uploadPlayerPhoto(player).then(function (path) {
-              markUploaded(player, path);
-              payload.reserves[index] = cleanPlayer(player);
-            });
-          });
-        });
-        chain = chain.then(function () {
-          if (!state.coach) return null;
-          return uploadPlayerPhoto(state.coach).then(function (path) {
-            markUploaded(state.coach, path);
-            payload.coach = cleanPlayer(state.coach);
-          });
-        });
-        return chain;
-      })
-      .then(function () {
-        var total = shapeSlots(shapeFor(state.shapeId)).length;
-        var players = [];
-        for (var i = 0; i < total; i++) players.push(payload.players[i] || null);
-        payload.players = players;
-        payload.reserves = payload.reserves.filter(Boolean);
-        return putText('content/formations/' + chosen + '.json', JSON.stringify(payload, null, 2) + '\n', 'Add formation: ' + title);
-      })
-      .then(function () {
-        state.saving = false;
-        if (saveBtn) saveBtn.disabled = false;
-        setMsg('formation saved! the formations page updates in about a minute.', false);
-        if (msgEl) {
-          msgEl.innerHTML =
-            'formation saved! the formations page updates in about a minute. <a class="text-link" href="/formations/">open formations</a>';
-        }
-        addToHistory();
-      })
-      .catch(function (error) {
-        state.saving = false;
-        if (saveBtn) saveBtn.disabled = false;
-        setMsg(error && error.message ? error.message : 'Something went wrong. Try again.', true);
-      });
-  }
-
-  /* ---------- clear all saved formations ---------- */
-
-  function resetClearSaved() {
-    clearSavedArmed = false;
-    if (!clearSavedBtn) return;
-    clearSavedBtn.classList.remove('is-armed');
-    clearSavedBtn.disabled = false;
-    clearSavedBtn.textContent = 'clear all saved formations';
-  }
-
-  function listGithubDir(path) {
-    return api('/repos/' + REPO + '/contents/' + encodeURI(path) + '?ref=' + encodeURIComponent(BRANCH)).then(
-      function (res) {
-        if (res.status === 404) return [];
-        if (!res.ok) throw new Error(ghError(res));
-        return res.json().then(function (data) {
-          return Array.isArray(data)
-            ? data.filter(function (entry) {
-                return entry && entry.type === 'file';
-              })
-            : [];
-        });
-      }
-    );
-  }
-
-  function deleteGithubFile(path, sha, message) {
-    return api('/repos/' + REPO + '/contents/' + encodeURI(path), {
-      method: 'DELETE',
-      body: { message: message, sha: sha, branch: BRANCH },
-    }).then(function (res) {
-      if (res.status === 404) return;
-      if (!res.ok) throw new Error(ghError(res));
-    });
-  }
-
-  function clearAllSavedFormations() {
-    if (clearingSaved) return;
-    if (!clearSavedArmed) {
-      clearSavedArmed = true;
-      if (clearSavedBtn) {
-        clearSavedBtn.classList.add('is-armed');
-        clearSavedBtn.textContent = 'confirm clear all';
-      }
-      setMsg(
-        'Press "confirm clear all" again to delete every saved formation and its uploaded photos. This cannot be undone from this page.',
-        false
-      );
-      return;
-    }
-    clearingSaved = true;
-    clearSavedArmed = false;
-    if (clearSavedBtn) {
-      clearSavedBtn.disabled = true;
-      clearSavedBtn.textContent = 'clearing…';
-    }
-    setMsg('clearing saved formations…', false);
-    listGithubDir('content/formations')
-      .then(function (entries) {
-        var files = entries.filter(function (entry) {
-          return /\.json$/i.test(entry.name);
-        });
-        if (!files.length) return { count: 0 };
-        var slugs = files.map(function (entry) {
-          return String(entry.name)
-            .replace(/\.json$/i, '')
-            .toLowerCase();
-        });
-        return listGithubDir('assets/images')
-          .catch(function () {
-            return [];
-          })
-          .then(function (images) {
-            var photos = images.filter(function (entry) {
-              var base = String(entry.name || '').toLowerCase();
-              if (base.indexOf('formation-') !== 0) return false;
-              return slugs.some(function (slug) {
-                return base.indexOf('formation-' + slug + '-') === 0;
-              });
-            });
-            var jobs = [];
-            files.forEach(function (entry) {
-              jobs.push({
-                path: entry.path,
-                sha: entry.sha,
-                message: 'Delete formation: ' + entry.name.replace(/\.json$/i, ''),
-              });
-            });
-            photos.forEach(function (entry) {
-              jobs.push({
-                path: entry.path,
-                sha: entry.sha,
-                message: 'Delete formation photo: ' + entry.name,
-              });
-            });
-            return jobs
-              .reduce(function (chain, job) {
-                return chain.then(function () {
-                  return deleteGithubFile(job.path, job.sha, job.message);
-                });
-              }, Promise.resolve())
-              .then(function () {
-                return { count: files.length };
-              });
-          });
-      })
-      .then(function (result) {
-        clearingSaved = false;
-        resetClearSaved();
-        if (!result.count) {
-          setMsg('no saved formations to clear.', false);
-          return;
-        }
-        if (savedListEl) {
-          var count = savedListEl.querySelector('.section-count');
-          if (count) count.textContent = '0';
-          var grid = savedListEl.querySelector('.fm-saved-grid');
-          if (grid) {
-            var empty = document.createElement('p');
-            empty.className = 'empty-note';
-            empty.textContent = 'no formations yet. build one above and save it.';
-            grid.parentNode.replaceChild(empty, grid);
-          }
-        }
-        if (clearSavedBtn) clearSavedBtn.hidden = true;
-        if (msgEl) {
-          msgEl.innerHTML =
-            'all saved formations cleared! the page updates in about a minute. <a class="text-link" href="/formations/">open formations</a>';
-        }
-      })
-      .catch(function (error) {
-        clearingSaved = false;
-        resetClearSaved();
-        setMsg(error && error.message ? error.message : 'Could not clear saved formations. Try again.', true);
-      });
-  }
-
   renderControls();
   renderSlots();
   renderCoach();
   renderReserves();
   syncCaptainOptions();
   renderPreview();
-  syncSaveButton();
-  if (saveBtn) saveBtn.addEventListener('click', saveFormation);
-  if (clearSavedBtn) clearSavedBtn.addEventListener('click', clearAllSavedFormations);
 
   var downloadBtn = root.querySelector('[data-fm-download]');
   if (downloadBtn) {
@@ -1738,6 +1321,5 @@
         });
     });
   }
-  hookSavedDownloads();
   initHistory();
 })();

@@ -25,7 +25,6 @@ content/
   fics/<slug>/chapters/  one .md file per chapter (sorted by filename)
   ocs/<slug>.md          one OC wiki page per file
   teams/<slug>.json      one team for the Teams page per file
-  formations/<slug>.json one saved formation board per file
 assets/
   favicon.svg
   cursors/               Floradinn mouse cursor images (.png)
@@ -241,26 +240,9 @@ Add a team with the **team** mode on `/compose/`. You can upload a team logo, wr
 
 ## Formations
 
-The Formations page at `/formations/` shows saved formation boards at the bottom of the page as small cards. Each card shows the title, a compact picture of the board, and a **download image** button. The board shows the line-up on a pitch: player cards with a photo, name, captain star, and the position and element icons under the name. It also shows reserves, the coach (manager), and links to the character pages.
+The Formations page at `/formations/` has a **build a formation** builder. Pick a formation from the drop-down list (the numbers are the same as the site's formation list, like 4-4-2, 4-3-3, 4-2-3-1, 3-5-2). Fill the starting eleven: pick a wiki character, or pick **other** to upload a photo and write a name, position, and element. You can also pick a captain (a star shows beside the name), a coach, and reserves. The preview shows the board as you go: player cards with a photo, name, captain star, and the position and element icons under the name, plus reserves and the coach (manager).
 
-The page has a **build a formation** builder. Pick a formation from the drop-down list (the numbers are the same as the site's formation list, like 4-4-2, 4-3-3, 4-2-3-1, 3-5-2). Fill the starting eleven: pick a wiki character, or pick **other** to upload a photo and write a name, position, and element. You can also pick a captain (a star shows beside the name), a coach, and reserves. The preview shows the board as you go. Press **download image** to save the current board as a PNG photo on your device. Each downloaded or saved formation is kept in a small **formation history** in this browser only, with the last 3 formations. Press **load** on a history item to bring it back into the builder, or **clear formation history** to remove them all. To save it to the site, connect on `/compose/` first; the **save formation** button then saves `content/formations/<slug>.json` and adds the board to the page in about a minute. Saved boards on the page also have a **download image** button. When you are connected, the saved formations section has a **clear all saved formations** button: press it twice to confirm, and it deletes every file in `content/formations/` and their uploaded photos (`assets/images/formation-<name>-*.png` or `.jpg`). The formation name is optional: if it is left blank, the number (like 4-4-2) is the name.
-
-The formation file format is:
-
-```json
-{
-  "name": "",
-  "shape": "4-4-2",
-  "captain": "Zayn",
-  "coach": { "name": "Zayn", "oc": "zayn", "image": "" },
-  "players": [
-    { "name": "Zayn", "oc": "zayn", "image": "", "position": "Forward", "element": "Wind" }
-  ],
-  "reserves": []
-}
-```
-
-`players` follows the formation rows in order (attack first, goalkeeper last). `captain` is the captain's name. `oc` links a player to the wiki page and fills the portrait, position, and element from that page. Uploaded formation photos are saved in `assets/images/`.
+Press **download image** to save the current board as a PNG photo on your device. Each downloaded formation is kept in a small **formation history** in this browser only, with the last 3 formations. Press **load** on a history item to bring it back into the builder, or **clear formation history** to remove them all. The formation name is optional: if it is left blank, the number (like 4-4-2) is the name. Formations are not saved to the site; teams can still list their formations in the **team** form on `/compose/`.
 
 ## Markdown you can use
 

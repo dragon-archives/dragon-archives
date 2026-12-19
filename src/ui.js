@@ -1174,79 +1174,6 @@ function optionIcon(group, value) {
   return opt && opt.icon ? opt.icon : '';
 }
 
-function playerCard(player, opts = {}) {
-  const p = player || {};
-  const cap = !!opts.captain;
-  const label = p.name || opts.slotLabel || 'player';
-  const photo = p.image
-    ? `<img src="${esc(p.image)}" alt="${esc(label)}" loading="lazy">`
-    : p.name
-      ? `<span class="fm-card-fallback" aria-hidden="true">${esc(String(label).slice(0, 1).toUpperCase() || '?')}</span>`
-      : `<span class="fm-card-fallback fm-card-fallback--pos" aria-hidden="true">${esc(opts.slotLabel || '?')}</span>`;
-  const nameInner = p.name
-    ? p.href
-      ? `<a class="fm-card-link" href="${p.href}">${esc(p.name)}</a>`
-      : esc(p.name)
-    : opts.slotLabel
-      ? `<span class="fm-card-empty">${esc(opts.slotLabel)}</span>`
-      : '&nbsp;';
-  const meta = [];
-  if (p.position) {
-    const icon = optionIcon('position', p.position);
-    meta.push(
-      `<span class="fm-card-meta-item" title="${esc(p.position)}">${icon ? `<img src="${esc(icon)}" alt="">` : ''}<span>${esc(p.position)}</span></span>`
-    );
-  }
-  if (p.element) {
-    const icon = optionIcon('element', p.element);
-    meta.push(
-      `<span class="fm-card-meta-item" title="${esc(p.element)}">${icon ? `<img src="${esc(icon)}" alt="">` : ''}<span>${esc(p.element)}</span></span>`
-    );
-  }
-  return `<article class="fm-card${p.name || p.image ? '' : ' fm-card--empty'}${cap ? ' is-captain' : ''}">
-        <div class="fm-card-photo">${photo}</div>
-        <div class="fm-card-plate">
-          <span class="fm-card-name">${nameInner}${cap ? '<span class="fm-star" aria-label="captain" title="captain">★</span>' : ''}</span>
-          ${meta.length ? `<span class="fm-card-meta">${meta.join('')}</span>` : ''}
-        </div>
-      </article>`;
-}
-
-function renderFormationBoard(formation) {
-  const rows = Array.isArray(formation.rows) && formation.rows.length
-    ? formation.rows
-    : (FORMATION_SHAPES.find((item) => item.id === formation.shape) || FORMATION_SHAPES[0]).rows;
-  const players = formation.players || [];
-  const captainKey = String(formation.captain || '').trim().toLowerCase();
-  let index = 0;
-  const rowsHtml = rows
-    .map(
-      (row) => `<div class="fm-row">${row
-        .map((slotLabel) => {
-          const p = players[index] || null;
-          index++;
-          const isCap = !!(p && p.name && captainKey && p.name.toLowerCase() === captainKey);
-          return playerCard(p, { captain: isCap, slotLabel });
-        })
-        .join('')}</div>`
-    )
-    .join('');
-  const reserves = (formation.reserves || [])
-    .map((p) => {
-      const isCap = !!(p && p.name && captainKey && p.name.toLowerCase() === captainKey);
-      return playerCard(p, { captain: isCap, slotLabel: 'SUB' });
-    })
-    .join('');
-  const coach = formation.coach && formation.coach.name ? formation.coach : null;
-  return `<div class="fm-board">
-      <div class="fm-pitch">
-        <div class="fm-pitch-rows">${rowsHtml}</div>
-      </div>
-      ${reserves ? `<div class="fm-reserves"><span class="fm-panel-pill">reserves</span><div class="fm-reserves-row">${reserves}</div></div>` : ''}
-      ${coach ? `<div class="fm-coach"><span class="fm-panel-pill fm-panel-pill--manager">manager</span><div class="fm-row">${playerCard({ name: coach.name, image: coach.image, href: coach.href, position: 'Coach' })}</div></div>` : ''}
-    </div>`;
-}
-
 function teamRefHtml(ref) {
   if (!ref || !ref.name) return '';
   const label = esc(ref.name);
@@ -1553,57 +1480,7 @@ function ocsJsonForClient(archive) {
   ).replace(/</g, '\\u003c');
 }
 
-function formationImageModel(formation) {
-  const rows = Array.isArray(formation.rows) && formation.rows.length
-    ? formation.rows
-    : (FORMATION_SHAPES.find((item) => item.id === formation.shape) || FORMATION_SHAPES[0]).rows;
-  const players = formation.players || [];
-  const captainKey = String(formation.captain || '').trim().toLowerCase();
-  let index = 0;
-  const rowCards = rows.map((row) =>
-    row.map((slotLabel) => {
-      const p = players[index] || null;
-      index++;
-      return {
-        slotLabel,
-        name: p && p.name ? p.name : '',
-        image: p && p.image ? p.image : '',
-        position: p && p.position ? p.position : '',
-        element: p && p.element ? p.element : '',
-        captain: !!(p && p.name && captainKey && p.name.toLowerCase() === captainKey),
-      };
-    })
-  );
-  const reserves = (formation.reserves || []).map((p) => ({
-    slotLabel: 'SUB',
-    name: p && p.name ? p.name : '',
-    image: p && p.image ? p.image : '',
-    position: p && p.position ? p.position : '',
-    element: p && p.element ? p.element : '',
-    captain: !!(p && p.name && captainKey && p.name.toLowerCase() === captainKey),
-  }));
-  const coach = formation.coach && formation.coach.name
-    ? { name: formation.coach.name, image: formation.coach.image || '' }
-    : null;
-  return { title: formation.title || formation.shape, rows: rowCards, reserves, coach };
-}
-
 function renderFormationsPage(archive) {
-  const formations = archive.formations || [];
-  const boards = formations
-    .map(
-      (formation) => `<article class="fm-saved">
-        <header class="fm-saved-head">
-          <h3 class="fm-saved-title">${esc(formation.title)}</h3>
-          ${formation.name ? `<span class="team-shape-tag">${esc(formation.shape)}</span>` : ''}
-          <button type="button" class="btn btn-ghost btn-small fm-download-saved" data-fm-download-saved>download image</button>
-        </header>
-        <div class="fm-saved-pic">${renderFormationBoard(formation)}</div>
-        <script type="application/json" data-fm-saved-model>${JSON.stringify(formationImageModel(formation)).replace(/</g, '\\u003c')}</script>
-      </article>`
-    )
-    .join('\n');
-
   const clientData = JSON.stringify({
     shapes: FORMATION_SHAPES,
     positions: PICKER_OPTIONS.position,
@@ -1622,13 +1499,13 @@ function renderFormationsPage(archive) {
     ${pageHead({
       eyebrow: 'The Formation Board',
       title: 'Formations',
-      lead: 'Build line-ups on the pitch. Saved formations show at the bottom of the page.',
+      lead: 'Build a line-up on the pitch, then download it as a picture.',
     })}
-    <section class="fm-builder" data-fm-builder data-repo="${esc(archive.site.repo || 'dragon-archives/dragon-archives')}" aria-label="Formation builder">
+    <section class="fm-builder" data-fm-builder aria-label="Formation builder">
       <div class="fm-builder-head">
         <p class="eyebrow">formation maker</p>
         <h2 class="section-title">build a formation</h2>
-        <p class="fm-builder-lead">Pick a formation, fill the slots with wiki characters or your own photos and names, then choose a captain, reserves, and a coach. Connect on the <a class="text-link" href="/compose/">compose page</a> to save it to the site.</p>
+        <p class="fm-builder-lead">Pick a formation, fill the slots with wiki characters or your own photos and names, then choose a captain, reserves, and a coach. Press <strong>download image</strong> to save the board as a PNG photo on your device.</p>
       </div>
       <div class="fm-builder-layout">
         <div class="fm-builder-controls" data-fm-controls>
@@ -1648,16 +1525,8 @@ function renderFormationsPage(archive) {
       </div>
       <div class="fm-builder-actions">
         <button type="button" class="btn btn-ghost" data-fm-download>download image</button>
-        <button type="button" class="btn btn-primary" data-fm-save hidden>save formation</button>
         <p class="compose-hint" data-fm-msg role="status" aria-live="polite"></p>
       </div>
-    </section>
-    <section class="fm-saved-list" aria-label="Saved formations" data-fm-saved-list>
-      <div class="fm-saved-list-head">
-        <h2 class="section-title">saved formations <span class="section-count">${formations.length}</span></h2>
-        ${formations.length ? '<button type="button" class="btn btn-ghost btn-small compose-danger fm-clear-saved" data-fm-clear-saved hidden>clear all saved formations</button>' : ''}
-      </div>
-      ${formations.length ? `<div class="fm-saved-grid">${boards}</div>` : '<p class="empty-note">no formations yet. build one above and save it.</p>'}
     </section>
     <script type="application/json" id="formations-data">${clientData}</script>`;
 

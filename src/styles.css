@@ -6595,69 +6595,6 @@ html.player-open .player-vinyl .player-disc {
 
 /* ---------- formation board ---------- */
 
-.fm-saved-list {
-  margin-top: 32px;
-}
-
-.fm-saved-list-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-}
-
-.fm-saved-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 280px));
-  gap: 16px;
-  margin-top: 12px;
-}
-
-.fm-saved {
-  padding: 12px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--card-shadow);
-}
-
-.fm-saved-head {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 8px;
-}
-
-.fm-download-saved {
-  margin-left: auto;
-}
-
-.fm-saved-pic {
-  max-width: 236px;
-  margin: 0 auto;
-  overflow: hidden;
-  border-radius: 12px;
-}
-
-.fm-saved-pic .fm-board {
-  width: 560px;
-  max-width: none;
-  margin: 0;
-  zoom: 0.42;
-}
-
-@media (max-width: 420px) {
-  .fm-saved-pic {
-    max-width: 202px;
-  }
-
-  .fm-saved-pic .fm-board {
-    zoom: 0.36;
-  }
-}
-
 .fm-history {
   margin-top: 18px;
   padding: 12px 14px;
@@ -6711,12 +6648,6 @@ html.player-open .player-vinyl .player-disc {
 
 .fm-history-info .compose-hint {
   font-size: 0.76rem;
-}
-
-.fm-saved-title {
-  font-family: var(--font-display);
-  font-size: 1.15rem;
-  color: var(--heading);
 }
 
 .fm-board {
