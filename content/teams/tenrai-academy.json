@@ -1,0 +1,79 @@
+{
+  "name": "Tenrai Academy",
+  "story": "altered-season-1",
+  "details": "",
+  "coach": {
+    "name": "Axel Blaze",
+    "oc": "axel-blaze"
+  },
+  "captain": null,
+  "members": [
+    {
+      "name": "Quentin Cinquedea",
+      "oc": "quentin-cinquedea"
+    },
+    {
+      "name": "Dracon Yale",
+      "oc": "dracon-yale"
+    },
+    {
+      "name": "Aimé Quintet",
+      "oc": "aime-quintet"
+    },
+    {
+      "name": "Goldie Lemmon",
+      "oc": "goldie-lemmon"
+    },
+    {
+      "name": "Naji Khamsa",
+      "oc": "naji-khamsa"
+    },
+    {
+      "name": "Mitchell Angelio",
+      "oc": "mitchell-angelio"
+    },
+    {
+      "name": "Bay Laurel",
+      "oc": "bay-laurel"
+    },
+    {
+      "name": "Njord Snio",
+      "oc": "njord-snio"
+    },
+    {
+      "name": "Sol Daystar",
+      "oc": "sol-daystar"
+    },
+    {
+      "name": "Victor Blade",
+      "oc": "victor-blade"
+    },
+    {
+      "name": "Bailong",
+      "oc": "bailong"
+    },
+    {
+      "name": "Tezcat",
+      "oc": "tezcat"
+    },
+    {
+      "name": "Cronus Fourseasons",
+      "oc": "cronus-fourseasons"
+    },
+    {
+      "name": "Beck Heath",
+      "oc": "beck-heath"
+    },
+    {
+      "name": "Art Tundra",
+      "oc": "art-tundra"
+    }
+  ],
+  "logo": "/assets/images/team-tenrai-academy-logo.png",
+  "formations": [],
+  "tactics": "Balanced",
+  "tacticItems": [],
+  "kit": [
+    "/assets/images/team-tenrai-academy-kit-1.webp"
+  ]
+}
