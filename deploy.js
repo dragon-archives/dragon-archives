@@ -38,6 +38,13 @@ const MAX_EXTRACT_ATTEMPTS = 8;
 // Cleanup lists folders down to this depth. Deeper folders (story chapters) are
 // many small folders; listing them all would hit the API request limit.
 const MAX_PRUNE_DEPTH = 2;
+// Asset folders at max depth that only hold files (no many subfolders), so
+// cleanup can enter them to remove old header photos, songs, and cursors.
+const LEAF_PRUNE_DIRS = new Set([
+  '/assets/images/headers',
+  '/assets/music',
+  '/assets/cursors',
+]);
 const REQUEST_TIMEOUT_MS = 60000;
 
 if (!API_KEY) {
@@ -311,7 +318,9 @@ async function pruneDir(rel, depth) {
     if (rel === '/' && (KEEP_NAMES.has(name) || name.startsWith('.'))) continue;
     const full = rel === '/' ? `/${name}` : `${rel}/${name}`;
     if (expectedDirs.has(full)) {
-      if (depth < MAX_PRUNE_DEPTH) await pruneDir(full, depth + 1);
+      if (depth < MAX_PRUNE_DEPTH || LEAF_PRUNE_DIRS.has(full)) {
+        await pruneDir(full, depth + 1);
+      }
       continue;
     }
     if (expectedFiles.has(full)) continue;
