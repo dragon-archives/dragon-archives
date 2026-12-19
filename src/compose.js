@@ -142,6 +142,7 @@
   var teamMemberElement = byId('compose-team-member-element');
   var teamMemberPictureInput = byId('compose-team-member-picture');
   var teamMemberPictureNote = root.querySelector('[data-team-member-picture-note]');
+  var teamMemberPictureClear = root.querySelector('[data-team-member-picture-clear]');
   var teamMemberOtherFields = root.querySelector('[data-team-member-other-fields]');
   var teamMemberAddBtn = root.querySelector('[data-team-member-add]');
   var teamMembersList = root.querySelector('[data-team-members-list]');
@@ -155,12 +156,14 @@
   var teamFormationDesc = byId('compose-team-formation-desc');
   var teamFormationImageInput = byId('compose-team-formation-image');
   var teamFormationImageNote = root.querySelector('[data-team-formation-image-note]');
+  var teamFormationImageClear = root.querySelector('[data-team-formation-image-clear]');
   var teamFormationAddBtn = root.querySelector('[data-team-formation-add]');
   var teamFormationsList = root.querySelector('[data-team-formations-list]');
   var teamTacticName = byId('compose-team-tactic-name');
   var teamTacticDesc = byId('compose-team-tactic-desc');
   var teamTacticImageInput = byId('compose-team-tactic-image');
   var teamTacticImageNote = root.querySelector('[data-team-tactic-image-note]');
+  var teamTacticImageClear = root.querySelector('[data-team-tactic-image-clear]');
   var teamTacticAddBtn = root.querySelector('[data-team-tactic-add]');
   var teamTacticsList = root.querySelector('[data-team-tactics-list]');
   var teamKitInput = byId('compose-team-kit');
@@ -174,14 +177,6 @@
   } catch (error) {
     teamOcs = [];
   }
-  var teamShapes = [];
-  try {
-    teamShapes = JSON.parse((byId('compose-formations') || {}).textContent || '[]');
-    if (!Array.isArray(teamShapes)) teamShapes = [];
-  } catch (error) {
-    teamShapes = [];
-  }
-
   var fics = [];
   try {
     fics = JSON.parse((byId('compose-fics') || {}).textContent || '[]');
@@ -3541,6 +3536,7 @@
           path: item.path,
           sha: fileData.sha,
           existingLogo: typeof data.logo === 'string' ? data.logo.trim() : '',
+          raw: data,
         };
         resetDeleteConfirm();
         setMode('team');
@@ -3580,6 +3576,9 @@
             oc: oc,
             position: String(member.position || '').trim(),
             element: String(member.element || '').trim(),
+            gender: String(member.gender || '').trim(),
+            year: String(member.year || '').trim(),
+            number: member.number == null ? '' : String(member.number).trim(),
             image: memberImage ? { existing: true, path: memberImage, url: memberImage } : null,
           });
         });
@@ -5182,6 +5181,7 @@
     var item = state.team.formationImage;
     teamFormationImageNote.textContent = item ? 'formation picture ready: click "add formation" to put it on the list before you save.' : '';
     teamFormationImageNote.hidden = !item;
+    if (teamFormationImageClear) teamFormationImageClear.hidden = !item;
   }
 
   function clearTeamFormationImage() {
@@ -5196,6 +5196,7 @@
     var item = state.team.tacticImage;
     teamTacticImageNote.textContent = item ? 'tactic picture ready: write the tactic name and click "add tactic" to put it on the list before you save.' : '';
     teamTacticImageNote.hidden = !item;
+    if (teamTacticImageClear) teamTacticImageClear.hidden = !item;
   }
 
   function clearTeamTacticImage() {
@@ -5208,8 +5209,9 @@
   function syncTeamMemberPicture() {
     if (!teamMemberPictureNote) return;
     var item = state.team.memberImage;
-    teamMemberPictureNote.textContent = item ? 'member picture ready: will upload with the team.' : '';
+    teamMemberPictureNote.textContent = item ? 'member picture ready: click "add member" to put it on the list before you save.' : '';
     teamMemberPictureNote.hidden = !item;
+    if (teamMemberPictureClear) teamMemberPictureClear.hidden = !item;
   }
 
   function clearTeamMemberPicture() {
@@ -5432,7 +5434,15 @@
       return;
     }
     if (state.team.pendingImages > 0) {
-      setFormMsg('Wait for the picture to finish, then click "add formation" or "add tactic".', 'error');
+      setFormMsg('Wait for the picture to finish preparing, then add it or remove it, then save again.', 'error');
+      return;
+    }
+    if (state.team.kitBusy > 0) {
+      setFormMsg('Wait for the kit photos to finish, then save again.', 'error');
+      return;
+    }
+    if (state.team.memberImage) {
+      setFormMsg('You picked a member picture but did not add it. Click "add member" first, then save again.', 'error');
       return;
     }
     if (state.team.formationImage) {
@@ -5455,18 +5465,33 @@
     var detailsRaw = teamDetailsInput ? teamDetailsInput.value : '';
     var details =
       trimText(detailsRaw) && trimText(detailsRaw) !== trimText(TEAM_TEXT_TEMPLATE) ? detailsRaw.trim() : '';
+    var editingTeam = state.editing && state.editing.kind === 'team' ? state.editing : null;
+    var rawTeam = editingTeam && editingTeam.raw && typeof editingTeam.raw === 'object' ? editingTeam.raw : null;
+    function keepRefImage(out, rawRef) {
+      if (!out || !rawRef || typeof rawRef !== 'object' || !rawRef.image) return out;
+      var sameOc = out.oc && String(rawRef.oc || '') === out.oc;
+      var sameName =
+        !out.oc &&
+        String(rawRef.name || '').trim().toLowerCase() === String(out.name || '').trim().toLowerCase();
+      if (sameOc || sameName) out.image = String(rawRef.image).trim();
+      return out;
+    }
     var payload = {
       name: name,
       story: story || '',
       details: details,
-      coach: coach ? { name: coach.name, oc: coach.oc || '' } : null,
-      captain: captainMember ? { name: captainMember.name, oc: captainMember.oc || '' } : null,
+      coach: keepRefImage(coach ? { name: coach.name, oc: coach.oc || '' } : null, rawTeam && rawTeam.coach),
+      captain: keepRefImage(
+        captainMember ? { name: captainMember.name, oc: captainMember.oc || '' } : null,
+        rawTeam && rawTeam.captain
+      ),
       members: state.team.members.map(function (member) {
         var out = { name: member.name, oc: member.oc || '' };
-        if (!member.oc) {
-          if (member.position) out.position = member.position;
-          if (member.element) out.element = member.element;
-        }
+        if (member.position) out.position = member.position;
+        if (member.element) out.element = member.element;
+        if (member.gender) out.gender = member.gender;
+        if (member.year) out.year = member.year;
+        if (member.number) out.number = member.number;
         return out;
       }),
       logo: '',
@@ -5486,7 +5511,6 @@
       }),
       kit: [],
     };
-    var editingTeam = state.editing && state.editing.kind === 'team' ? state.editing : null;
     startBusy();
     var base = slugify(name) || 'team';
     var chosen = editingTeam ? editingTeam.path.split('/').pop().replace(/\.json$/i, '') : '';
@@ -5615,7 +5639,7 @@
         if (editingTeam) {
           return putFile(
             editingTeam.path,
-            JSON.stringify(payload, null, 2) + '\n',
+            JSON.stringify(Object.assign({}, rawTeam || {}, payload), null, 2) + '\n',
             'Update team: ' + name,
             editingTeam.sha
           );
@@ -6100,14 +6124,29 @@
       handleTeamImageUpload(teamFormationImageInput, 'formation', syncTeamFormationImage);
     });
   }
+  if (teamFormationImageClear) {
+    teamFormationImageClear.addEventListener('click', function () {
+      clearTeamFormationImage();
+    });
+  }
   if (teamTacticImageInput) {
     teamTacticImageInput.addEventListener('change', function () {
       handleTeamImageUpload(teamTacticImageInput, 'tactic', syncTeamTacticImage);
     });
   }
+  if (teamTacticImageClear) {
+    teamTacticImageClear.addEventListener('click', function () {
+      clearTeamTacticImage();
+    });
+  }
   if (teamMemberPictureInput) {
     teamMemberPictureInput.addEventListener('change', function () {
       handleTeamImageUpload(teamMemberPictureInput, 'member', syncTeamMemberPicture);
+    });
+  }
+  if (teamMemberPictureClear) {
+    teamMemberPictureClear.addEventListener('click', function () {
+      clearTeamMemberPicture();
     });
   }
   if (teamTacticsList) {

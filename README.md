@@ -4,7 +4,7 @@ A small static site for Zay's stories, your fanart, and the OC wiki. Built with 
 
 Live site: https://drakonverse.nekoweb.org (rebuilt and uploaded on every push to `main`).
 
-The archive holds Zay's stories: Inazuma Eleven: Journey of Atlas, Inabikari Storm, and Altered Season 1. There are no OCs or fanart yet. The wiki and fanart pages show a short note until you add some.
+The archive holds Zay's stories: Inazuma Eleven: Journey of Atlas, Inabikari Storm, and Altered Season 1, plus the OC wiki, teams, and fanart.
 
 ## Run it locally
 
@@ -236,7 +236,7 @@ Add a team with the **team** mode on `/compose/`. You can upload a team logo, wr
 }
 ```
 
-`oc` is the wiki page slug for a linked character, or empty for a name typed in Other. A member typed in Other can also have an optional `position`, `element`, and `image` (the member picture). Linked characters get their portrait, position, and element from their wiki page. `story` can be a story slug or any text. `tactics` is one of Balanced, Offensive, Defensive, Counter-attack, Pressing, or text typed in Other. `formations[].shape` uses the formation numbers (like `4-4-2`). `of` and `df` are star counts from 0 to 5. Old teams without `logo`, `image`, `of`, `df`, or `tacticItems` still work.
+`oc` is the wiki page slug for a linked character, or empty for a name typed in Other. A member can also have an optional `position`, `element`, `gender`, `year`, `number`, and `image` (the member picture). Linked characters get their portrait, position, and element from their wiki page. `story` can be a story slug or any text. `tactics` is one of Balanced, Offensive, Defensive, Counter-attack, Pressing, or text typed in Other. `formations[].shape` uses the formation numbers (like `4-4-2`). `of` and `df` are star counts from 0 to 5. Old teams without `logo`, `image`, `of`, `df`, or `tacticItems` still work. In the edit form on `/compose/`, pick a formation or tactic picture and press **add formation** or **add tactic** before you press **save changes**; a picture that is only picked is not saved, and the save shows a message if a picked picture is still waiting.
 
 ## Formations
 

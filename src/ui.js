@@ -2260,6 +2260,7 @@ function renderComposePage(archive) {
                     <input class="compose-file" id="compose-team-member-picture" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
                     <p class="compose-hint">Shows in the portrait column on the team page. Big images are shrunk before upload.</p>
                     <p class="compose-hint" data-team-member-picture-note hidden></p>
+                    <button type="button" class="link-btn" data-team-member-picture-clear hidden>remove picture</button>
                   </div>
                 </div>
                 <ul class="compose-team-list" data-team-members-list hidden></ul>
@@ -2302,6 +2303,7 @@ function renderComposePage(archive) {
                   <label class="compose-label" for="compose-team-formation-image">Formation Picture <span class="compose-opt">(optional)</span></label>
                   <input class="compose-file" id="compose-team-formation-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
                   <p class="compose-hint" data-team-formation-image-note hidden></p>
+                  <button type="button" class="link-btn" data-team-formation-image-clear hidden>remove picture</button>
                 </div>
                 <div>
                   <button type="button" class="btn btn-ghost btn-small" data-team-formation-add>add formation</button>
@@ -2324,6 +2326,7 @@ function renderComposePage(archive) {
                   <label class="compose-label" for="compose-team-tactic-image">Tactic Picture <span class="compose-opt">(optional)</span></label>
                   <input class="compose-file" id="compose-team-tactic-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
                   <p class="compose-hint" data-team-tactic-image-note hidden></p>
+                  <button type="button" class="link-btn" data-team-tactic-image-clear hidden>remove picture</button>
                 </div>
                 <div>
                   <button type="button" class="btn btn-ghost btn-small" data-team-tactic-add>add tactic</button>
@@ -2425,8 +2428,7 @@ function renderComposePage(archive) {
       </div>
     </section>
     <script type="application/json" id="compose-fics">${ficData}</script>
-    <script type="application/json" id="compose-ocs">${ocsJsonForClient(archive)}</script>
-    <script type="application/json" id="compose-formations">${JSON.stringify(FORMATION_SHAPES).replace(/</g, '\\u003c')}</script>`;
+    <script type="application/json" id="compose-ocs">${ocsJsonForClient(archive)}</script>`;
 
   return layout(archive, {
     title: 'New Post',
