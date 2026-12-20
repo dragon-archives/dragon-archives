@@ -15,17 +15,9 @@
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   if (reducedMotion.matches) return;
 
-  var REST_KEY = 'zay-cats-rest';
+  // Not saved: desktop starts with the cats on after every load or refresh.
   var touchOnly = !finePointer.matches;
-  function readRestSaved() {
-    try {
-      return window.localStorage && localStorage.getItem(REST_KEY) === '1';
-    } catch (error) {
-      return false;
-    }
-  }
-  var restSaved = readRestSaved();
-  var restMode = touchOnly || restSaved;
+  var restMode = touchOnly;
 
   var SHEET_URL = '/assets/images/neko-shimeji.png';
   var SIZE = 48;
@@ -469,7 +461,6 @@
     window.removeEventListener('blur', releasePointer);
     window.removeEventListener('resize', onResize);
     window.removeEventListener('zay-cats-rest-change', onRestChange);
-    window.removeEventListener('storage', onStorage);
     document.documentElement.removeEventListener('mouseleave', releasePointer);
     var hearts = document.querySelectorAll('[data-shimeji-heart]');
     for (var i = 0; i < hearts.length; i++) {
@@ -479,15 +470,9 @@
   }
 
   function onRestChange(event) {
-    var rest = event && event.detail && typeof event.detail.rest === 'boolean' ? event.detail.rest : readRestSaved();
+    var rest = !!(event && event.detail && event.detail.rest);
     if (touchOnly) rest = true;
     applyRestMode(rest, nowMs());
-  }
-
-  function onStorage(event) {
-    if (!event || event.key !== REST_KEY) return;
-    restSaved = readRestSaved();
-    if (!touchOnly) applyRestMode(restSaved, nowMs());
   }
 
   updateBounds();
@@ -513,7 +498,6 @@
   window.addEventListener('blur', releasePointer);
   window.addEventListener('resize', onResize);
   window.addEventListener('zay-cats-rest-change', onRestChange);
-  window.addEventListener('storage', onStorage);
   document.documentElement.addEventListener('mouseleave', releasePointer);
 
   if (reducedMotion.addEventListener) {
@@ -524,8 +508,7 @@
   if (finePointer.addEventListener) {
     finePointer.addEventListener('change', function () {
       touchOnly = !finePointer.matches;
-      restSaved = readRestSaved();
-      applyRestMode(touchOnly ? true : restSaved, nowMs());
+      applyRestMode(touchOnly, nowMs());
     });
   }
 

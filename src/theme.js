@@ -837,36 +837,23 @@
 
   /* ---------- cats on/off toggle (desktop only; synced with neko.js and shimeji.js) ---------- */
 
-  var CATS_KEY = 'zay-cats-rest';
+  // Not saved: every page load and refresh starts with the cats on (default).
+  var catsRest = false;
   var catToggles = document.querySelectorAll('[data-cats-toggle]');
-  function catsRestSaved() {
-    try {
-      return window.localStorage && localStorage.getItem(CATS_KEY) === '1';
-    } catch (error) {
-      return false;
-    }
-  }
   function syncCatToggles() {
-    var rest = catsRestSaved();
     Array.prototype.forEach.call(catToggles, function (btn) {
-      btn.textContent = rest ? 'cats: off' : 'cats: on';
-      btn.setAttribute('aria-checked', rest ? 'false' : 'true');
+      btn.textContent = catsRest ? 'cats: off' : 'cats: on';
+      btn.setAttribute('aria-checked', catsRest ? 'false' : 'true');
     });
   }
   Array.prototype.forEach.call(catToggles, function (btn) {
     btn.addEventListener('click', function () {
-      var rest = !catsRestSaved();
-      try {
-        localStorage.setItem(CATS_KEY, rest ? '1' : '0');
-      } catch (error) {}
+      catsRest = !catsRest;
       syncCatToggles();
       try {
-        window.dispatchEvent(new CustomEvent('zay-cats-rest-change', { detail: { rest: rest } }));
+        window.dispatchEvent(new CustomEvent('zay-cats-rest-change', { detail: { rest: catsRest } }));
       } catch (error) {}
     });
-  });
-  window.addEventListener('storage', function (event) {
-    if (event.key === CATS_KEY) syncCatToggles();
   });
   syncCatToggles();
 
