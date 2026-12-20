@@ -246,13 +246,15 @@ Press **download image** to save the current board as a PNG photo on your device
 
 ## Chat maker
 
-The fake chat maker is at `/chart/chat/`, under the **chart** drop-down in the top bar. It makes an iMessage-style phone chat with a direct chat (2 people) or a group chat (more people).
+The fake chat maker is at `/chart/chat/`, under the **chart** drop-down in the top bar. It has two columns: **editor controls** on the left and a **live iPhone preview** on the right (stacked on mobile).
 
-- Pick the chat type, the phone look (**light** or **dark**), the bubble colour (**blue · iMessage** or **green · text**), and an optional status bar time. A group chat can also have a group name and a group picture.
-- Add people from the OC wiki with the searchable picker, or pick **other** to upload your own photo and write a name. Each person has a **← left** / **right →** button to choose their side. In a direct chat, the two people swap sides; in a group chat, set each person's side freely. The direct chat header shows the left-side person.
-- Type each message right in the list. The phone preview updates as you type. Each row can have an optional time and an optional reply line that quotes an earlier line. Use **↑** and **↓** to move a row, and **✕** to remove it. **+ add message** appends a new row, and **+ add system line** adds a line like "Zayn joined the chat". Messages are text only.
-- Press **download image** to save the chat as a PNG picture on your device. Chats are not saved to the site. The **chat history** keeps the last 3 downloaded chats in this browser only, with **load** and **remove** buttons.
-- The phone frame looks like an iPhone Messages screen: status bar with time, signal, Wi-Fi, and battery; coloured bubbles; and an input bar. Group chats show the sender photo beside left-side messages.
+- **Chat setup:** switch between a 1-on-1 chat and a group chat, light or dark theme (`#FFFFFF` screen, `#007AFF` blue, `#E9E9EB` gray bubbles; dark `#000000`, `#0A84FF`, `#262629`), and iMessage blue or SMS green (`#34C759`) bubbles.
+- **Status bar:** edit the clock time, battery percentage (the battery icon fill follows it), signal bars on/off, Wi-Fi / 5G / no network icon, and Dynamic Island or standard notch.
+- **Header:** edit the contact or group name, add an unread badge count (like `12`), upload a contact or group photo (with initials fallback), and show the FaceTime icon. Group chats show overlapping member avatars in the header.
+- **People:** add people from the OC wiki with the searchable picker, or pick **other** to upload your own photo and write a name. Each person has a **←** / **→** button for their side. In a 1-on-1 chat, the two people swap sides.
+- **Messages:** add text, photo, voice note, typing indicator, or centered timestamp rows. Photo rows accept an image upload and optional caption. Voice rows have an editable duration and show a play button and waveform. Typing rows show an animated gray bubble with three dots. Each message can have a Tapback reaction (heart, thumbs up, thumbs down, HA HA, !!, ?) and a read receipt such as `Delivered` or `Read 9:42 AM`, which shows under sent bubbles. Consecutive messages from the same person share one curved bubble tail on the last message.
+- **Edit in the preview:** click any bubble to open the small editor under the phone. Change its text (or photo caption or voice duration), toggle a Tapback, move it up or down, or delete it. Click a Tapback pill to remove it.
+- **Download Screenshot:** saves only the phone screen as a clean PNG at 2x resolution (780 × 1688), with no editor borders or buttons. Chats are not saved to the site. **Chat history** keeps the last 3 downloaded chats in this browser only, with **load** and **remove** buttons.
 
 ## Markdown you can use
 

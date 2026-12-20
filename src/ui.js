@@ -1718,22 +1718,27 @@ function renderChatPage(archive) {
     ${pageHead({
       eyebrow: 'chart chat',
       title: 'Chat Maker',
-      lead: 'Make a fake chat with wiki characters or your own photos. Pick a direct chat or a group chat, choose who is left or right, type messages, then download the chat as a picture.',
+      lead: 'Build an iMessage-style chat with wiki characters or your own photos. Edit in the controls, watch the live iPhone preview, click any bubble to edit it, then download only the phone screen as a clean PNG at 2x.',
     })}
     <section class="chat-builder" data-chat-builder aria-label="Chat maker">
-      <div class="chat-builder-head">
-        <p class="eyebrow">fake chat</p>
-        <h2 class="section-title">make a chat</h2>
-        <p class="chat-builder-lead">Pick a chat type and phone look, add people from the wiki or with your own photos, then choose their side and type messages in the list. The preview updates as you type. You can add times, reply lines, and system lines. Press <strong>download image</strong> to save the chat as a PNG photo on your device. Chats are not saved to the site.</p>
-      </div>
       <div class="chat-builder-layout">
-        <div class="chat-controls" data-chat-controls>
-          <p class="compose-hint">loading the chat maker…</p>
+        <div class="chat-editor-panel">
+          <div class="chat-controls" data-chat-controls>
+            <p class="compose-hint">loading the chat maker…</p>
+          </div>
         </div>
-        <div class="chat-preview">
-          <h3 class="fm-preview-title">preview</h3>
-          <div data-chat-preview></div>
-        </div>
+        <aside class="chat-preview" aria-label="iPhone preview">
+          <div class="chat-preview-top">
+            <h2 class="chat-preview-title">live iPhone preview</h2>
+            <span class="chat-preview-tip">click a bubble to edit</span>
+          </div>
+          <div class="chat-device-stage"><div data-chat-preview></div></div>
+          <div class="chat-inspector" data-chat-inspector hidden></div>
+          <div class="chat-preview-actions">
+            <button type="button" class="btn btn-primary chat-download-btn" data-chat-download>Download Screenshot</button>
+            <p class="compose-hint chat-preview-msg" data-chat-msg role="status" aria-live="polite"></p>
+          </div>
+        </aside>
       </div>
       <div class="fm-history" data-chat-history hidden>
         <div class="fm-history-head">
@@ -1741,10 +1746,6 @@ function renderChatPage(archive) {
           <button type="button" class="link-btn" data-chat-history-clear>clear chat history</button>
         </div>
         <ul class="fm-history-list" data-chat-history-list></ul>
-      </div>
-      <div class="chat-builder-actions">
-        <button type="button" class="btn btn-ghost" data-chat-download>download image</button>
-        <p class="compose-hint" data-chat-msg role="status" aria-live="polite"></p>
       </div>
     </section>
     <script type="application/json" id="chat-data">${clientData}</script>`;
