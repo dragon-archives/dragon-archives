@@ -9072,11 +9072,15 @@ body.chat-row-dragging * {
 }
 
 .chat-builder .chat-bubble-wrap--has-reaction {
-  margin-top: 20px;
+  margin-top: 13px;
 }
 
 .chat-builder .chat-line--named .chat-bubble-wrap--has-reaction {
-  margin-top: 4px;
+  margin-top: 0;
+}
+
+.chat-builder .chat-bubble-wrap--has-reaction .chat-bubble--text {
+  padding-top: 15px;
 }
 
 .chat-builder .chat-bubble {
@@ -9296,7 +9300,7 @@ body.chat-row-dragging * {
 
 .chat-builder .chat-tapback {
   position: absolute;
-  top: -20px;
+  top: -13px;
   right: -8px;
   z-index: 3;
   display: inline-flex;

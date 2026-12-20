@@ -1882,7 +1882,7 @@
     var pw = Math.max(28, Math.ceil(tw) + 16);
     var ph = 26;
     var px = bx + bw - 16 - pw / 2;
-    var py = by - 20;
+    var py = by - 13;
     roundRect(ctx, px, py, pw, ph, 13);
     ctx.fillStyle = fill;
     ctx.fill();
@@ -1969,8 +1969,11 @@
 
       item.showName = model.type === 'group' && m.side === 'left' && m.first;
       item.showAvatar = model.type === 'group' && m.side === 'left' && m.last;
+      var hasReaction = !!reactionById(m.reaction);
+      item.reactPad = hasReaction && m.kind !== 'photo' && m.kind !== 'voice' && m.kind !== 'typing' ? 7 : 0;
+      if (item.reactPad) item.bubbleH += item.reactPad;
       item.nameH = item.showName ? 17 : 0;
-      item.tapH = reactionById(m.reaction) ? Math.max(0, 20 - item.nameH) : 0;
+      item.tapH = hasReaction ? Math.max(0, 13 - item.nameH) : 0;
       item.receiptH = m.receipt ? 16 : 0;
       item.h = item.nameH + item.tapH + item.bubbleH + item.receiptH;
       items.push(item);
@@ -2134,7 +2137,7 @@
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
         item.lines.forEach(function (line, idx) {
-          ctx.fillText(line, bx + 13, by + 8 + idx * 21);
+          ctx.fillText(line, bx + 13, by + 8 + (item.reactPad || 0) + idx * 21);
         });
       }
 
