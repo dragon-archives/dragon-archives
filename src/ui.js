@@ -1994,7 +1994,26 @@ function renderComposePage(archive) {
     element: PICKER_OPTIONS.element,
     year: PICKER_OPTIONS.year,
   };
+  const teamOptions = (archive.teams || [])
+    .map(
+      (team) =>
+        `<option value="${esc(team.name)}"${team.logo ? ` data-icon="${esc(team.logo)}"` : ''}>${esc(
+          team.name
+        )}</option>`
+    )
+    .join('');
   const ocFieldInput = (field) => {
+    if (field.key === 'team') {
+      return `<div class="compose-field">
+                        <label class="compose-label" for="compose-oc-team">team <span class="compose-opt">(optional)</span></label>
+                        <select class="compose-input compose-select" id="compose-oc-team" data-oc-field="team" data-oc-label="team" data-oc-choice="team" data-picker>
+                          <option value="">None</option>
+                          ${teamOptions}
+                          <option value="__other">Others</option>
+                        </select>
+                        <input class="compose-input compose-other-input" id="compose-oc-team-other" type="text" maxlength="80" placeholder="Write the team name (optional)" aria-label="Other team" hidden>
+                      </div>`;
+    }
     const options = ocChoiceFields[field.key];
     if (options) {
       const lower = esc(field.label.toLowerCase());
