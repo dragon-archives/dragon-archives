@@ -267,7 +267,12 @@ function loadOcs() {
         age: data.age || '',
         role: data.role || '',
         kind: kindKey === 'canon' || kindKey === 'oc' ? kindKey : kindRaw,
-        creator: creatorRaw === 'others' ? 'others' : creatorKey === 'zay' ? 'zay' : creatorRaw,
+        creator:
+          creatorRaw === 'others'
+            ? 'others'
+            : creatorKey === 'zay' || creatorKey === 'rue' || creatorKey === 'ruezay'
+              ? creatorKey
+              : creatorRaw,
         story: data.story || '',
         portrait: data.portrait || '',
         artist: typeof data.artist === 'string' ? data.artist.trim() : '',

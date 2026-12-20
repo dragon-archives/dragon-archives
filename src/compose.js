@@ -4825,7 +4825,7 @@
     var kind = readOcKind();
     if (!kind) flag('kind', 'Pick whether this character is an OC or canon.', 'character type');
     var creator = readOcCreator();
-    if (!creator) flag('creator', 'Pick who made this character: By Zay or Other.', 'created by');
+    if (!creator) flag('creator', 'Pick who made this character: By Zay, By Rue, By RueZay, or Other.', 'created by');
     var ocStory = readOcStory();
     if (!ocStory) flag('story', 'Pick which story this character appears in.', 'story');
     var color = ocColorInput ? ocColorInput.value.trim() : '';

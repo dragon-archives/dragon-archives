@@ -939,17 +939,28 @@ function renderWikiPage(archive, ctx) {
     const text = String(oc.creator || '').trim();
     const lower = text.toLowerCase();
     if (!text || lower === 'zay') return 'By Zay';
+    if (lower === 'rue') return 'By Rue';
+    if (lower === 'ruezay') return 'By RueZay';
     if (text === 'others') return 'By others';
     return text;
   };
   const creatorOf = (oc) => {
     const text = String(oc.creator || '').trim();
-    if (!text) return 'zay';
-    if (text.toLowerCase() === 'zay') return 'zay';
+    const lower = text.toLowerCase();
+    if (!text || lower === 'zay') return 'zay';
+    if (lower === 'rue') return 'rue';
+    if (lower === 'ruezay') return 'ruezay';
     if (text === 'others') return 'others';
     return 'other';
   };
-  const creatorLabel = (creator) => (creator === 'others' ? 'by others' : 'by zay');
+  const creatorLabel = (creator) =>
+    creator === 'others'
+      ? 'by others'
+      : creator === 'rue'
+        ? 'by rue'
+        : creator === 'ruezay'
+          ? 'by ruezay'
+          : 'by zay';
   const otherStories = [];
   ocs.forEach((oc) => {
     const story = String(oc.story || '').trim();
@@ -967,6 +978,8 @@ function renderWikiPage(archive, ctx) {
       })
     );
   const hasOtherKind = ocs.some((oc) => kindOf(oc) === 'other');
+  const hasRueCreator = ocs.some((oc) => creatorOf(oc) === 'rue');
+  const hasRueZayCreator = ocs.some((oc) => creatorOf(oc) === 'ruezay');
   const hasOtherCreator = ocs.some((oc) => creatorOf(oc) === 'other');
 
   const cards = ocs
@@ -988,7 +1001,8 @@ function renderWikiPage(archive, ctx) {
         alias ? alias.label : '',
         kindText,
         kind === 'canon' ? 'canon' : kind === 'oc' ? 'oc original character' : '',
-        creator === 'zay' || creator === 'others' ? creatorLabel(creator) : creatorText,
+        creatorLabel(creator),
+        creatorText,
       ]
         .join(' ')
         .toLowerCase();
@@ -1058,6 +1072,8 @@ function renderWikiPage(archive, ctx) {
       ])}
       ${filterGroup('creator', 'creator', [
         { value: 'zay', label: 'by zay' },
+        ...(hasRueCreator ? [{ value: 'rue', label: 'by rue' }] : []),
+        ...(hasRueZayCreator ? [{ value: 'ruezay', label: 'by ruezay' }] : []),
         { value: 'others', label: 'by others' },
         ...(hasOtherCreator ? [{ value: 'other', label: 'Others' }] : []),
       ])}
@@ -1120,8 +1136,11 @@ function renderOcPage(archive, oc, ctx) {
     facts.push(['type', esc(String(oc.kind).trim())]);
   }
   const creatorText = String(oc.creator || '').trim();
-  if (creatorText && creatorText.toLowerCase() !== 'zay' && creatorText !== 'others') {
-    facts.push(['created by', esc(creatorText)]);
+  const creatorLower = creatorText.toLowerCase();
+  if (creatorText && creatorLower !== 'zay' && creatorText !== 'others') {
+    const creatorShown =
+      creatorLower === 'rue' ? 'Rue' : creatorLower === 'ruezay' ? 'RueZay' : creatorText;
+    facts.push(['created by', esc(creatorShown)]);
   }
   if (oc.story) {
     facts.push([
@@ -2209,6 +2228,8 @@ function renderComposePage(archive) {
                   <select class="compose-input compose-select" id="compose-oc-creator" required aria-required="true" aria-describedby="compose-oc-creator-error">
                     <option value="">Choose one…</option>
                     <option value="zay">By Zay</option>
+                    <option value="rue">By Rue</option>
+                    <option value="ruezay">By RueZay</option>
                     <option value="__other">Other</option>
                   </select>
                   <input class="compose-input compose-other-input" id="compose-oc-creator-other" type="text" maxlength="60" placeholder="Write who created the character" aria-label="Other creator" hidden>
