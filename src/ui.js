@@ -2171,7 +2171,15 @@ function renderComposePage(archive) {
               <div class="compose-row">
                 <div class="compose-field">
                   <label class="compose-label" for="compose-oc-pronouns">Pronouns <span class="compose-opt">(optional)</span></label>
-                  <input class="compose-input" id="compose-oc-pronouns" type="text" maxlength="40" data-oc-field="pronouns" data-oc-label="pronouns" placeholder="he/him">
+                  <select class="compose-input compose-select" id="compose-oc-pronouns" data-oc-field="pronouns" data-oc-label="pronouns" data-oc-fallback="Others">
+                    <option value="">Choose one…</option>
+                    <option value="He/Him">He/Him</option>
+                    <option value="She/Her">She/Her</option>
+                    <option value="They/Them">They/Them</option>
+                    <option value="__other">Others</option>
+                  </select>
+                  <input class="compose-input compose-other-input" id="compose-oc-pronouns-other" type="text" maxlength="40" placeholder="Write the pronouns (optional)" aria-label="Other pronouns" hidden>
+                  <p class="compose-hint">Pick Others to write your own, or leave it blank to show "Others".</p>
                 </div>
                 <div class="compose-field">
                   <label class="compose-label" for="compose-oc-age">Age <span class="compose-opt">(optional)</span></label>

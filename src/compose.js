@@ -1193,7 +1193,12 @@
     var value = el.value;
     if (value === '__other') {
       var other = ocOtherInputFor(el);
-      return other ? String(other.value || '').replace(/\s+/g, ' ').trim() : '';
+      var text = other ? String(other.value || '').replace(/\s+/g, ' ').trim() : '';
+      var fallback = el.getAttribute ? el.getAttribute('data-oc-fallback') : '';
+      if (fallback) {
+        return capitalizeOcOther(text) || fallback;
+      }
+      return text;
     }
     return String(value || '').replace(/\s+/g, ' ').trim();
   }
@@ -1202,19 +1207,26 @@
     var text = typeof value === 'string' ? value : '';
     var other = ocOtherInputFor(el);
     if (el.tagName === 'SELECT') {
-      var found = false;
+      var found = '';
+      var lower = text.toLowerCase();
       for (var i = 0; i < el.options.length; i++) {
-        if (el.options[i].value === text && text !== '__other') {
-          found = true;
+        var optionValue = el.options[i].value;
+        if (!optionValue || optionValue === '__other' || !text) continue;
+        if (optionValue === text) {
+          found = optionValue;
           break;
         }
+        if (!found && optionValue.toLowerCase() === lower) found = optionValue;
       }
       if (found) {
-        el.value = text;
+        el.value = found;
         if (other) other.value = '';
       } else if (text) {
+        var fallback = el.getAttribute ? el.getAttribute('data-oc-fallback') : '';
         el.value = '__other';
-        if (other) other.value = text;
+        if (other) {
+          other.value = fallback && text.toLowerCase() === fallback.toLowerCase() ? '' : text;
+        }
       } else {
         el.value = '';
         if (other) other.value = '';
