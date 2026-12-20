@@ -16,22 +16,14 @@
 
   var SHEET_URL = '/assets/images/neko-bengal.png';
   var SIZE = 48;
-  var TICK_MS = 80;
-  var STEP = 8;
-  var WANDER_STEP = 6;
+  var SPEED = 100;
+  var WANDER_SPEED = 72;
   var STOP_DISTANCE = 46;
+  var HALF_SECTOR = 22.5;
+  var TURN_HYSTERESIS = 3;
   var RUB_TRIGGER = 48;
   var RUB_COOLDOWN = 900;
-  var DIR_VECTORS = {
-    right: [1, 0],
-    left: [-1, 0],
-    up: [0, -1],
-    down: [0, 1],
-    upright: [Math.SQRT1_2, -Math.SQRT1_2],
-    upleft: [-Math.SQRT1_2, -Math.SQRT1_2],
-    downright: [Math.SQRT1_2, Math.SQRT1_2],
-    downleft: [-Math.SQRT1_2, Math.SQRT1_2]
-  };
+  var DIRECTIONS = ['right', 'downright', 'down', 'downleft', 'left', 'upleft', 'up', 'upright'];
 
   // Column and row of each frame in the 8x4 sheet (32px cells).
   var CELLS = {
@@ -78,9 +70,6 @@
   var rubCooldownUntil = 0;
   var petHoldUntil = 0;
   var lastT = 0;
-  var tickAcc = 0;
-  var stepFrame = 0;
-  var alertTicks = 0;
   var rafId = 0;
   var active = true;
 
@@ -96,24 +85,20 @@
     return min + Math.random() * (max - min);
   }
 
-  // Pick a facing like oneko: diagonal only near a true 45 degree angle,
-  // otherwise straight up, down, left, or right.
-  function faceDirection(dx, dy, distance) {
-    var horizontal = dx / distance > 0.5 ? 'right' : dx / distance < -0.5 ? 'left' : '';
-    var vertical = dy / distance > 0.5 ? 'down' : dy / distance < -0.5 ? 'up' : '';
-    return vertical + horizontal;
+  function angularDistance(a, b) {
+    var diff = Math.abs(a - b);
+    return Math.min(diff, 360 - diff);
   }
 
-  // Move along the facing direction so the sprite never slides sideways.
-  function stepMove(dx, dy, maxStep) {
-    var distance = Math.sqrt(dx * dx + dy * dy);
-    if (!distance) return { x: 0, y: 0, dir: '' };
-    var dir = faceDirection(dx, dy, distance);
-    var vec = DIR_VECTORS[dir];
-    var limit = maxStep;
-    if (vec[0]) limit = Math.min(limit, Math.abs(dx) / Math.abs(vec[0]));
-    if (vec[1]) limit = Math.min(limit, Math.abs(dy) / Math.abs(vec[1]));
-    return { x: vec[0] * limit, y: vec[1] * limit, dir: dir };
+  function pickDirection(angle, previous) {
+    var previousIndex = DIRECTIONS.indexOf(previous);
+    if (previousIndex >= 0) {
+      var center = previousIndex * 45;
+      if (angularDistance(angle, center) <= HALF_SECTOR + TURN_HYSTERESIS) return previous;
+    }
+    var index = Math.ceil((angle - HALF_SECTOR) / 45);
+    index = ((index % DIRECTIONS.length) + DIRECTIONS.length) % DIRECTIONS.length;
+    return DIRECTIONS[index];
   }
 
   function setSprite(name) {
@@ -219,12 +204,6 @@
       return;
     }
 
-    // Step in short 80 ms jumps like oneko on nekoweb, not every frame.
-    tickAcc += dt * 1000;
-    if (tickAcc < TICK_MS) return;
-    tickAcc = Math.min(tickAcc - TICK_MS, TICK_MS);
-    stepFrame = stepFrame ? 0 : 1;
-
     var maxX = Math.max(0, viewW - SIZE);
     var maxY = Math.max(0, viewH - SIZE);
 
@@ -232,7 +211,6 @@
       if (now >= wanderUntil) {
         mode = 'follow';
         idleStart = now;
-        alertTicks = 0;
       } else if (wanderPhase === 'walk') {
         var wdx = targetX - posX;
         var wdy = targetY - posY;
@@ -242,11 +220,12 @@
           wanderPauseUntil = now + rand(450, 1300);
           setSprite('awake');
         } else {
-          var wmove = stepMove(wdx, wdy, WANDER_STEP);
-          posX = clamp(posX + wmove.x, 0, maxX);
-          posY = clamp(posY + wmove.y, 0, maxY);
-          direction = wmove.dir;
-          setSprite(direction + (stepFrame ? '1' : '2'));
+          var wstep = Math.min(WANDER_SPEED * dt, wdist);
+          posX = clamp(posX + (wdx / wdist) * wstep, 0, maxX);
+          posY = clamp(posY + (wdy / wdist) * wstep, 0, maxY);
+          var wangle = ((Math.atan2(wdy, wdx) * 180 / Math.PI) + 360) % 360;
+          direction = pickDirection(wangle, direction);
+          setSprite(direction + (Math.floor(now / 150) % 2 ? '1' : '2'));
         }
       } else if (now >= wanderPauseUntil) {
         wanderPhase = 'walk';
@@ -265,24 +244,14 @@
     var distance = Math.sqrt(dx * dx + dy * dy);
 
     if (hasMouse && distance > STOP_DISTANCE) {
-      if (idleStart) {
-        var idleFor = now - idleStart;
-        idleStart = 0;
-        alertTicks = clamp(Math.floor(idleFor / 700), 1, 3);
-      }
-      if (alertTicks > 0) {
-        // Show the alert frame for a few ticks before running, like oneko.
-        alertTicks -= 1;
-        setSprite('awake');
-      } else {
-        var move = stepMove(dx, dy, STEP);
-        posX = clamp(posX + move.x, 0, maxX);
-        posY = clamp(posY + move.y, 0, maxY);
-        direction = move.dir;
-        setSprite(direction + (stepFrame ? '1' : '2'));
-      }
+      idleStart = 0;
+      var angle = ((Math.atan2(dy, dx) * 180 / Math.PI) + 360) % 360;
+      direction = pickDirection(angle, direction);
+      var step = Math.min(SPEED * dt, distance);
+      posX = clamp(posX + (dx / distance) * step, 0, maxX);
+      posY = clamp(posY + (dy / distance) * step, 0, maxY);
+      setSprite(direction + (Math.floor(now / 140) % 2 ? '1' : '2'));
     } else {
-      alertTicks = 0;
       if (!idleStart) {
         idleStart = now;
         if (wanderReadyAt < now + 5000) wanderReadyAt = now + rand(12000, 24000);
@@ -305,7 +274,7 @@
 
   function frame(now) {
     if (!active) return;
-    var dt = lastT ? Math.min(100, Math.max(0, now - lastT)) / 1000 : 0;
+    var dt = lastT ? Math.min(50, Math.max(0, now - lastT)) / 1000 : 0;
     lastT = now;
     update(now, dt);
     rafId = requestAnimationFrame(frame);
