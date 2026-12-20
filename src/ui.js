@@ -1195,11 +1195,9 @@ function renderOcPage(archive, oc, ctx) {
   }
   const creatorText = String(oc.creator || '').trim();
   const creatorLower = creatorText.toLowerCase();
-  if (creatorText && creatorLower !== 'zay' && creatorText !== 'others') {
-    const creatorShown =
-      creatorLower === 'rue' ? 'Rue' : creatorLower === 'ruezay' ? 'RueZay' : creatorText;
-    facts.push(['created by', esc(creatorShown)]);
-  }
+  const showCreator = !!(creatorText && creatorLower !== 'zay' && creatorText !== 'others');
+  const creatorShown =
+    creatorLower === 'rue' ? 'Rue' : creatorLower === 'ruezay' ? 'RueZay' : creatorText;
   if (oc.story) {
     facts.push([
       'story',
@@ -1289,6 +1287,7 @@ function renderOcPage(archive, oc, ctx) {
           <h2 class="infobox-name">${esc(oc.name)}</h2>
           ${oc.role ? `<p class="infobox-role">${esc(oc.role)}</p>` : ''}
           ${oc.artist ? `<p class="infobox-artist">art by <span>${esc(oc.artist)}</span></p>` : ''}
+          ${showCreator ? `<p class="infobox-creator">created by <span>${esc(creatorShown)}</span></p>` : ''}
           <dl class="facts">
             ${facts
               .map(([key, value]) => `<div class="fact"><dt>${key}</dt><dd>${value}</dd></div>`)

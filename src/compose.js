@@ -1938,11 +1938,16 @@
     var previewOcArtist = readOcArtist();
     var previewKind = readOcKind();
     var previewCreator = readOcCreator();
+    var previewCreatorLower = String(previewCreator || '').toLowerCase();
+    var showPreviewCreator = !!(previewCreator && previewCreatorLower !== 'zay' && previewCreator !== 'others');
+    var previewCreatorShown =
+      previewCreatorLower === 'rue'
+        ? 'Rue'
+        : previewCreatorLower === 'ruezay'
+          ? 'RueZay'
+          : previewCreator;
     var facts = [];
     if (previewKind && previewKind !== 'oc' && previewKind !== 'canon') facts.push('type: ' + previewKind);
-    if (previewCreator && previewCreator !== 'zay' && previewCreator !== 'others') {
-      facts.push('created by: ' + previewCreator);
-    }
     ocFieldInputs.forEach(function (el) {
       var value = ocFieldValue(el);
       if (!value) return;
@@ -1970,6 +1975,9 @@
       '</h2>' +
       (previewOcArtist
         ? '<p class="post-artist">art by <span>' + esc(previewOcArtist) + '</span></p>'
+        : '') +
+      (showPreviewCreator
+        ? '<p class="infobox-creator">created by <span>' + esc(previewCreatorShown) + '</span></p>'
         : '') +
       (facts.length
         ? '<div class="compose-hint">' +

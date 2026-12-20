@@ -1529,6 +1529,20 @@ button.tag:hover,
   color: var(--heading);
 }
 
+.infobox-creator {
+  margin-top: 3px;
+  font-family: var(--font-caps);
+  font-size: 0.66rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.infobox-creator span {
+  font-weight: 600;
+  color: var(--heading);
+}
+
 .post-caption p + p {
   margin-top: 0.7em;
 }
