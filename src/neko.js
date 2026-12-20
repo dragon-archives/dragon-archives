@@ -1,6 +1,7 @@
 // Neko: a small pixel cat that chases the mouse cursor.
-// Uses the oneko-layout sprite sheet (8x4 grid of 32px cells) from
-// crgimenes/neko (BSD-2-Clause, see assets/images/neko.LICENSE.txt).
+// Uses a Bengal-pattern recolor of the oneko-layout sprite sheet (8x4 grid
+// of 32px cells) from crgimenes/neko (BSD-2-Clause, see
+// assets/images/neko-bengal.LICENSE.txt).
 // Touch-only devices and reduced-motion users get no cat.
 
 (function () {
@@ -12,7 +13,7 @@
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   if (!finePointer.matches || reducedMotion.matches) return;
 
-  var SHEET_URL = '/assets/images/neko.png';
+  var SHEET_URL = '/assets/images/neko-bengal.png';
   var SIZE = 48;
   var SPEED = 190;
   var STOP_DISTANCE = 46;
