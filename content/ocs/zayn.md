@@ -2,7 +2,7 @@
 name: Zayn
 kind: oc
 creator: zay
-pronouns: he/him
+pronouns: He/Him
 role: Shining Dragon
 gender: Male
 number: 10
@@ -18,6 +18,10 @@ gallery_captions:
   - "squish drakon more, zayn"
   - yay
   - drakolings
+hissatsu:
+  - {"type":"Shoot","image":"/assets/images/zayn-hissatsu-1.jpg","name":"test","element":"Fire","description":"dragon"}
+gimmicks:
+  - {"type":"Mixi Trans","image":"/assets/images/zayn-gimmick-1.jpg","name":"fdrakon","element":"Fire","description":"dragon"}
 tags: [storm, dragonlings]
 ---
 
