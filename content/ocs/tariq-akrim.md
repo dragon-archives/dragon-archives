@@ -1,0 +1,33 @@
+---
+name: Tariq Akrim
+kind: oc
+creator: others
+pronouns: He/Him
+age: 19
+role: Mountain Boy
+date_of_birth: August 17
+gender: Male
+year: 2nd year
+height: 190cm
+number: 7
+position: Forward
+element: Mountain
+team: Zenith
+homeplace: Morocco
+story: inazuma-eleven-journey-of-atlas
+portrait: /assets/images/tariq-akrim-2.png
+artist: Rue
+short: "What's a social media?"
+tags: [atlas]
+---
+
+## Appearance
+
+## Personality
+
+## History
+
+## Relationships
+[[Roithania Ichabod]] - LOOKS AROUND HMMMMM
+
+## Trivia
