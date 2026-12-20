@@ -1,4 +1,4 @@
-// Shimeji: a second, darker Bengal cat that wanders around the page.
+// Boba: the darker Bengal pixel cat that wanders around the page.
 // It walks, idles, grooms, sleeps, climbs the side edges, and shows pixel
 // hearts when the pointer rubs its head. Same oneko-layout sprite sheet style
 // as neko.js (BSD-2-Clause, see assets/images/neko-bengal.LICENSE.txt).

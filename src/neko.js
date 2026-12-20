@@ -1,4 +1,4 @@
-// Neko: a small pixel cat that mostly chases the mouse cursor.
+// Phobos: the lighter Bengal pixel cat that mostly chases the mouse cursor.
 // It takes short wander breaks now and then, and shows pixel hearts when the
 // pointer rubs its head. Uses a Bengal-pattern recolor of the oneko-layout
 // sprite sheet (8x4 grid of 32px cells) from crgimenes/neko (BSD-2-Clause,
