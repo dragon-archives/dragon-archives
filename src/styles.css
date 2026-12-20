@@ -3098,6 +3098,115 @@ a.reader-nav-btn:hover {
   overflow-wrap: anywhere;
 }
 
+/* ---------- OC hissatsu and gimmick tables ---------- */
+
+.oc-moves {
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.oc-moves .oc-gallery-title {
+  margin-bottom: 12px;
+}
+
+.oc-moves-wrap {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.oc-moves-table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.oc-moves-table th {
+  padding: 9px 12px;
+  font-family: var(--font-caps);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--muted);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.oc-moves-table td {
+  padding: 10px 12px;
+  vertical-align: top;
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+}
+
+.oc-moves-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.oc-moves-table th:nth-child(1),
+.oc-moves-table td:nth-child(1) {
+  width: 14%;
+}
+
+.oc-moves-table th:nth-child(2),
+.oc-moves-table td:nth-child(2) {
+  width: 96px;
+}
+
+.oc-moves-table th:nth-child(3),
+.oc-moves-table td:nth-child(3) {
+  width: 18%;
+}
+
+.oc-moves-table th:nth-child(4),
+.oc-moves-table td:nth-child(4) {
+  width: 13%;
+}
+
+.oc-move-photo {
+  display: block;
+  width: 68px;
+  height: 68px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+button.oc-move-photo {
+  cursor: zoom-in;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+button.oc-move-photo:hover {
+  border-color: var(--primary);
+  box-shadow: var(--card-shadow);
+}
+
+.oc-move-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.oc-move-none {
+  color: var(--muted);
+}
+
+.oc-move-desc {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- theme panel ---------- */
 
 .theme-overlay {
@@ -3980,6 +4089,204 @@ body.theme-open {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.compose-move-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.compose-move-wrap {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.compose-move-wrap[hidden] {
+  display: none;
+}
+
+.compose-move-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.compose-move-table th {
+  padding: 8px 8px;
+  font-family: var(--font-caps);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.compose-move-table td {
+  padding: 8px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+
+.compose-move-row:last-child td {
+  border-bottom: 0;
+}
+
+.compose-move-table th:nth-child(1),
+.compose-move-table td:nth-child(1) {
+  width: 17%;
+}
+
+.compose-move-table th:nth-child(2),
+.compose-move-table td:nth-child(2) {
+  width: 18%;
+}
+
+.compose-move-table th:nth-child(3),
+.compose-move-table td:nth-child(3) {
+  width: 19%;
+}
+
+.compose-move-table th:nth-child(4),
+.compose-move-table td:nth-child(4) {
+  width: 17%;
+}
+
+.compose-move-table th:nth-child(6),
+.compose-move-table td:nth-child(6) {
+  width: 58px;
+}
+
+.compose-move-table .compose-input,
+.compose-move-table .picker-wrap {
+  width: 100%;
+  min-width: 0;
+}
+
+.compose-move-table .compose-select {
+  min-width: 0;
+}
+
+.compose-move-table .picker-btn {
+  padding: 8px 8px 8px 10px;
+  gap: 6px;
+  font-size: 0.8rem;
+}
+
+.compose-move-table .picker-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.compose-move-table .picker-menu {
+  min-width: 150px;
+}
+
+.compose-move-file {
+  width: 100%;
+  max-width: 100%;
+  font-size: 0.72rem;
+}
+
+.compose-move-photo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.compose-move-photo[hidden] {
+  display: none;
+}
+
+.compose-move-thumb {
+  width: 58px;
+  height: 58px;
+  object-fit: cover;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.compose-move-table .compose-other-input {
+  margin-top: 6px;
+}
+
+.compose-move-table .compose-textarea {
+  min-height: 58px;
+}
+
+@media (max-width: 760px) {
+  .compose-move-wrap {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .compose-move-table,
+  .compose-move-table tbody,
+  .compose-move-row,
+  .compose-move-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .compose-move-table {
+    table-layout: auto;
+  }
+
+  .compose-move-table thead {
+    display: none;
+  }
+
+  .compose-move-row {
+    margin-bottom: 10px;
+    padding: 4px 10px 10px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+
+  .compose-move-table td,
+  .compose-move-table th:nth-child(n),
+  .compose-move-table td:nth-child(n) {
+    width: 100%;
+    padding: 6px 0;
+    border-bottom: 0;
+  }
+
+  .compose-move-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    font-family: var(--font-caps);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .compose-move-table td[data-label="remove"]::before {
+    display: none;
+  }
+
+  .compose-move-table td[data-label="remove"] {
+    padding-top: 0;
+  }
+
+  .compose-move-table .picker-menu {
+    min-width: 0;
+  }
 }
 
 .compose-oc-gallery-add .compose-select {

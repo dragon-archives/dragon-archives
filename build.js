@@ -26,6 +26,7 @@ import {
 } from './src/markdown.js';
 import { OC_FIELDS } from './src/oc-fields.js';
 import { FORMATION_SHAPES } from './src/formations-data.js';
+import { moveTypeLabel } from './src/oc-moves.js';
 import { renderArchive } from './src/ui.js';
 
 export const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -240,6 +241,31 @@ function loadFics() {
   });
 }
 
+function parseOcMoveList(kind, value) {
+  if (!Array.isArray(value)) return [];
+  const rows = [];
+  for (const raw of value) {
+    let row = raw;
+    if (typeof raw === 'string') {
+      try {
+        row = JSON.parse(raw);
+      } catch (error) {
+        continue;
+      }
+    }
+    if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
+    const type = moveTypeLabel(kind, row.type).slice(0, 60);
+    const imageRaw = String(row.image || '').trim();
+    const image = /^(\/|https?:\/\/)/.test(imageRaw) ? imageRaw : '';
+    const name = String(row.name || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    const element = String(row.element || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    const description = String(row.description || '').trim().slice(0, 1000);
+    if (!type && !image && !name && !element && !description) continue;
+    rows.push({ type, image, name, element, description });
+  }
+  return rows;
+}
+
 function loadOcs() {
   const dir = join(CONTENT, 'ocs');
 
@@ -288,6 +314,8 @@ function loadOcs() {
                 : String(item).trim()
             )
           : [],
+        hissatsu: parseOcMoveList('hissatsu', data.hissatsu),
+        gimmicks: parseOcMoveList('gimmicks', data.gimmicks),
         color: /^#[0-9a-fA-F]{3,8}$/.test(String(data.color || ''))
           ? String(data.color)
           : '',

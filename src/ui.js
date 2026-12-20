@@ -3,6 +3,7 @@
 import { escapeHtml as esc, renderInline } from './markdown.js';
 import { OC_FIELD_GROUPS, OC_FIELDS } from './oc-fields.js';
 import { FORMATION_SHAPES, PICKER_OPTIONS, TEAM_TACTICS, pickerOptionFor } from './formations-data.js';
+import { GIMMICK_TYPES, HISSATSU_TYPES, moveTypeIcon, moveTypeLabel } from './oc-moves.js';
 
 const MONTHS = [
   'jan', 'feb', 'mar', 'apr', 'may', 'jun',
@@ -1126,6 +1127,62 @@ function renderOcGallery(oc) {
         </section>`;
 }
 
+function renderOcMoves(kind, rows) {
+  const items = (Array.isArray(rows) ? rows : []).filter(
+    (row) => row && (row.type || row.image || row.name || row.element || row.description)
+  );
+  if (!items.length) return '';
+  const heading = kind === 'gimmicks' ? 'gimmicks' : 'hissatsu';
+  const body = items
+    .map((row) => {
+      const typeIcon = moveTypeIcon(kind, row.type);
+      const typeLabel = moveTypeLabel(kind, row.type);
+      const elIcon = row.element ? optionIcon('element', row.element) : '';
+      const photo = row.image
+        ? `<button type="button" class="oc-move-photo" data-gallery-open data-full="${esc(
+            row.image
+          )}" data-alt="${esc(row.name || typeLabel || heading)}" aria-label="view ${esc(
+            row.name || heading
+          )} photo full size"><img src="${esc(row.image)}" alt="" loading="lazy"></button>`
+        : '<span class="oc-move-none">—</span>';
+      return `<tr>
+          <td data-label="type">${
+            typeLabel
+              ? typeIcon
+                ? `<span class="fact-icon"><img src="${esc(typeIcon)}" alt=""><span>${esc(
+                    typeLabel
+                  )}</span></span>`
+                : esc(typeLabel)
+              : '<span class="oc-move-none">—</span>'
+          }</td>
+          <td data-label="photo">${photo}</td>
+          <td data-label="name">${row.name ? esc(row.name) : '<span class="oc-move-none">—</span>'}</td>
+          <td data-label="element">${
+            row.element
+              ? elIcon
+                ? `<span class="fact-icon"><img src="${esc(elIcon)}" alt=""><span>${esc(
+                    row.element
+                  )}</span></span>`
+                : esc(row.element)
+              : '<span class="oc-move-none">—</span>'
+          }</td>
+          <td data-label="description" class="oc-move-desc">${
+            row.description ? esc(row.description) : '<span class="oc-move-none">—</span>'
+          }</td>
+        </tr>`;
+    })
+    .join('\n');
+  return `<section class="oc-moves oc-moves--${kind}" aria-labelledby="oc-moves-${kind}-title">
+          <h2 class="oc-gallery-title" id="oc-moves-${kind}-title">${heading} <span class="section-count">${items.length}</span></h2>
+          <div class="oc-moves-wrap">
+            <table class="oc-moves-table">
+              <thead><tr><th>type</th><th>photo</th><th>name</th><th>element</th><th>description</th></tr></thead>
+              <tbody>${body}</tbody>
+            </table>
+          </div>
+        </section>`;
+}
+
 function renderOcPage(archive, oc, ctx) {
   const fic = oc.story ? ctx.ficBySlug.get(oc.story) : null;
 
@@ -1207,6 +1264,8 @@ function renderOcPage(archive, oc, ctx) {
         </header>
         ${toc}
         <div class="prose prose--wiki">${oc.html}</div>
+        ${renderOcMoves('hissatsu', oc.hissatsu)}
+        ${renderOcMoves('gimmicks', oc.gimmicks)}
         ${renderOcGallery(oc)}
         ${
           oc.backlinks && oc.backlinks.length
@@ -1959,6 +2018,58 @@ function renderComposePage(archive) {
                         <input class="compose-input" id="compose-oc-${field.key}" type="text" maxlength="160" data-oc-field="${field.key}" data-oc-label="${esc(field.label)}" placeholder="${esc(field.placeholder || '')}">
                       </div>`;
   };
+  const moveTemplate = (kind) => {
+    const isGimmick = kind === 'gimmicks';
+    const types = isGimmick ? GIMMICK_TYPES : HISSATSU_TYPES;
+    const label = isGimmick ? 'Gimmick' : 'Hissatsu';
+    const templateId = isGimmick ? 'oc-gimmick-row-template' : 'oc-hissatsu-row-template';
+    return `<template id="${templateId}">
+                  <tr class="compose-move-row" data-move-row>
+                    <td data-label="type">
+                      <select class="compose-input compose-select" data-move-field="type" data-picker aria-label="${label} type">
+                        <option value="">Choose one…</option>
+                        ${types
+                          .map(
+                            (opt) =>
+                              `<option value="${esc(opt.value)}" data-icon="${esc(
+                                opt.icon
+                              )}">${esc(opt.value)}</option>`
+                          )
+                          .join('')}
+                      </select>
+                    </td>
+                    <td data-label="photo">
+                      <input class="compose-file compose-move-file" type="file" data-move-field="photo" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="${label} photo">
+                      <div class="compose-move-photo" data-move-photo hidden>
+                        <img class="compose-move-thumb" src="" alt="" data-move-photo-img>
+                        <button type="button" class="link-btn" data-move-photo-remove>remove photo</button>
+                      </div>
+                    </td>
+                    <td data-label="name">
+                      <input class="compose-input" type="text" maxlength="100" data-move-field="name" placeholder="${label} name" aria-label="${label} name">
+                    </td>
+                    <td data-label="element">
+                      <select class="compose-input compose-select" data-move-field="element" data-picker aria-label="${label} element">
+                        <option value="">Choose one…</option>
+                        ${PICKER_OPTIONS.element
+                          .map(
+                            (opt) =>
+                              `<option value="${esc(opt.value)}" data-icon="${esc(
+                                opt.icon
+                              )}">${esc(opt.value)}</option>`
+                          )
+                          .join('')}
+                        <option value="__other">Other</option>
+                      </select>
+                      <input class="compose-input compose-other-input" type="text" maxlength="60" data-move-field="elementOther" placeholder="Write the element" aria-label="Other element" hidden>
+                    </td>
+                    <td data-label="description">
+                      <textarea class="compose-input compose-textarea" rows="2" maxlength="600" data-move-field="description" placeholder="Describe it" aria-label="${label} description"></textarea>
+                    </td>
+                    <td data-label="remove"><button type="button" class="link-btn" data-move-remove>remove</button></td>
+                  </tr>
+                </template>`;
+  };
   const teamFormationOptions = FORMATION_SHAPES.map(
     (shape) => `<option value="${esc(shape.id)}">${esc(shape.id)}</option>`
   ).join('');
@@ -2312,6 +2423,34 @@ function renderComposePage(archive) {
                 <p class="compose-hint">The text starts with <code>## appearance</code>, <code>## personality</code>, <code>## history</code>, <code>## relationships</code>, and <code>## trivia</code>. Fill only the parts you want; empty sections do not show on the wiki page. Add or remove headings as you like.</p>
                 ${formattingGuide()}
               </div>
+              <div class="compose-field">
+                <div class="compose-move-head">
+                  <span class="compose-label">Hissatsu <span class="compose-opt">(optional)</span></span>
+                  <button type="button" class="btn btn-ghost btn-small" data-oc-move-add="hissatsu">+ add hissatsu</button>
+                </div>
+                <p class="compose-hint">Add each hissatsu with its type, photo, name, element, and description. They show in a table on the wiki page.</p>
+                <div class="compose-move-wrap" data-oc-move-wrap="hissatsu" hidden>
+                  <table class="compose-move-table">
+                    <thead><tr><th>type</th><th>photo</th><th>name</th><th>element</th><th>description</th><th></th></tr></thead>
+                    <tbody data-oc-move-body="hissatsu"></tbody>
+                  </table>
+                </div>
+                <p class="compose-hint" data-oc-move-empty="hissatsu">no hissatsu added yet.</p>
+              </div>
+              <div class="compose-field">
+                <div class="compose-move-head">
+                  <span class="compose-label">Gimmicks <span class="compose-opt">(optional)</span></span>
+                  <button type="button" class="btn btn-ghost btn-small" data-oc-move-add="gimmicks">+ add gimmick</button>
+                </div>
+                <p class="compose-hint">Add each gimmick with its type, photo, name, element, and description. They show in a table on the wiki page.</p>
+                <div class="compose-move-wrap" data-oc-move-wrap="gimmicks" hidden>
+                  <table class="compose-move-table">
+                    <thead><tr><th>type</th><th>photo</th><th>name</th><th>element</th><th>description</th><th></th></tr></thead>
+                    <tbody data-oc-move-body="gimmicks"></tbody>
+                  </table>
+                </div>
+                <p class="compose-hint" data-oc-move-empty="gimmicks">no gimmicks added yet.</p>
+              </div>
             </div>
             <div data-mode-body="team" hidden>
               <div class="compose-field">
@@ -2559,6 +2698,8 @@ function renderComposePage(archive) {
             </div>
             <p class="compose-msg" data-compose-form-msg role="status" aria-live="polite"></p>
           </form>
+          ${moveTemplate('hissatsu')}
+          ${moveTemplate('gimmicks')}
         </div>
         <aside class="compose-preview-col" aria-label="Post preview">
           <h2 class="section-title">live preview</h2>

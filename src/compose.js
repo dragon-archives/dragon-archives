@@ -114,6 +114,15 @@
   var ocGalleryAddBtn = root.querySelector('[data-oc-gallery-add]');
   var ocGalleryList = root.querySelector('[data-oc-gallery-list]');
   var ocGalleryNote = root.querySelector('[data-oc-gallery-note]');
+  var ocMoveBodies = {
+    hissatsu: root.querySelector('[data-oc-move-body="hissatsu"]'),
+    gimmicks: root.querySelector('[data-oc-move-body="gimmicks"]'),
+  };
+  var ocMoveAddButtons = Array.prototype.slice.call(root.querySelectorAll('[data-oc-move-add]'));
+  var ocMoveTemplates = {
+    hissatsu: byId('oc-hissatsu-row-template'),
+    gimmicks: byId('oc-gimmick-row-template'),
+  };
   var ocErrorFields = {
     name: ocNameInput,
     kind: ocKindSelect,
@@ -209,6 +218,9 @@
     gallerySeq: 0,
     galleryPosts: null,
     galleryPostsLoading: false,
+    ocMoves: { hissatsu: [], gimmicks: [] },
+    ocMovesSeq: 0,
+    ocMovesBusy: 0,
     team: {
       members: [],
       formations: [],
@@ -292,6 +304,7 @@
     if (state.cover || state.portrait) return true;
     if (state.galleryBusy) return true;
     if (state.gallery && state.gallery.length) return true;
+    if (state.ocMovesBusy) return true;
     if (ocGalleryInput && ocGalleryInput.files && ocGalleryInput.files.length) return true;
     if (state.chapterPhotoBusy) return true;
     if (imageInput && imageInput.files && imageInput.files.length) return true;
@@ -358,6 +371,8 @@
         artist: ocArtistSelect ? ocArtistSelect.value : '',
         artistOther: ocArtistOtherInput ? ocArtistOtherInput.value : '',
         gallery: ocGallerySlugList(),
+        hissatsu: ocMovesDraftList('hissatsu'),
+        gimmicks: ocMovesDraftList('gimmicks'),
       };
     }
     return null;
@@ -404,7 +419,9 @@
         trimText(fields.tags) ||
         trimText(fields.artist) ||
         trimText(fields.artistOther) ||
-        (Array.isArray(fields.gallery) && fields.gallery.length)
+        (Array.isArray(fields.gallery) && fields.gallery.length) ||
+        (Array.isArray(fields.hissatsu) && fields.hissatsu.length) ||
+        (Array.isArray(fields.gimmicks) && fields.gimmicks.length)
       ) {
         return true;
       }
@@ -611,6 +628,9 @@
         });
         if (state.gallery.length) loadGalleryPosts();
         syncOcGallery();
+      }
+      if (Array.isArray(fields.hissatsu) || Array.isArray(fields.gimmicks)) {
+        fillOcMovesFromData({ hissatsu: fields.hissatsu, gimmicks: fields.gimmicks });
       }
     }
     updatePreview();
@@ -1123,6 +1143,14 @@
         });
       }
     }
+    ['hissatsu', 'gimmicks'].forEach(function (kind) {
+      var rows = fields[kind] || [];
+      if (!rows.length) return;
+      lines.push(kind + ':');
+      rows.forEach(function (row) {
+        lines.push('  - ' + JSON.stringify(row));
+      });
+    });
     if (fields.tags && fields.tags.length) lines.push('tags: [' + fields.tags.join(', ') + ']');
     lines.push('---');
     return lines.join('\n') + '\n\n' + String(fields.body || '').replace(/\r\n/g, '\n').trim() + '\n';
@@ -1956,6 +1984,7 @@
       '<div class="prose prose--post">' +
       mdBlock(stripEmptyOcSections(text)) +
       '</div>' +
+      ocMovesPreviewHtml() +
       ocGalleryPreviewHtml() +
       (tags.length
         ? '<footer class="post-foot"><div class="tags">' +
@@ -2455,6 +2484,472 @@
 
   function readOcArtist() {
     return readArtistFor(ocArtistSelect, ocArtistOtherInput);
+  }
+
+  /* ---------- OC hissatsu and gimmick tables ---------- */
+
+  function ocMoveList(kind) {
+    if (!state.ocMoves) state.ocMoves = { hissatsu: [], gimmicks: [] };
+    if (!state.ocMoves[kind]) state.ocMoves[kind] = [];
+    return state.ocMoves[kind];
+  }
+
+  function nextOcMoveId() {
+    state.ocMovesSeq = (state.ocMovesSeq || 0) + 1;
+    return 'mo' + state.ocMovesSeq;
+  }
+
+  function ocMoveById(kind, id) {
+    var list = ocMoveList(kind);
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) return list[i];
+    }
+    return null;
+  }
+
+  function trimOcMoveText(value) {
+    return String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
+  }
+
+  function matchOcMoveSelect(select, value) {
+    var lower = String(value || '').trim().toLowerCase();
+    if (!select) return '';
+    for (var i = 0; i < select.options.length; i++) {
+      var optionValue = select.options[i].value;
+      if (!optionValue || optionValue === '__other') continue;
+      if (optionValue.toLowerCase() === lower) return optionValue;
+    }
+    return '';
+  }
+
+  function ocMoveKindOf(el) {
+    var body = el && el.closest ? el.closest('[data-oc-move-body]') : null;
+    return body ? body.getAttribute('data-oc-move-body') : '';
+  }
+
+  function updateOcMovePhoto(row, item) {
+    if (!row) return;
+    var box = row.querySelector('[data-move-photo]');
+    var img = row.querySelector('[data-move-photo-img]');
+    var url = item.url || item.image || '';
+    if (box && img) {
+      if (url) {
+        img.src = url;
+        img.alt = item.name ? item.name + ' photo' : 'photo';
+        box.hidden = false;
+      } else {
+        img.removeAttribute('src');
+        img.alt = '';
+        box.hidden = true;
+      }
+    }
+  }
+
+  function buildOcMoveRow(kind, item) {
+    var tpl = ocMoveTemplates[kind];
+    var row = tpl && tpl.content ? tpl.content.firstElementChild.cloneNode(true) : null;
+    if (!row) return null;
+    row.setAttribute('data-move-id', item.id);
+    var typeSel = row.querySelector('[data-move-field="type"]');
+    var elSel = row.querySelector('[data-move-field="element"]');
+    var elOther = row.querySelector('[data-move-field="elementOther"]');
+    var nameInput = row.querySelector('[data-move-field="name"]');
+    var descInput = row.querySelector('[data-move-field="description"]');
+    if (typeSel) typeSel.value = matchOcMoveSelect(typeSel, item.type);
+    if (elSel) {
+      var matched = matchOcMoveSelect(elSel, item.element);
+      if (matched) {
+        elSel.value = matched;
+        if (elOther) {
+          elOther.hidden = true;
+          elOther.value = '';
+        }
+      } else if (trimOcMoveText(item.element)) {
+        elSel.value = '__other';
+        if (elOther) {
+          elOther.hidden = false;
+          elOther.value = item.element;
+        }
+      } else {
+        elSel.value = '';
+        if (elOther) {
+          elOther.hidden = true;
+          elOther.value = '';
+        }
+      }
+    }
+    if (nameInput) nameInput.value = item.name || '';
+    if (descInput) descInput.value = item.description || '';
+    updateOcMovePhoto(row, item);
+    return row;
+  }
+
+  function syncOcMoveRow(row, item) {
+    var typeSel = row.querySelector('[data-move-field="type"]');
+    var elSel = row.querySelector('[data-move-field="element"]');
+    var elOther = row.querySelector('[data-move-field="elementOther"]');
+    var nameInput = row.querySelector('[data-move-field="name"]');
+    var descInput = row.querySelector('[data-move-field="description"]');
+    item.type = typeSel ? typeSel.value : '';
+    if (elSel && elSel.value === '__other') {
+      item.element = trimOcMoveText(elOther ? elOther.value : '');
+    } else {
+      item.element = elSel ? elSel.value : '';
+    }
+    item.name = nameInput ? nameInput.value : '';
+    item.description = descInput ? descInput.value : '';
+    if (elOther) elOther.hidden = !(elSel && elSel.value === '__other');
+  }
+
+  function syncOcMovesFromDom() {
+    ['hissatsu', 'gimmicks'].forEach(function (kind) {
+      var body = ocMoveBodies[kind];
+      if (!body) return;
+      var rows = body.querySelectorAll('[data-move-row]');
+      Array.prototype.forEach.call(rows, function (row) {
+        var item = ocMoveById(kind, row.getAttribute('data-move-id'));
+        if (item) syncOcMoveRow(row, item);
+      });
+    });
+  }
+
+  function renderOcMoves(kind) {
+    var body = ocMoveBodies[kind];
+    var list = ocMoveList(kind);
+    if (body) {
+      body.innerHTML = '';
+      list.forEach(function (item) {
+        var row = buildOcMoveRow(kind, item);
+        if (row) body.appendChild(row);
+      });
+      if (window.zayUpgradePickers) window.zayUpgradePickers(body);
+    }
+    var wrap = root.querySelector('[data-oc-move-wrap="' + kind + '"]');
+    if (wrap) wrap.hidden = !list.length;
+    var empty = root.querySelector('[data-oc-move-empty="' + kind + '"]');
+    if (empty) empty.hidden = !!list.length;
+  }
+
+  function clearOcMoves() {
+    ['hissatsu', 'gimmicks'].forEach(function (kind) {
+      ocMoveList(kind).forEach(function (item) {
+        if (item.url && item.url.indexOf('blob:') === 0) {
+          try {
+            URL.revokeObjectURL(item.url);
+          } catch (error) {}
+        }
+      });
+    });
+    state.ocMoves = { hissatsu: [], gimmicks: [] };
+    state.ocMovesBusy = 0;
+    renderOcMoves('hissatsu');
+    renderOcMoves('gimmicks');
+  }
+
+  function fillOcMovesFromData(data) {
+    clearOcMoves();
+    ['hissatsu', 'gimmicks'].forEach(function (kind) {
+      var raw = data && data[kind];
+      var rows = [];
+      if (Array.isArray(raw)) {
+        raw.forEach(function (entry) {
+          var row = entry;
+          if (typeof entry === 'string') {
+            try {
+              row = JSON.parse(entry);
+            } catch (error) {
+              row = null;
+            }
+          }
+          if (!row || typeof row !== 'object' || Array.isArray(row)) return;
+          var type = trimOcMoveText(row.type);
+          var image = trimOcMoveText(row.image);
+          var name = trimOcMoveText(row.name).slice(0, 100);
+          var element = trimOcMoveText(row.element).slice(0, 60);
+          var description = String(row.description || '').trim();
+          if (!type && !image && !name && !element && !description) return;
+          rows.push({
+            id: nextOcMoveId(),
+            type: type,
+            image: image,
+            url: image,
+            blob: null,
+            ext: '',
+            name: name,
+            element: element,
+            description: description,
+          });
+        });
+      }
+      state.ocMoves[kind] = rows;
+      renderOcMoves(kind);
+    });
+  }
+
+  function addOcMoveRow(kind) {
+    syncOcMovesFromDom();
+    var item = {
+      id: nextOcMoveId(),
+      type: '',
+      image: '',
+      url: '',
+      blob: null,
+      ext: '',
+      name: '',
+      element: '',
+      description: '',
+    };
+    ocMoveList(kind).push(item);
+    renderOcMoves(kind);
+    var body = ocMoveBodies[kind];
+    var row = body ? body.querySelector('[data-move-id="' + item.id + '"]') : null;
+    var focusEl = row ? row.querySelector('.picker-btn') || row.querySelector('[data-move-field="name"]') : null;
+    if (focusEl) focusEl.focus();
+    updatePreview();
+    queueDraftSave();
+  }
+
+  function removeOcMoveRow(kind, id) {
+    syncOcMovesFromDom();
+    var list = ocMoveList(kind);
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id !== id) continue;
+      var item = list[i];
+      if (item.url && item.url.indexOf('blob:') === 0) {
+        try {
+          URL.revokeObjectURL(item.url);
+        } catch (error) {}
+      }
+      list.splice(i, 1);
+      break;
+    }
+    setFormMsg('', '');
+    renderOcMoves(kind);
+    updatePreview();
+    queueDraftSave();
+  }
+
+  function handleOcMoveFile(row, input) {
+    var kind = ocMoveKindOf(row);
+    var item = ocMoveById(kind, row.getAttribute('data-move-id'));
+    if (!item) return;
+    var file = input.files && input.files[0];
+    if (!file) return;
+    if (!/^image\//.test(file.type)) {
+      setFormMsg('That file is not an image. Pick a JPG, PNG, WebP, or GIF.', 'error');
+      input.value = '';
+      return;
+    }
+    item.photoRun = (item.photoRun || 0) + 1;
+    var token = item.photoRun;
+    state.ocMovesBusy = (state.ocMovesBusy || 0) + 1;
+    setFormMsg('preparing photo…', '');
+    prepareImage(file)
+      .then(function (out) {
+        state.ocMovesBusy = Math.max(0, (state.ocMovesBusy || 1) - 1);
+        var still = ocMoveById(kind, item.id);
+        if (!still || still.photoRun !== token) {
+          if (still) input.value = '';
+          return;
+        }
+        if (still.url && still.url.indexOf('blob:') === 0) {
+          try {
+            URL.revokeObjectURL(still.url);
+          } catch (error) {}
+        }
+        still.blob = out.blob;
+        still.ext = out.ext;
+        still.url = URL.createObjectURL(out.blob);
+        still.image = '';
+        input.value = '';
+        updateOcMovePhoto(row, still);
+        setFormMsg(out.note || '', '');
+        updatePreview();
+        queueDraftSave();
+      })
+      .catch(function (error) {
+        state.ocMovesBusy = Math.max(0, (state.ocMovesBusy || 1) - 1);
+        input.value = '';
+        setFormMsg(
+          error && error.message ? error.message : 'Could not read that image. Try another file.',
+          'error'
+        );
+      });
+  }
+
+  function removeOcMovePhoto(kind, id, row) {
+    syncOcMovesFromDom();
+    var item = ocMoveById(kind, id);
+    if (!item) return;
+    if (item.url && item.url.indexOf('blob:') === 0) {
+      try {
+        URL.revokeObjectURL(item.url);
+      } catch (error) {}
+    }
+    item.blob = null;
+    item.ext = '';
+    item.url = '';
+    item.image = '';
+    var input = row ? row.querySelector('[data-move-field="photo"]') : null;
+    if (input) input.value = '';
+    syncOcMoveRow(row, item);
+    updateOcMovePhoto(row, item);
+    updatePreview();
+    queueDraftSave();
+  }
+
+  function ocMovePhotoPending(item) {
+    return !!(item && (item.blob || (item.url && item.url.indexOf('blob:') === 0)));
+  }
+
+  function ocMovesSnapshot(kind) {
+    var rows = [];
+    ocMoveList(kind).forEach(function (item) {
+      var type = trimOcMoveText(item.type);
+      var name = trimOcMoveText(item.name);
+      var element = trimOcMoveText(item.element);
+      var description = String(item.description || '').trim();
+      var image = item.image || '';
+      if (!type && !name && !element && !description && !image && !ocMovePhotoPending(item)) return;
+      if (!type || !name) return;
+      rows.push({ type: type, image: image, name: name, element: element, description: description });
+    });
+    return rows;
+  }
+
+  function collectOcMovesForSave() {
+    syncOcMovesFromDom();
+    var error = '';
+    ['hissatsu', 'gimmicks'].forEach(function (kind) {
+      ocMoveList(kind).forEach(function (item) {
+        var type = trimOcMoveText(item.type);
+        var name = trimOcMoveText(item.name);
+        var element = trimOcMoveText(item.element);
+        var description = String(item.description || '').trim();
+        if (!type && !name && !element && !description && !item.image && !ocMovePhotoPending(item)) return;
+        if (!type || !name) {
+          if (!error) {
+            error = 'Fill in the type and name for every hissatsu and gimmick row, or remove the empty row.';
+          }
+        }
+      });
+    });
+    return {
+      error: error,
+      hissatsu: ocMovesSnapshot('hissatsu'),
+      gimmicks: ocMovesSnapshot('gimmicks'),
+    };
+  }
+
+  function ocMovesDraftList(kind) {
+    syncOcMovesFromDom();
+    return ocMoveList(kind)
+      .map(function (item) {
+        return {
+          type: trimOcMoveText(item.type),
+          image: item.image || '',
+          name: item.name || '',
+          element: item.element || '',
+          description: item.description || '',
+        };
+      })
+      .filter(function (row) {
+        return !!(row.type || row.image || row.name || row.element || row.description);
+      });
+  }
+
+  function ocMoveOptionIcon(kind, field, value) {
+    var tpl = ocMoveTemplates[kind];
+    if (!tpl || !tpl.content) return '';
+    var select = tpl.content.querySelector('[data-move-field="' + field + '"]');
+    if (!select) return '';
+    var lower = String(value || '').trim().toLowerCase();
+    for (var i = 0; i < select.options.length; i++) {
+      if (select.options[i].value.toLowerCase() === lower) {
+        return select.options[i].getAttribute('data-icon') || '';
+      }
+    }
+    return '';
+  }
+
+  function ocMovesPreviewHtml() {
+    syncOcMovesFromDom();
+    return ['hissatsu', 'gimmicks']
+      .map(function (kind) {
+        var items = ocMoveList(kind).filter(function (item) {
+          return (
+            item.type ||
+            item.image ||
+            item.url ||
+            ocMovePhotoPending(item) ||
+            trimOcMoveText(item.name) ||
+            item.element ||
+            String(item.description || '').trim()
+          );
+        });
+        if (!items.length) return '';
+        var heading = kind === 'gimmicks' ? 'gimmicks' : 'hissatsu';
+        var rows = items
+          .map(function (item) {
+            var type = trimOcMoveText(item.type);
+            var name = trimOcMoveText(item.name);
+            var element = trimOcMoveText(item.element);
+            var description = String(item.description || '').trim();
+            var typeIcon = ocMoveOptionIcon(kind, 'type', type);
+            var elIcon = ocMoveOptionIcon(kind, 'element', element);
+            var photoUrl = item.url || item.image || '';
+            return (
+              '<tr>' +
+              '<td>' +
+              (type
+                ? typeIcon
+                  ? '<span class="fact-icon"><img src="' +
+                    esc(typeIcon) +
+                    '" alt=""><span>' +
+                    esc(type) +
+                    '</span></span>'
+                  : esc(type)
+                : '—') +
+              '</td>' +
+              '<td>' +
+              (photoUrl
+                ? '<span class="oc-move-photo"><img src="' + esc(photoUrl) + '" alt=""></span>'
+                : '—') +
+              '</td>' +
+              '<td>' +
+              esc(name || '—') +
+              '</td>' +
+              '<td>' +
+              (element
+                ? elIcon
+                  ? '<span class="fact-icon"><img src="' +
+                    esc(elIcon) +
+                    '" alt=""><span>' +
+                    esc(element) +
+                    '</span></span>'
+                  : esc(element)
+                : '—') +
+              '</td>' +
+              '<td class="oc-move-desc">' +
+              esc(description || '—') +
+              '</td>' +
+              '</tr>'
+            );
+          })
+          .join('');
+        return (
+          '<section class="oc-moves oc-moves--' +
+          kind +
+          '"><h2 class="oc-gallery-title">' +
+          heading +
+          ' <span class="section-count">' +
+          items.length +
+          '</span></h2><div class="oc-moves-wrap"><table class="oc-moves-table"><thead><tr><th>type</th><th>photo</th><th>name</th><th>element</th><th>description</th></tr></thead><tbody>' +
+          rows +
+          '</tbody></table></div></section>'
+        );
+      })
+      .join('');
   }
 
   /* ---------- OC wiki gallery ---------- */
@@ -3492,6 +3987,7 @@
         resolveGalleryPostItems();
         if (state.galleryPosts) fillGalleryPostSelect();
         syncOcGallery();
+        fillOcMovesFromData(data);
         setFormMsg('', '');
         showEditingBanner('editing character: ' + (data.name || ocLabelFromFile(item.name)));
         restoreEditDraft(currentDraftKey());
@@ -4034,6 +4530,7 @@
     if (ocCreatorSelect) ocCreatorSelect.value = '';
     if (ocCreatorOtherInput) ocCreatorOtherInput.value = '';
     if (ocPortraitInput) ocPortraitInput.value = '';
+    clearOcMoves();
     if (artistSelect) artistSelect.value = '';
     if (artistOtherInput) artistOtherInput.value = '';
     if (ocArtistSelect) ocArtistSelect.value = '';
@@ -4134,6 +4631,7 @@
       state.portraitBusy ||
       state.chapterPhotoBusy ||
       state.galleryBusy > 0 ||
+      state.ocMovesBusy > 0 ||
       state.team.kitBusy > 0 ||
       state.team.logoBusy > 0 ||
       state.team.pendingImages > 0
@@ -4774,6 +5272,43 @@
     });
   }
 
+  function uploadOcMoves(label) {
+    var seed = ocSeedName();
+    var counters = { hissatsu: 0, gimmicks: 0 };
+    var chain = Promise.resolve();
+    ['hissatsu', 'gimmicks'].forEach(function (kind) {
+      ocMoveList(kind).forEach(function (item) {
+        if (!item.blob) return;
+        chain = chain.then(function () {
+          if (!item.blob) return null;
+          var labelPart = kind === 'hissatsu' ? 'hissatsu' : 'gimmick';
+          function chooseName() {
+            counters[kind] += 1;
+            var candidate = seed + '-' + labelPart + '-' + counters[kind] + '.' + item.ext;
+            return fileExists('assets/images/' + candidate).then(function (found) {
+              if (found) return chooseName();
+              var path = 'assets/images/' + candidate;
+              return uploadImageFile(item.blob, path, 'Add ' + labelPart + ' photo for ' + label).then(
+                function () {
+                  item.image = '/' + path;
+                  item.blob = null;
+                }
+              );
+            });
+          }
+          return chooseName();
+        });
+      });
+    });
+    return chain.then(function () {
+      ['hissatsu', 'gimmicks'].forEach(function (kind) {
+        ocMoveList(kind).forEach(function (item) {
+          if (!item.image && item.url && item.url.indexOf('/') === 0) item.image = item.url;
+        });
+      });
+    });
+  }
+
   function uploadOcGallery(label) {
     if (!state.gallery || !state.gallery.length) return Promise.resolve([]);
     var seed = ocSeedName() + '-gallery';
@@ -4841,6 +5376,11 @@
       setFormMsg('The card colour should look like #189E7E, or leave it blank.', 'error');
       return;
     }
+    var savedMoves = collectOcMovesForSave();
+    if (savedMoves.error) {
+      setFormMsg(savedMoves.error, 'error');
+      return;
+    }
     var fields = {
       name: name,
       kind: kind,
@@ -4855,6 +5395,8 @@
       portrait: '',
       gallery: [],
       captions: [],
+      hissatsu: savedMoves.hissatsu,
+      gimmicks: savedMoves.gimmicks,
     };
     var editingOc = state.editing && state.editing.kind === 'oc' ? state.editing : null;
 
@@ -4864,6 +5406,11 @@
       uploadPortrait(name)
         .then(function (portraitPath) {
           fields.portrait = state.portrait ? portraitPath : editingOc.existingPortrait || '';
+          return uploadOcMoves(name);
+        })
+        .then(function () {
+          fields.hissatsu = ocMovesSnapshot('hissatsu');
+          fields.gimmicks = ocMovesSnapshot('gimmicks');
           return uploadOcGallery(name);
         })
         .then(function (galleryItems) {
@@ -4922,6 +5469,11 @@
       })
       .then(function (portraitPath) {
         if (portraitPath) fields.portrait = portraitPath;
+        return uploadOcMoves(name);
+      })
+      .then(function () {
+        fields.hissatsu = ocMovesSnapshot('hissatsu');
+        fields.gimmicks = ocMovesSnapshot('gimmicks');
         return uploadOcGallery(name);
       })
       .then(function (galleryItems) {
@@ -6096,6 +6648,52 @@
         });
     });
   }
+
+  ocMoveAddButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var kind = btn.getAttribute('data-oc-move-add');
+      if (kind === 'hissatsu' || kind === 'gimmicks') addOcMoveRow(kind);
+    });
+  });
+
+  ['hissatsu', 'gimmicks'].forEach(function (kind) {
+    var body = ocMoveBodies[kind];
+    if (!body) return;
+    body.addEventListener('input', function (event) {
+      var row = event.target && event.target.closest ? event.target.closest('[data-move-row]') : null;
+      if (!row) return;
+      syncOcMovesFromDom();
+      updatePreview();
+      queueDraftSave();
+    });
+    body.addEventListener('change', function (event) {
+      var target = event.target;
+      var row = target && target.closest ? target.closest('[data-move-row]') : null;
+      if (!row) return;
+      if (target && target.getAttribute && target.getAttribute('data-move-field') === 'photo') {
+        handleOcMoveFile(row, target);
+        return;
+      }
+      syncOcMovesFromDom();
+      if (target && target.tagName === 'SELECT' && window.zayRefreshPicker) {
+        window.zayRefreshPicker(target);
+      }
+      updatePreview();
+      queueDraftSave();
+    });
+    body.addEventListener('click', function (event) {
+      var target = event.target;
+      var row = target && target.closest ? target.closest('[data-move-row]') : null;
+      if (!row) return;
+      if (target.closest('[data-move-remove]')) {
+        removeOcMoveRow(kind, row.getAttribute('data-move-id'));
+        return;
+      }
+      if (target.closest('[data-move-photo-remove]')) {
+        removeOcMovePhoto(kind, row.getAttribute('data-move-id'), row);
+      }
+    });
+  });
 
   if (ocGalleryAddBtn) ocGalleryAddBtn.addEventListener('click', addGalleryPost);
 
