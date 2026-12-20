@@ -3436,21 +3436,63 @@
       });
   }
 
+  function manageOcMeta(item) {
+    var slug = String((item && item.name) || '').replace(/\.md$/i, '');
+    for (var i = 0; i < teamOcs.length; i++) {
+      if (teamOcs[i] && teamOcs[i].slug === slug) return teamOcs[i];
+    }
+    return null;
+  }
+
+  function ocPickerIcon(group, value) {
+    var select = root.querySelector('select[data-oc-choice="' + group + '"]');
+    if (!select || !value) return '';
+    var lower = String(value).trim().toLowerCase();
+    for (var i = 0; i < select.options.length; i++) {
+      if (select.options[i].value.toLowerCase() === lower) {
+        return select.options[i].getAttribute('data-icon') || '';
+      }
+    }
+    return '';
+  }
+
+  function refreshManageOcPicker() {
+    if (manageOcSelect && window.zayRefreshPicker) window.zayRefreshPicker(manageOcSelect);
+  }
+
   function fillManageOcs() {
     if (!manageOcSelect) return;
     var items = state.manageOcs || [];
     if (!items.length) {
       manageOcSelect.innerHTML = '<option value="">no characters yet</option>';
+      refreshManageOcPicker();
       return;
     }
     var current = manageOcSelect.value;
     manageOcSelect.innerHTML = items
       .map(function (item) {
+        var meta = manageOcMeta(item);
+        var label = meta && meta.name ? meta.name : ocLabelFromFile(item.name);
+        if (!meta) return '<option value="' + esc(item.name) + '">' + esc(label) + '</option>';
+        var pos = meta.position || '';
+        var el = meta.element || '';
+        var posIcon = ocPickerIcon('position', pos);
+        var elIcon = ocPickerIcon('element', el);
         return (
           '<option value="' +
           esc(item.name) +
-          '">' +
-          esc(ocLabelFromFile(item.name)) +
+          '" data-portrait="' +
+          esc(meta.portrait || '') +
+          '" data-pos="' +
+          esc(pos) +
+          '"' +
+          (posIcon ? ' data-pos-icon="' + esc(posIcon) + '"' : '') +
+          ' data-el="' +
+          esc(el) +
+          '"' +
+          (elIcon ? ' data-el-icon="' + esc(elIcon) + '"' : '') +
+          '>' +
+          esc(label) +
           '</option>'
         );
       })
@@ -3458,6 +3500,7 @@
     if (current && items.some(function (item) { return item.name === current; })) {
       manageOcSelect.value = current;
     }
+    refreshManageOcPicker();
   }
 
   function loadManageOcs() {
@@ -3468,6 +3511,7 @@
       return;
     }
     manageOcSelect.innerHTML = '<option value="">loading characters…</option>';
+    refreshManageOcPicker();
     api('/repos/' + REPO + '/contents/content/ocs?ref=' + encodeURIComponent(BRANCH))
       .then(function (res) {
         if (res.status === 404) return [];
@@ -3490,6 +3534,7 @@
       .catch(function (error) {
         state.manageOcs = null;
         manageOcSelect.innerHTML = '<option value="">could not load characters</option>';
+        refreshManageOcPicker();
         setFormMsg(error && error.message ? error.message : 'Could not load characters from GitHub.', 'error');
       });
   }

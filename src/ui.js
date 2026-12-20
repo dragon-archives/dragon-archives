@@ -2681,7 +2681,7 @@ function renderComposePage(archive) {
               <div data-manage-body="oc" hidden>
                 <div class="compose-field">
                   <label class="compose-label" for="compose-manage-oc">character</label>
-                  <select class="compose-input compose-select" id="compose-manage-oc"><option value="">choose a character…</option></select>
+                  <select class="compose-input compose-select" id="compose-manage-oc" data-picker data-picker-rich data-picker-search><option value="">choose a character…</option></select>
                 </div>
                 <div class="compose-actions">
                   <button type="button" class="btn btn-primary" data-manage-edit-oc>edit character</button>
