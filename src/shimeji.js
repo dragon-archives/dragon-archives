@@ -15,10 +15,10 @@
 
   var SHEET_URL = '/assets/images/neko-shimeji.png';
   var SIZE = 48;
-  var TICK_MS = 100;
-  var WALK_STEP = 6;
-  var CLIMB_STEP = 8;
-  var FOLLOW_STEP = 11;
+  var TICK_MS = 80;
+  var WALK_STEP = 5;
+  var CLIMB_STEP = 6;
+  var FOLLOW_STEP = 9;
   var FOLLOW_STOP = 46;
   var PAD = 14;
   var HALF_SECTOR = 22.5;
@@ -252,7 +252,7 @@
       return;
     }
 
-    // Step in 100 ms jumps like oneko on nekoweb, not every frame.
+    // Step in short 80 ms jumps like oneko on nekoweb, not every frame.
     tickAcc += dt * 1000;
     if (tickAcc < TICK_MS) return;
     tickAcc = Math.min(tickAcc - TICK_MS, TICK_MS);

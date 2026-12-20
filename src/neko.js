@@ -16,9 +16,9 @@
 
   var SHEET_URL = '/assets/images/neko-bengal.png';
   var SIZE = 48;
-  var TICK_MS = 100;
-  var STEP = 10;
-  var WANDER_STEP = 7;
+  var TICK_MS = 80;
+  var STEP = 8;
+  var WANDER_STEP = 6;
   var STOP_DISTANCE = 46;
   var HALF_SECTOR = 22.5;
   var TURN_HYSTERESIS = 3;
@@ -208,7 +208,7 @@
       return;
     }
 
-    // Step in 100 ms jumps like oneko on nekoweb, not every frame.
+    // Step in short 80 ms jumps like oneko on nekoweb, not every frame.
     tickAcc += dt * 1000;
     if (tickAcc < TICK_MS) return;
     tickAcc = Math.min(tickAcc - TICK_MS, TICK_MS);
