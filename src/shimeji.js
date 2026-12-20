@@ -15,9 +15,10 @@
 
   var SHEET_URL = '/assets/images/neko-shimeji.png';
   var SIZE = 48;
-  var WALK_SPEED = 64;
-  var CLIMB_SPEED = 76;
-  var FOLLOW_SPEED = 125;
+  var TICK_MS = 100;
+  var WALK_STEP = 6;
+  var CLIMB_STEP = 8;
+  var FOLLOW_STEP = 11;
   var FOLLOW_STOP = 46;
   var PAD = 14;
   var HALF_SECTOR = 22.5;
@@ -87,6 +88,8 @@
   var rubCooldownUntil = 0;
   var petHoldUntil = 0;
   var lastT = 0;
+  var tickAcc = 0;
+  var stepFrame = 0;
   var rafId = 0;
   var active = true;
 
@@ -249,6 +252,12 @@
       return;
     }
 
+    // Step in 100 ms jumps like oneko on nekoweb, not every frame.
+    tickAcc += dt * 1000;
+    if (tickAcc < TICK_MS) return;
+    tickAcc = Math.min(tickAcc - TICK_MS, TICK_MS);
+    stepFrame = stepFrame ? 0 : 1;
+
     if (mode === 'idle') {
       setSprite(idleSprite(now - idleStart));
       if (now >= idleUntil) {
@@ -261,12 +270,12 @@
       if (dist <= 2) {
         beginIdle(now);
       } else {
-        var step = Math.min(WALK_SPEED * dt, dist);
+        var step = Math.min(WALK_STEP, dist);
         posX = clamp(posX + (dx / dist) * step, 0, maxX);
         posY = clamp(posY + (dy / dist) * step, 0, maxY);
         var angle = ((Math.atan2(dy, dx) * 180 / Math.PI) + 360) % 360;
         direction = pickDirection(angle, direction);
-        setSprite(direction + (Math.floor(now / 160) % 2 ? '1' : '2'));
+        setSprite(direction + (stepFrame ? '1' : '2'));
       }
     } else if (mode === 'follow') {
       if (!hasPointer || now >= followUntil) {
@@ -278,12 +287,12 @@
         if (followDist <= FOLLOW_STOP) {
           setSprite('awake');
         } else {
-          var followStep = Math.min(FOLLOW_SPEED * dt, Math.max(0, followDist - FOLLOW_STOP));
+          var followStep = Math.min(FOLLOW_STEP, Math.max(0, followDist - FOLLOW_STOP));
           posX = clamp(posX + (fx / followDist) * followStep, 0, maxX);
           posY = clamp(posY + (fy / followDist) * followStep, 0, maxY);
           var followAngle = ((Math.atan2(fy, fx) * 180 / Math.PI) + 360) % 360;
           direction = pickDirection(followAngle, direction);
-          setSprite(direction + (Math.floor(now / 150) % 2 ? '1' : '2'));
+          setSprite(direction + (stepFrame ? '1' : '2'));
         }
       }
     } else if (mode === 'climb') {
@@ -294,12 +303,12 @@
         if (edgeDist <= 2) {
           startClimbAlong(now);
         } else {
-          var edgeStep = Math.min(WALK_SPEED * dt, edgeDist);
+          var edgeStep = Math.min(WALK_STEP, edgeDist);
           posX = clamp(posX + (ex / edgeDist) * edgeStep, 0, maxX);
           posY = clamp(posY + (ey / edgeDist) * edgeStep, 0, maxY);
           var edgeAngle = ((Math.atan2(ey, ex) * 180 / Math.PI) + 360) % 360;
           direction = pickDirection(edgeAngle, direction);
-          setSprite(direction + (Math.floor(now / 160) % 2 ? '1' : '2'));
+          setSprite(direction + (stepFrame ? '1' : '2'));
         }
       } else {
         var upDy = targetY - posY;
@@ -307,12 +316,12 @@
           beginIdle(now);
         } else {
           var sideDx = climbEdgeX - posX;
-          var sideStep = Math.min(CLIMB_SPEED * dt, Math.abs(sideDx));
+          var sideStep = Math.min(CLIMB_STEP, Math.abs(sideDx));
           posX = clamp(posX + (sideDx < 0 ? -1 : 1) * sideStep, 0, maxX);
-          var climbStep = Math.min(CLIMB_SPEED * dt, Math.abs(upDy));
+          var climbStep = Math.min(CLIMB_STEP, Math.abs(upDy));
           posY = clamp(posY + (upDy < 0 ? -1 : 1) * climbStep, 0, maxY);
           direction = upDy < 0 ? 'up' : 'down';
-          setSprite(direction + (Math.floor(now / 190) % 2 ? '1' : '2'));
+          setSprite(direction + (stepFrame ? '1' : '2'));
         }
       }
     }
@@ -322,7 +331,7 @@
 
   function frame(now) {
     if (!active) return;
-    var dt = lastT ? Math.min(50, Math.max(0, now - lastT)) / 1000 : 0;
+    var dt = lastT ? Math.min(100, Math.max(0, now - lastT)) / 1000 : 0;
     lastT = now;
     update(now, dt);
     rafId = requestAnimationFrame(frame);

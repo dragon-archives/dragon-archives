@@ -16,8 +16,9 @@
 
   var SHEET_URL = '/assets/images/neko-bengal.png';
   var SIZE = 48;
-  var SPEED = 100;
-  var WANDER_SPEED = 72;
+  var TICK_MS = 100;
+  var STEP = 10;
+  var WANDER_STEP = 7;
   var STOP_DISTANCE = 46;
   var HALF_SECTOR = 22.5;
   var TURN_HYSTERESIS = 3;
@@ -70,6 +71,9 @@
   var rubCooldownUntil = 0;
   var petHoldUntil = 0;
   var lastT = 0;
+  var tickAcc = 0;
+  var stepFrame = 0;
+  var alertTicks = 0;
   var rafId = 0;
   var active = true;
 
@@ -204,6 +208,12 @@
       return;
     }
 
+    // Step in 100 ms jumps like oneko on nekoweb, not every frame.
+    tickAcc += dt * 1000;
+    if (tickAcc < TICK_MS) return;
+    tickAcc = Math.min(tickAcc - TICK_MS, TICK_MS);
+    stepFrame = stepFrame ? 0 : 1;
+
     var maxX = Math.max(0, viewW - SIZE);
     var maxY = Math.max(0, viewH - SIZE);
 
@@ -211,6 +221,7 @@
       if (now >= wanderUntil) {
         mode = 'follow';
         idleStart = now;
+        alertTicks = 0;
       } else if (wanderPhase === 'walk') {
         var wdx = targetX - posX;
         var wdy = targetY - posY;
@@ -220,12 +231,12 @@
           wanderPauseUntil = now + rand(450, 1300);
           setSprite('awake');
         } else {
-          var wstep = Math.min(WANDER_SPEED * dt, wdist);
+          var wstep = Math.min(WANDER_STEP, wdist);
           posX = clamp(posX + (wdx / wdist) * wstep, 0, maxX);
           posY = clamp(posY + (wdy / wdist) * wstep, 0, maxY);
           var wangle = ((Math.atan2(wdy, wdx) * 180 / Math.PI) + 360) % 360;
           direction = pickDirection(wangle, direction);
-          setSprite(direction + (Math.floor(now / 150) % 2 ? '1' : '2'));
+          setSprite(direction + (stepFrame ? '1' : '2'));
         }
       } else if (now >= wanderPauseUntil) {
         wanderPhase = 'walk';
@@ -244,14 +255,25 @@
     var distance = Math.sqrt(dx * dx + dy * dy);
 
     if (hasMouse && distance > STOP_DISTANCE) {
-      idleStart = 0;
-      var angle = ((Math.atan2(dy, dx) * 180 / Math.PI) + 360) % 360;
-      direction = pickDirection(angle, direction);
-      var step = Math.min(SPEED * dt, distance);
-      posX = clamp(posX + (dx / distance) * step, 0, maxX);
-      posY = clamp(posY + (dy / distance) * step, 0, maxY);
-      setSprite(direction + (Math.floor(now / 140) % 2 ? '1' : '2'));
+      if (idleStart) {
+        var idleFor = now - idleStart;
+        idleStart = 0;
+        alertTicks = clamp(Math.floor(idleFor / 700), 1, 3);
+      }
+      if (alertTicks > 0) {
+        // Show the alert frame for a few ticks before running, like oneko.
+        alertTicks -= 1;
+        setSprite('awake');
+      } else {
+        var angle = ((Math.atan2(dy, dx) * 180 / Math.PI) + 360) % 360;
+        direction = pickDirection(angle, direction);
+        var step = Math.min(STEP, distance);
+        posX = clamp(posX + (dx / distance) * step, 0, maxX);
+        posY = clamp(posY + (dy / distance) * step, 0, maxY);
+        setSprite(direction + (stepFrame ? '1' : '2'));
+      }
     } else {
+      alertTicks = 0;
       if (!idleStart) {
         idleStart = now;
         if (wanderReadyAt < now + 5000) wanderReadyAt = now + rand(12000, 24000);
@@ -274,7 +296,7 @@
 
   function frame(now) {
     if (!active) return;
-    var dt = lastT ? Math.min(50, Math.max(0, now - lastT)) / 1000 : 0;
+    var dt = lastT ? Math.min(100, Math.max(0, now - lastT)) / 1000 : 0;
     lastT = now;
     update(now, dt);
     rafId = requestAnimationFrame(frame);
