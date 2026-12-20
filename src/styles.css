@@ -8969,6 +8969,10 @@ html.player-open .player-vinyl .player-disc {
   object-fit: cover;
 }
 
+.chat-builder .chat-msg-avatar--ghost {
+  visibility: hidden;
+}
+
 .chat-builder .chat-msg-body {
   display: flex;
   flex-direction: column;
@@ -9000,6 +9004,14 @@ html.player-open .player-vinyl .player-disc {
   position: relative;
   display: inline-block;
   max-width: 100%;
+}
+
+.chat-builder .chat-bubble-wrap--has-reaction {
+  margin-top: 20px;
+}
+
+.chat-builder .chat-line--named .chat-bubble-wrap--has-reaction {
+  margin-top: 4px;
 }
 
 .chat-builder .chat-bubble {
@@ -9219,7 +9231,7 @@ html.player-open .player-vinyl .player-disc {
 
 .chat-builder .chat-tapback {
   position: absolute;
-  top: -13px;
+  top: -20px;
   right: -8px;
   z-index: 3;
   display: inline-flex;

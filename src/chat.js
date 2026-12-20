@@ -1034,23 +1034,29 @@
     }
     var showName = isGroup && side === 'left' && item.first;
     var showAvatar = isGroup && side === 'left' && item.last;
+    var reserveAvatar = isGroup && side === 'left';
     var sender = item.sender;
     var avatar = '';
-    if (showAvatar) {
-      var img = memberImageSrc(sender);
-      avatar = img
-        ? '<span class="chat-msg-avatar"><img src="' + esc(img) + '" alt=""></span>'
-        : '<span class="chat-msg-avatar" aria-hidden="true">' + esc(initialOf(sender ? sender.name : '?')) + '</span>';
+    if (reserveAvatar) {
+      if (showAvatar) {
+        var img = memberImageSrc(sender);
+        avatar = img
+          ? '<span class="chat-msg-avatar"><img src="' + esc(img) + '" alt=""></span>'
+          : '<span class="chat-msg-avatar" aria-hidden="true">' + esc(initialOf(sender ? sender.name : '?')) + '</span>';
+      } else {
+        avatar = '<span class="chat-msg-avatar chat-msg-avatar--ghost" aria-hidden="true"></span>';
+      }
     }
     var tailClass = item.last ? ' chat-bubble--tail-' + side : '';
     var selected = state.selectedId === msg.id ? ' is-selected' : '';
     var receipt = side === 'right' && msg.kind !== 'typing' ? String(msg.receipt || '').trim() : '';
+    var wrapClass = 'chat-bubble-wrap chat-bubble-wrap--' + side + (reactionById(msg.reaction) ? ' chat-bubble-wrap--has-reaction' : '');
     return (
-      '<div class="chat-line chat-line--' + side + (item.first ? '' : ' chat-line--same') + (showAvatar ? ' chat-line--has-avatar' : '') + (isGroup ? ' chat-line--group' : '') + '">' +
+      '<div class="chat-line chat-line--' + side + (item.first ? '' : ' chat-line--same') + (showAvatar ? ' chat-line--has-avatar' : '') + (showName ? ' chat-line--named' : '') + (isGroup ? ' chat-line--group' : '') + '">' +
       avatar +
       '<div class="chat-msg-body">' +
       (showName ? '<span class="chat-msg-name">' + esc(sender ? senderDisplayName(sender) : '') + '</span>' : '') +
-      '<div class="chat-bubble-wrap chat-bubble-wrap--' + side + '">' +
+      '<div class="' + wrapClass + '">' +
       '<div class="chat-bubble chat-bubble--' + esc(msg.kind) + tailClass + selected + '" role="button" tabindex="0" data-chat-bubble-id="' + esc(msg.id) + '" aria-label="Edit message from ' + esc(sender ? senderDisplayName(sender) : 'chat') + '">' +
       bubbleContentHtml(msg) +
       '</div>' + reactionTapHtml(msg, side) +
@@ -1668,7 +1674,7 @@
     var pw = Math.max(28, Math.ceil(tw) + 16);
     var ph = 26;
     var px = bx + bw - 16 - pw / 2;
-    var py = by - 13;
+    var py = by - 20;
     roundRect(ctx, px, py, pw, ph, 13);
     ctx.fillStyle = fill;
     ctx.fill();
@@ -1758,8 +1764,9 @@
       item.showName = model.type === 'group' && m.side === 'left' && m.first;
       item.showAvatar = model.type === 'group' && m.side === 'left' && m.last;
       item.nameH = item.showName ? 17 : 0;
+      item.tapH = reactionById(m.reaction) ? Math.max(0, 20 - item.nameH) : 0;
       item.receiptH = m.receipt ? 16 : 0;
-      item.h = item.nameH + item.bubbleH + item.receiptH;
+      item.h = item.nameH + item.tapH + item.bubbleH + item.receiptH;
       items.push(item);
       cursor += gap + item.h;
       prevKey = key;
@@ -1812,8 +1819,9 @@
       var isRight = m.side === 'right';
       var fill = isRight ? pal.outBg : pal.inBg;
       var ink = isRight ? pal.outInk : pal.inInk;
-      var bx = isRight ? W - PAD - item.bubbleW : item.showAvatar ? PAD + 26 + 8 : PAD;
-      var by = y + item.nameH;
+      var groupLeft = model.type === 'group' && m.side === 'left';
+      var bx = isRight ? W - PAD - item.bubbleW : groupLeft ? PAD + 26 + 8 : PAD;
+      var by = y + item.nameH + item.tapH;
 
       if (item.showAvatar) {
         drawAvatar(ctx, m.senderImage ? imgs[m.senderImage] : null, m.senderName, PAD + 13, by + item.bubbleH - 13, 13, pal.avatarBg, pal.avatarInk, FONT);
