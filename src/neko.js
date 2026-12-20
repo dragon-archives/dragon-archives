@@ -343,7 +343,11 @@
         if (wanderReadyAt < now + 5000) wanderReadyAt = now + rand(12000, 24000);
       }
       if (now >= wanderReadyAt) {
-        if (Math.random() < 0.65) {
+        if (restMode) {
+          wanderReadyAt = now + rand(5000, 11000);
+          if (now - idleStart > 22000) idleStart = now;
+          setSprite(idleSprite(now - idleStart));
+        } else if (Math.random() < 0.65) {
           startWanderBreak(now);
           setSprite('awake');
         } else {

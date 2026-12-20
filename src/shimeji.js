@@ -250,8 +250,7 @@
 
   function chooseNextAction(now) {
     if (restMode) {
-      if (Math.random() < 0.4) startWander();
-      else beginIdle(now);
+      beginIdle(now);
       return;
     }
     if (hasPointer && now >= followReadyAt) {
