@@ -280,7 +280,9 @@ If `assets/images/headers/` has no images, the home page uses the single `header
 
 ## Cursor
 
-On computers with a mouse, the site uses the Floradinn cursor set from `assets/cursors/` (normal, link, text, and unavailable pointers). A close trail of soft dots follows the pointer. The dots use the **accent** color of the theme in use, so they change with each theme preset and custom theme colors. The trail script is `src/cursor.js`.
+On computers with a mouse, the site uses the Floradinn cursor set from `assets/cursors/` (normal, link, text, and unavailable pointers). A smooth ice-skating wake follows the pointer, inspired by Luna Snow's trail in Marvel Rivals. It uses one canvas overlay scaled for the screen pixel ratio. Recent pointer points are smoothed with Chaikin's corner-cutting algorithm (2 passes), then drawn as one tapered ribbon: a glowing outer wake and a bright frost core. Small diamond frost crystals and round ice specks drift and fade along the path, with more sparkles on fast moves. The trail script is `src/cursor.js`.
+
+The wake takes its colors from the active theme CSS variables: the **accent** color for the outer glow, a near-white mix for the core, and **accent**, **secondary**, and **primary** mixes for the sparkles. It changes when the theme preset or custom colors change.
 
 Touch devices keep their normal behavior. The trail is off when the system asks for reduced motion; the cursor images still show on desktop.
 
