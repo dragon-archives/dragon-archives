@@ -2200,7 +2200,6 @@ function renderComposePage(archive) {
                   <select class="compose-input compose-select" id="compose-oc-creator" required aria-required="true" aria-describedby="compose-oc-creator-error">
                     <option value="">Choose one…</option>
                     <option value="zay">By Zay</option>
-                    <option value="others">By others</option>
                     <option value="__other">Other</option>
                   </select>
                   <input class="compose-input compose-other-input" id="compose-oc-creator-other" type="text" maxlength="60" placeholder="Write who created the character" aria-label="Other creator" hidden>
