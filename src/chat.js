@@ -161,6 +161,16 @@
     return member ? sideOfMember(member) : 'left';
   }
 
+  function memberNickname(member) {
+    return member ? String(member.nickname || '').trim() : '';
+  }
+
+  function senderDisplayName(member) {
+    if (!member) return '';
+    var nickname = memberNickname(member);
+    return state.type === 'group' && nickname ? nickname : member.name;
+  }
+
   function findMessage(id) {
     for (var i = 0; i < state.messages.length; i++) {
       if (state.messages[i].id === id) return state.messages[i];
@@ -481,6 +491,7 @@
           '" title="Switch ' + esc(member.name) + ' to the ' + next + ' side" aria-label="' + esc(member.name) + ' is on the ' +
           side + '. Switch to the ' + next + ' side.">' + (side === 'left' ? '←' : '→') + '</button>' +
           '<button type="button" class="link-btn" data-chat-remove-person="' + esc(member.id) + '">remove</button>' +
+          '<input class="compose-input chat-person-nickname" type="text" maxlength="40" placeholder="group chat nickname (optional)" value="' + esc(member.nickname || '') + '" data-chat-person-nickname="' + esc(member.id) + '" aria-label="Group chat nickname for ' + esc(member.name) + '">' +
           '</li>'
         );
       })
@@ -532,7 +543,7 @@
       }
       var cp = state.customPerson;
       member = {
-        id: nextId('p'), source: 'custom', oc: '', name: name, image: '',
+        id: nextId('p'), source: 'custom', oc: '', name: name, nickname: '', image: '',
         url: cp ? cp.url : '', blob: cp ? cp.blob : null, ext: cp ? cp.ext : '', href: '',
         side: nextSideForNewMember(),
       };
@@ -550,7 +561,7 @@
         return;
       }
       member = {
-        id: nextId('p'), source: 'oc', oc: oc.slug, name: oc.name, image: oc.portrait || '',
+        id: nextId('p'), source: 'oc', oc: oc.slug, name: oc.name, nickname: '', image: oc.portrait || '',
         url: '', blob: null, ext: '', href: oc.href || '', side: nextSideForNewMember(),
       };
       state.members.push(member);
@@ -571,6 +582,7 @@
       renderPreview();
       focusRow(rowId);
     } else {
+      refreshSenderSelects();
       renderPreview();
       renderInspector();
     }
@@ -643,6 +655,7 @@
     setMsg('');
     syncSetupUi();
     renderPeopleList();
+    refreshSenderSelects();
     renderPreview();
     renderInspector();
   }
@@ -655,9 +668,17 @@
     if (!memberById(id)) id = state.members[0].id;
     return state.members
       .map(function (member) {
-        return '<option value="' + esc(member.id) + '"' + (member.id === id ? ' selected' : '') + '>' + esc(member.name) + '</option>';
+        var nickname = memberNickname(member);
+        var label = member.name + (state.type === 'group' && nickname ? ' · ' + nickname : '');
+        return '<option value="' + esc(member.id) + '"' + (member.id === id ? ' selected' : '') + '>' + esc(label) + '</option>';
       })
       .join('');
+  }
+
+  function refreshSenderSelects() {
+    Array.prototype.forEach.call(controlsEl.querySelectorAll('[data-chat-row-sender]'), function (select) {
+      select.innerHTML = senderOptionsHtml(select.value);
+    });
   }
 
   function reactionOptionsHtml(selected) {
@@ -1017,9 +1038,9 @@
       '<div class="chat-line chat-line--' + side + (item.first ? '' : ' chat-line--same') + (showAvatar ? ' chat-line--has-avatar' : '') + (isGroup ? ' chat-line--group' : '') + '">' +
       avatar +
       '<div class="chat-msg-body">' +
-      (showName ? '<span class="chat-msg-name">' + esc(sender ? sender.name : '') + '</span>' : '') +
+      (showName ? '<span class="chat-msg-name">' + esc(sender ? senderDisplayName(sender) : '') + '</span>' : '') +
       '<div class="chat-bubble-wrap chat-bubble-wrap--' + side + '">' +
-      '<div class="chat-bubble chat-bubble--' + esc(msg.kind) + tailClass + selected + '" role="button" tabindex="0" data-chat-bubble-id="' + esc(msg.id) + '" aria-label="Edit message from ' + esc(sender ? sender.name : 'chat') + '">' +
+      '<div class="chat-bubble chat-bubble--' + esc(msg.kind) + tailClass + selected + '" role="button" tabindex="0" data-chat-bubble-id="' + esc(msg.id) + '" aria-label="Edit message from ' + esc(sender ? senderDisplayName(sender) : 'chat') + '">' +
       bubbleContentHtml(msg) +
       '</div>' + reactionTapHtml(msg, side) +
       '</div>' +
@@ -1201,7 +1222,7 @@
       var sender = item.sender;
       return {
         type: 'message', kind: msg.kind, side: item.side, first: item.first, last: item.last,
-        senderName: sender ? sender.name : '', senderImage: sender ? memberImageSrc(sender) : '',
+        senderName: sender ? senderDisplayName(sender) : '', senderImage: sender ? memberImageSrc(sender) : '',
         text: String(msg.text || '').trim(),
         photo: msg.kind === 'photo' ? photoSrc(msg) : '',
         reaction: msg.reaction || '',
@@ -1774,7 +1795,7 @@
         ctx.fillStyle = pal.muted;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.fillText(fitText(ctx, m.senderName, item.bubbleW), bx + 8, y + 1);
+        ctx.fillText(fitText(ctx, m.senderName, W - PAD - bx - 8), bx + 8, y + 1);
       }
 
       bubblePath(ctx, bx, by, item.bubbleW, item.bubbleH, m.side, m.last);
@@ -1918,7 +1939,7 @@
       entry.type, entry.phone, entry.bubbles, entry.statusTime, entry.battery, entry.showSignal,
       entry.network, entry.island, entry.unread, entry.chatName || entry.groupName || '',
       entry.headerPhoto || entry.groupImage || '',
-      (entry.members || []).map(function (m) { return [m.source, m.oc, m.name, m.image, m.side]; }),
+      (entry.members || []).map(function (m) { return [m.source, m.oc, m.name, m.nickname || '', m.image, m.side]; }),
       (entry.messages || []).map(function (m) {
         return [m.kind, m.senderId || '', m.text || '', m.reaction || '', m.receipt || '', m.duration || '', m.photo || ''];
       }),
@@ -1938,7 +1959,7 @@
     }
     var members = state.members.map(function (member) {
       var out = {
-        id: member.id, source: member.source, oc: member.oc || '', name: member.name, image: '',
+        id: member.id, source: member.source, oc: member.oc || '', name: member.name, nickname: member.nickname || '', image: '',
         href: member.href || '', side: sideOfMember(member),
       };
       if (member.source === 'oc') {
@@ -2068,11 +2089,11 @@
       if (member.source === 'oc') {
         return {
           id: member.id || nextId('p'), source: 'oc', oc: member.oc || '', name: member.name || 'Character',
-          image: member.image || '', url: '', blob: null, ext: '', href: member.href || '', side: side,
+          nickname: member.nickname || '', image: member.image || '', url: '', blob: null, ext: '', href: member.href || '', side: side,
         };
       }
       return {
-        id: member.id || nextId('p'), source: 'custom', oc: '', name: member.name || 'Person', image: '',
+        id: member.id || nextId('p'), source: 'custom', oc: '', name: member.name || 'Person', nickname: member.nickname || '', image: '',
         url: member.image || member.url || '', blob: null, ext: '', href: '', side: side,
       };
     });
@@ -2282,6 +2303,16 @@
       if (target.matches('[data-chat-battery]')) {
         state.battery = clampBattery(target.value);
         renderPreview();
+        return;
+      }
+      if (target.matches('[data-chat-person-nickname]')) {
+        var nickMember = memberById(target.getAttribute('data-chat-person-nickname'));
+        if (nickMember) {
+          nickMember.nickname = target.value;
+          refreshSenderSelects();
+          renderPreview();
+          renderInspector();
+        }
         return;
       }
       var row = target.closest('[data-chat-row]');

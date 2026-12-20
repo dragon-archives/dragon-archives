@@ -8109,6 +8109,7 @@ html.player-open .player-vinyl .player-disc {
 
 .chat-builder .chat-person-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-width: 0;
@@ -8152,6 +8153,15 @@ html.player-open .player-vinyl .player-disc {
 .chat-builder .chat-person-meta {
   font-size: 0.68rem;
   color: var(--muted);
+}
+
+.chat-builder .chat-person-nickname {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  padding: 4px 8px;
+  font-size: 0.76rem;
 }
 
 .chat-builder .chat-side-btn {
