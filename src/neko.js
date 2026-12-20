@@ -20,11 +20,18 @@
   var STEP = 8;
   var WANDER_STEP = 6;
   var STOP_DISTANCE = 46;
-  var HALF_SECTOR = 22.5;
-  var TURN_HYSTERESIS = 3;
   var RUB_TRIGGER = 48;
   var RUB_COOLDOWN = 900;
-  var DIRECTIONS = ['right', 'downright', 'down', 'downleft', 'left', 'upleft', 'up', 'upright'];
+  var DIR_VECTORS = {
+    right: [1, 0],
+    left: [-1, 0],
+    up: [0, -1],
+    down: [0, 1],
+    upright: [Math.SQRT1_2, -Math.SQRT1_2],
+    upleft: [-Math.SQRT1_2, -Math.SQRT1_2],
+    downright: [Math.SQRT1_2, Math.SQRT1_2],
+    downleft: [-Math.SQRT1_2, Math.SQRT1_2]
+  };
 
   // Column and row of each frame in the 8x4 sheet (32px cells).
   var CELLS = {
@@ -89,20 +96,24 @@
     return min + Math.random() * (max - min);
   }
 
-  function angularDistance(a, b) {
-    var diff = Math.abs(a - b);
-    return Math.min(diff, 360 - diff);
+  // Pick a facing like oneko: diagonal only near a true 45 degree angle,
+  // otherwise straight up, down, left, or right.
+  function faceDirection(dx, dy, distance) {
+    var horizontal = dx / distance > 0.5 ? 'right' : dx / distance < -0.5 ? 'left' : '';
+    var vertical = dy / distance > 0.5 ? 'down' : dy / distance < -0.5 ? 'up' : '';
+    return vertical + horizontal;
   }
 
-  function pickDirection(angle, previous) {
-    var previousIndex = DIRECTIONS.indexOf(previous);
-    if (previousIndex >= 0) {
-      var center = previousIndex * 45;
-      if (angularDistance(angle, center) <= HALF_SECTOR + TURN_HYSTERESIS) return previous;
-    }
-    var index = Math.ceil((angle - HALF_SECTOR) / 45);
-    index = ((index % DIRECTIONS.length) + DIRECTIONS.length) % DIRECTIONS.length;
-    return DIRECTIONS[index];
+  // Move along the facing direction so the sprite never slides sideways.
+  function stepMove(dx, dy, maxStep) {
+    var distance = Math.sqrt(dx * dx + dy * dy);
+    if (!distance) return { x: 0, y: 0, dir: '' };
+    var dir = faceDirection(dx, dy, distance);
+    var vec = DIR_VECTORS[dir];
+    var limit = maxStep;
+    if (vec[0]) limit = Math.min(limit, Math.abs(dx) / Math.abs(vec[0]));
+    if (vec[1]) limit = Math.min(limit, Math.abs(dy) / Math.abs(vec[1]));
+    return { x: vec[0] * limit, y: vec[1] * limit, dir: dir };
   }
 
   function setSprite(name) {
@@ -231,11 +242,10 @@
           wanderPauseUntil = now + rand(450, 1300);
           setSprite('awake');
         } else {
-          var wstep = Math.min(WANDER_STEP, wdist);
-          posX = clamp(posX + (wdx / wdist) * wstep, 0, maxX);
-          posY = clamp(posY + (wdy / wdist) * wstep, 0, maxY);
-          var wangle = ((Math.atan2(wdy, wdx) * 180 / Math.PI) + 360) % 360;
-          direction = pickDirection(wangle, direction);
+          var wmove = stepMove(wdx, wdy, WANDER_STEP);
+          posX = clamp(posX + wmove.x, 0, maxX);
+          posY = clamp(posY + wmove.y, 0, maxY);
+          direction = wmove.dir;
           setSprite(direction + (stepFrame ? '1' : '2'));
         }
       } else if (now >= wanderPauseUntil) {
@@ -265,11 +275,10 @@
         alertTicks -= 1;
         setSprite('awake');
       } else {
-        var angle = ((Math.atan2(dy, dx) * 180 / Math.PI) + 360) % 360;
-        direction = pickDirection(angle, direction);
-        var step = Math.min(STEP, distance);
-        posX = clamp(posX + (dx / distance) * step, 0, maxX);
-        posY = clamp(posY + (dy / distance) * step, 0, maxY);
+        var move = stepMove(dx, dy, STEP);
+        posX = clamp(posX + move.x, 0, maxX);
+        posY = clamp(posY + move.y, 0, maxY);
+        direction = move.dir;
         setSprite(direction + (stepFrame ? '1' : '2'));
       }
     } else {
