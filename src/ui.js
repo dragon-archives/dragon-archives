@@ -1736,6 +1736,7 @@ function renderChatPage(archive) {
           <div class="chat-inspector" data-chat-inspector hidden></div>
           <div class="chat-preview-actions">
             <button type="button" class="btn btn-primary chat-download-btn" data-chat-download>Download Screenshot</button>
+            <p class="compose-hint chat-preview-limit">Long chats save as a taller image, up to 6000 px tall.</p>
             <p class="compose-hint chat-preview-msg" data-chat-msg role="status" aria-live="polite"></p>
           </div>
         </aside>

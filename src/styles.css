@@ -8446,6 +8446,11 @@ html.player-open .player-vinyl .player-disc {
   justify-content: center;
 }
 
+.chat-builder .chat-preview-limit {
+  margin: 0;
+  text-align: center;
+}
+
 .chat-builder .chat-preview-msg {
   min-height: 1.2em;
   margin: 0;

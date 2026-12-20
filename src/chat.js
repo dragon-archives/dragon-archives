@@ -24,6 +24,8 @@
   var historyList = root.querySelector('[data-chat-history-list]');
 
   var HISTORY_KEY = 'zay-chat-history';
+  var MIN_EXPORT_H = 844;
+  var MAX_EXPORT_H = 3000; // 6000 px tall at 2x export scale
   var HISTORY_LIMIT = 3;
   var MAX_PEOPLE = 16;
   var REACTIONS = [
@@ -1689,9 +1691,7 @@
   }
 
   function drawChatCanvas(model, imgs) {
-    var W = 390, H = 844, STATUS_H = 54, HEADER_H = 96, TOP = STATUS_H + HEADER_H, INPUT_H = 92;
-    var BODY_BOTTOM = H - INPUT_H;
-    var BODY_H = BODY_BOTTOM - TOP;
+    var W = 390, STATUS_H = 54, HEADER_H = 96, TOP = STATUS_H + HEADER_H, INPUT_H = 92;
     var PAD = 16, MAXW = 282, GROUP_LEFT_MAX = 246;
     var FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", "Funnel Sans", Arial, sans-serif';
     var pal = exportPalette(model.theme, model.bubbles);
@@ -1772,9 +1772,31 @@
       prevKey = key;
     });
 
-    var contentH = cursor + 24;
+    var offsets = [];
+    var running = 0;
+    items.forEach(function (it) {
+      offsets.push(running);
+      running += it.gap + it.h;
+    });
+    cursor = running;
+    var contentNeeded = TOP + 16 + cursor + 16 + INPUT_H;
+    var H = Math.max(MIN_EXPORT_H, Math.ceil(contentNeeded));
+    var clamped = H > MAX_EXPORT_H;
+    if (clamped) H = MAX_EXPORT_H;
+    var BODY_BOTTOM = H - INPUT_H;
+    var BODY_H = BODY_BOTTOM - TOP;
     var startY = TOP + 16;
-    if (contentH > BODY_H) startY = TOP + BODY_H - contentH;
+    var startIndex = 0;
+    if (TOP + 16 + cursor > BODY_BOTTOM - 16) {
+      var avail = BODY_H - 32;
+      startIndex = Math.max(0, items.length - 1);
+      for (var si = 0; si < items.length; si++) {
+        if (cursor - offsets[si] - items[si].gap <= avail) {
+          startIndex = si;
+          break;
+        }
+      }
+    }
 
     var canvas = document.createElement('canvas');
     canvas.width = W * 2;
@@ -1793,8 +1815,9 @@
     ctx.beginPath();
     ctx.rect(0, TOP, W, BODY_H);
     ctx.clip();
-    var y = startY;
-    items.forEach(function (item) {
+    var y = startY - (startIndex > 0 && items[startIndex] ? items[startIndex].gap : 0);
+    for (var itemIdx = startIndex; itemIdx < items.length; itemIdx++) {
+      var item = items[itemIdx];
       y += item.gap;
       if (item.type === 'timestamp' || item.type === 'system') {
         ctx.fillStyle = pal.muted;
@@ -1920,10 +1943,12 @@
         ctx.textAlign = 'left';
       }
       y += item.h;
-    });
+    }
     ctx.restore();
 
     drawInputCanvas(ctx, model, pal, FONT, W, H, INPUT_H);
+    canvas.chatClamped = clamped;
+    canvas.chatHeight = H * 2;
     return canvas;
   }
 
@@ -1936,7 +1961,7 @@
             reject(new Error('Could not make the image. Try again.'));
             return;
           }
-          resolve(blob);
+          resolve({ blob: blob, clamped: !!canvas.chatClamped, height: canvas.chatHeight });
         }, 'image/png');
       });
     });
@@ -2502,7 +2527,8 @@
     setMsg('making the screenshot…');
     var model = buildModel();
     exportModel(model)
-      .then(function (blob) {
+      .then(function (out) {
+        var blob = out.blob;
         var url = URL.createObjectURL(blob);
         var link = document.createElement('a');
         link.href = url;
@@ -2513,7 +2539,9 @@
         setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
         return addToHistory().then(function () {
           if (downloadBtn) downloadBtn.disabled = false;
-          setMsg('screenshot downloaded. history updated.', false);
+          setMsg(out.clamped
+            ? 'screenshot downloaded (oldest part trimmed at the ' + (MAX_EXPORT_H * 2) + ' px limit). history updated.'
+            : 'screenshot downloaded. history updated.', false);
         });
       })
       .catch(function (error) {
