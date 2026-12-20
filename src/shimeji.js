@@ -2,7 +2,9 @@
 // It walks, idles, grooms, sleeps, climbs the side edges, and shows pixel
 // hearts when the pointer rubs its head. Same oneko-layout sprite sheet style
 // as neko.js (BSD-2-Clause, see assets/images/neko-bengal.LICENSE.txt).
-// Touch-only devices and reduced-motion users get no shimeji.
+// Touch-only devices get a resting Boba (no cursor following or edge climbing).
+// The desktop "cats" toggle in the extras menu can also put Boba in rest mode.
+// Reduced-motion users get no shimeji.
 
 (function () {
   'use strict';
@@ -11,7 +13,19 @@
 
   var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  if (!finePointer.matches || reducedMotion.matches) return;
+  if (reducedMotion.matches) return;
+
+  var REST_KEY = 'zay-cats-rest';
+  var touchOnly = !finePointer.matches;
+  function readRestSaved() {
+    try {
+      return window.localStorage && localStorage.getItem(REST_KEY) === '1';
+    } catch (error) {
+      return false;
+    }
+  }
+  var restSaved = readRestSaved();
+  var restMode = touchOnly || restSaved;
 
   var SHEET_URL = '/assets/images/neko-shimeji.png';
   var SIZE = 48;
@@ -24,6 +38,10 @@
   var TURN_HYSTERESIS = 3;
   var RUB_TRIGGER = 48;
   var RUB_COOLDOWN = 900;
+  var REST_MARGIN = 22;
+  var REST_ZONE_W = 190;
+  var REST_ZONE_H = 140;
+  var REST_OFFSET_X = 60;
   var DIRECTIONS = ['right', 'downright', 'down', 'downleft', 'left', 'upleft', 'up', 'upright'];
 
   // Column and row of each frame in the 8x4 sheet (32px cells).
@@ -133,14 +151,60 @@
     return Math.floor(elapsed / 800) % 2 ? 'sleep2' : 'sleep1';
   }
 
+  function restZone() {
+    var left = Math.min(REST_MARGIN + REST_OFFSET_X, maxX);
+    var bottom = Math.max(0, maxY - Math.min(REST_MARGIN, maxY));
+    return {
+      left: left,
+      right: Math.min(maxX, left + REST_ZONE_W),
+      top: Math.max(0, bottom - REST_ZONE_H),
+      bottom: bottom
+    };
+  }
+
+  function restHome() {
+    var zone = restZone();
+    return { x: zone.left, y: zone.bottom };
+  }
+
+  function startRestGo() {
+    if (!restMode) return;
+    var home = restHome();
+    targetX = home.x;
+    targetY = home.y;
+    mode = 'restGo';
+    direction = '';
+  }
+
   function beginIdle(now) {
     mode = 'idle';
     idleStart = now;
-    idleUntil = now + rand(4200, 8600);
+    idleUntil = now + (restMode ? rand(9000, 22000) : rand(4200, 8600));
+  }
+
+  function applyRestMode(next, now) {
+    next = !!next;
+    if (restMode === next) return;
+    restMode = next;
+    if (restMode) {
+      releasePointer();
+      rubEnergy = 0;
+      lastRubX = null;
+      startRestGo();
+    } else {
+      beginIdle(now);
+    }
+    renderPosition();
   }
 
   function startWander() {
     mode = 'walk';
+    if (restMode) {
+      var zone = restZone();
+      targetX = zone.left + Math.random() * Math.max(0, zone.right - zone.left);
+      targetY = zone.top + Math.random() * Math.max(0, zone.bottom - zone.top);
+      return;
+    }
     var minX = Math.min(PAD, maxX);
     var minY = Math.min(PAD, maxY);
     var spanX = Math.max(0, maxX - minX * 2);
@@ -185,6 +249,11 @@
   }
 
   function chooseNextAction(now) {
+    if (restMode) {
+      if (Math.random() < 0.4) startWander();
+      else beginIdle(now);
+      return;
+    }
     if (hasPointer && now >= followReadyAt) {
       if (Math.random() < 0.65) {
         startFollow(now);
@@ -238,7 +307,7 @@
   }
 
   function update(now, dt) {
-    var paused = now < petHoldUntil || (hasPointer && overHead(pointerX, pointerY));
+    var paused = !restMode && (now < petHoldUntil || (hasPointer && overHead(pointerX, pointerY)));
     if (paused) {
       setSprite('awake');
       if (mode === 'idle') {
@@ -249,7 +318,21 @@
       return;
     }
 
-    if (mode === 'idle') {
+    if (mode === 'restGo') {
+      var rx = targetX - posX;
+      var ry = targetY - posY;
+      var rdist = Math.sqrt(rx * rx + ry * ry);
+      if (rdist <= 2 || !restMode) {
+        beginIdle(now);
+      } else {
+        var rstep = Math.min(FOLLOW_SPEED * dt, rdist);
+        posX = clamp(posX + (rx / rdist) * rstep, 0, maxX);
+        posY = clamp(posY + (ry / rdist) * rstep, 0, maxY);
+        var rangle = ((Math.atan2(ry, rx) * 180 / Math.PI) + 360) % 360;
+        direction = pickDirection(rangle, direction);
+        setSprite(direction + (Math.floor(now / 160) % 2 ? '1' : '2'));
+      }
+    } else if (mode === 'idle') {
       setSprite(idleSprite(now - idleStart));
       if (now >= idleUntil) {
         chooseNextAction(now);
@@ -329,7 +412,7 @@
   }
 
   function onMove(event) {
-    if (!active) return;
+    if (!active || restMode) return;
     if (event.pointerType && event.pointerType !== 'mouse') return;
     var x = event.clientX;
     var y = event.clientY;
@@ -372,6 +455,7 @@
     targetX = clamp(targetX, 0, maxX);
     targetY = clamp(targetY, 0, maxY);
     climbEdgeX = clamp(climbEdgeX, 0, maxX);
+    if (restMode && (mode === 'idle' || mode === 'walk')) startRestGo();
     renderPosition();
   }
 
@@ -385,6 +469,8 @@
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('blur', releasePointer);
     window.removeEventListener('resize', onResize);
+    window.removeEventListener('zay-cats-rest-change', onRestChange);
+    window.removeEventListener('storage', onStorage);
     document.documentElement.removeEventListener('mouseleave', releasePointer);
     var hearts = document.querySelectorAll('[data-shimeji-heart]');
     for (var i = 0; i < hearts.length; i++) {
@@ -393,9 +479,27 @@
     if (cat.parentNode) cat.parentNode.removeChild(cat);
   }
 
+  function onRestChange(event) {
+    var rest = event && event.detail && typeof event.detail.rest === 'boolean' ? event.detail.rest : readRestSaved();
+    if (touchOnly) rest = true;
+    applyRestMode(rest, nowMs());
+  }
+
+  function onStorage(event) {
+    if (!event || event.key !== REST_KEY) return;
+    restSaved = readRestSaved();
+    if (!touchOnly) applyRestMode(restSaved, nowMs());
+  }
+
   updateBounds();
-  posX = clamp(viewW - 128, 0, maxX);
-  posY = clamp(viewH - 170, 0, maxY);
+  if (restMode) {
+    var home = restHome();
+    posX = home.x;
+    posY = home.y;
+  } else {
+    posX = clamp(viewW - 128, 0, maxX);
+    posY = clamp(viewH - 170, 0, maxY);
+  }
   targetX = posX;
   targetY = posY;
   idleStart = nowMs();
@@ -409,6 +513,8 @@
   window.addEventListener('pointermove', onMove, { passive: true });
   window.addEventListener('blur', releasePointer);
   window.addEventListener('resize', onResize);
+  window.addEventListener('zay-cats-rest-change', onRestChange);
+  window.addEventListener('storage', onStorage);
   document.documentElement.addEventListener('mouseleave', releasePointer);
 
   if (reducedMotion.addEventListener) {
@@ -417,8 +523,10 @@
     });
   }
   if (finePointer.addEventListener) {
-    finePointer.addEventListener('change', function (event) {
-      if (!event.matches) stop();
+    finePointer.addEventListener('change', function () {
+      touchOnly = !finePointer.matches;
+      restSaved = readRestSaved();
+      applyRestMode(touchOnly ? true : restSaved, nowMs());
     });
   }
 

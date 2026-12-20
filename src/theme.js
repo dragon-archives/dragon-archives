@@ -835,5 +835,40 @@
     { passive: true }
   );
 
+  /* ---------- cats on/off toggle (desktop only; synced with neko.js and shimeji.js) ---------- */
+
+  var CATS_KEY = 'zay-cats-rest';
+  var catToggles = document.querySelectorAll('[data-cats-toggle]');
+  function catsRestSaved() {
+    try {
+      return window.localStorage && localStorage.getItem(CATS_KEY) === '1';
+    } catch (error) {
+      return false;
+    }
+  }
+  function syncCatToggles() {
+    var rest = catsRestSaved();
+    Array.prototype.forEach.call(catToggles, function (btn) {
+      btn.textContent = rest ? 'cats: off' : 'cats: on';
+      btn.setAttribute('aria-checked', rest ? 'false' : 'true');
+    });
+  }
+  Array.prototype.forEach.call(catToggles, function (btn) {
+    btn.addEventListener('click', function () {
+      var rest = !catsRestSaved();
+      try {
+        localStorage.setItem(CATS_KEY, rest ? '1' : '0');
+      } catch (error) {}
+      syncCatToggles();
+      try {
+        window.dispatchEvent(new CustomEvent('zay-cats-rest-change', { detail: { rest: rest } }));
+      } catch (error) {}
+    });
+  });
+  window.addEventListener('storage', function (event) {
+    if (event.key === CATS_KEY) syncCatToggles();
+  });
+  syncCatToggles();
+
   apply();
 })();

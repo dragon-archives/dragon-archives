@@ -673,7 +673,8 @@
       .map(function (member) {
         var nickname = memberNickname(member);
         var label = member.name + (state.type === 'group' && nickname ? ' · ' + nickname : '');
-        return '<option value="' + esc(member.id) + '"' + (member.id === id ? ' selected' : '') + '>' + esc(label) + '</option>';
+        var portrait = memberImageSrc(member);
+        return '<option value="' + esc(member.id) + '" data-portrait="' + esc(portrait) + '"' + (member.id === id ? ' selected' : '') + '>' + esc(label) + '</option>';
       })
       .join('');
   }
@@ -681,6 +682,7 @@
   function refreshSenderSelects() {
     Array.prototype.forEach.call(controlsEl.querySelectorAll('[data-chat-row-sender]'), function (select) {
       select.innerHTML = senderOptionsHtml(select.value);
+      if (window.zayRefreshPicker) window.zayRefreshPicker(select);
     });
   }
 
@@ -756,7 +758,7 @@
         }
         var foot =
           '<div class="chat-row-foot">' +
-          '<label class="chat-inline-field"><span>sender</span><select class="compose-input compose-select chat-row-sender" data-chat-row-sender aria-label="Sender">' + senderOptionsHtml(msg.senderId) + '</select></label>' +
+          '<label class="chat-inline-field"><span>sender</span><select class="compose-input compose-select chat-row-sender" data-chat-row-sender data-picker data-picker-rich aria-label="Sender">' + senderOptionsHtml(msg.senderId) + '</select></label>' +
           (kind === 'typing' ? '' : '<label class="chat-inline-field"><span>tapback</span><select class="compose-input compose-select chat-row-reaction" data-chat-row-reaction aria-label="Tapback reaction">' + reactionOptionsHtml(msg.reaction) + '</select></label>') +
           (kind === 'typing' ? '' : '<label class="chat-inline-field chat-inline-field--grow"><span>receipt</span><input class="compose-input chat-row-receipt" type="text" maxlength="24" placeholder="Delivered / Read 9:42 AM" value="' + esc(msg.receipt || '') + '" data-chat-row-receipt aria-label="Read receipt"></label>') +
           '</div>';
@@ -768,6 +770,7 @@
         );
       })
       .join('');
+    if (window.zayUpgradePickers) window.zayUpgradePickers(list);
     autoGrowAll();
   }
 

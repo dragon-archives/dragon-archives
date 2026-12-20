@@ -298,6 +298,7 @@ function layout(archive, { title = '', description = '', active = '', body = '',
                   `<a class="nav-drop-link${active === linkKey ? ' is-active' : ''}" href="${linkHref}" role="menuitem"${active === linkKey ? ' aria-current="page"' : ''}>${linkLabel}</a>`
               )
               .join('\n            ')}
+            <button type="button" class="nav-drop-link nav-drop-toggle" data-cats-toggle role="menuitemcheckbox" aria-checked="true" title="Turn the cursor-following cats on, or off so they rest in the bottom-left corner.">cats: on</button>
           </div>
         </div>`;
             }
