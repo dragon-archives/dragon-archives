@@ -246,7 +246,7 @@
   }
 
   function update(now, dt) {
-    if (!restMode && (now < petHoldUntil || (hasMouse && overHead(mouseX, mouseY)))) {
+    if (now < petHoldUntil || (hasMouse && overHead(mouseX, mouseY))) {
       setSprite('awake');
       if (mode === 'follow') {
         if (idleStart) {
@@ -363,7 +363,7 @@
   }
 
   function onMove(event) {
-    if (!active || restMode) return;
+    if (!active) return;
     if (event.pointerType && event.pointerType !== 'mouse') return;
     var x = event.clientX;
     var y = event.clientY;

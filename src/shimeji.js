@@ -298,7 +298,7 @@
   }
 
   function update(now, dt) {
-    var paused = !restMode && (now < petHoldUntil || (hasPointer && overHead(pointerX, pointerY)));
+    var paused = now < petHoldUntil || (hasPointer && overHead(pointerX, pointerY));
     if (paused) {
       setSprite('awake');
       if (mode === 'idle') {
@@ -403,7 +403,7 @@
   }
 
   function onMove(event) {
-    if (!active || restMode) return;
+    if (!active) return;
     if (event.pointerType && event.pointerType !== 'mouse') return;
     var x = event.clientX;
     var y = event.clientY;
