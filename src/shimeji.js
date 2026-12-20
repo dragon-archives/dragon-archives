@@ -17,6 +17,8 @@
   var SIZE = 48;
   var WALK_SPEED = 64;
   var CLIMB_SPEED = 76;
+  var FOLLOW_SPEED = 125;
+  var FOLLOW_STOP = 46;
   var PAD = 14;
   var HALF_SECTOR = 22.5;
   var TURN_HYSTERESIS = 3;
@@ -74,6 +76,8 @@
   var climbPhase = '';
   var climbEdgeX = 0;
   var climbUntil = 0;
+  var followReadyAt = 0;
+  var followUntil = 0;
   var pointerX = 0;
   var pointerY = 0;
   var hasPointer = false;
@@ -175,6 +179,24 @@
     climbUntil = now + 6500;
   }
 
+  function startFollow(now) {
+    mode = 'follow';
+    followUntil = now + rand(4500, 9500);
+  }
+
+  function chooseNextAction(now) {
+    if (hasPointer && now >= followReadyAt) {
+      if (Math.random() < 0.65) {
+        startFollow(now);
+        followReadyAt = now + rand(16000, 42000);
+        return;
+      }
+      followReadyAt = now + rand(4000, 10000);
+    }
+    if (Math.random() < 0.38) startClimb();
+    else startWander();
+  }
+
   function overHead(x, y) {
     return (
       x >= posX + 4 &&
@@ -230,8 +252,7 @@
     if (mode === 'idle') {
       setSprite(idleSprite(now - idleStart));
       if (now >= idleUntil) {
-        if (Math.random() < 0.38) startClimb();
-        else startWander();
+        chooseNextAction(now);
       }
     } else if (mode === 'walk') {
       var dx = targetX - posX;
@@ -246,6 +267,24 @@
         var angle = ((Math.atan2(dy, dx) * 180 / Math.PI) + 360) % 360;
         direction = pickDirection(angle, direction);
         setSprite(direction + (Math.floor(now / 160) % 2 ? '1' : '2'));
+      }
+    } else if (mode === 'follow') {
+      if (!hasPointer || now >= followUntil) {
+        beginIdle(now);
+      } else {
+        var fx = pointerX - (posX + SIZE / 2);
+        var fy = pointerY - (posY + SIZE / 2);
+        var followDist = Math.sqrt(fx * fx + fy * fy);
+        if (followDist <= FOLLOW_STOP) {
+          setSprite('awake');
+        } else {
+          var followStep = Math.min(FOLLOW_SPEED * dt, Math.max(0, followDist - FOLLOW_STOP));
+          posX = clamp(posX + (fx / followDist) * followStep, 0, maxX);
+          posY = clamp(posY + (fy / followDist) * followStep, 0, maxY);
+          var followAngle = ((Math.atan2(fy, fx) * 180 / Math.PI) + 360) % 360;
+          direction = pickDirection(followAngle, direction);
+          setSprite(direction + (Math.floor(now / 150) % 2 ? '1' : '2'));
+        }
       }
     } else if (mode === 'climb') {
       if (climbPhase === 'toEdge') {
@@ -361,6 +400,7 @@
   targetY = posY;
   idleStart = nowMs();
   idleUntil = idleStart + 1100;
+  followReadyAt = idleStart + rand(8000, 18000);
 
   cat.style.backgroundImage = 'url("' + SHEET_URL + '")';
   renderPosition();
