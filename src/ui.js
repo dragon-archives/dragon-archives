@@ -299,6 +299,7 @@ function layout(archive, { title = '', description = '', active = '', body = '',
               )
               .join('\n            ')}
             <button type="button" class="nav-drop-link nav-drop-toggle" data-cats-toggle role="menuitemcheckbox" aria-checked="true" title="Turn the cursor-following cats on, or off so they rest in the bottom-left corner.">cats: on</button>
+            <button type="button" class="nav-drop-link nav-drop-toggle" data-trail-toggle role="menuitemcheckbox" aria-checked="true" title="Turn the cursor trail on or off.">trail: on</button>
           </div>
         </div>`;
             }

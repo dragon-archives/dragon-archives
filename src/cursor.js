@@ -12,6 +12,13 @@
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   if (!finePointer.matches || reducedMotion.matches) return;
 
+  var TRAIL_KEY = 'zay-cursor-trail';
+  var enabled = true;
+  try {
+    enabled = localStorage.getItem(TRAIL_KEY) !== 'off';
+  } catch (error) {}
+  var destroyed = false;
+
   var MAX_AGE = 290;
   var MAX_POINTS = 48;
   var MAX_PARTICLES = 150;
@@ -31,7 +38,6 @@
   var lastY = null;
   var lastT = 0;
   var rafId = 0;
-  var active = true;
   var viewW = 0;
   var viewH = 0;
   var dpr = 1;
@@ -294,7 +300,7 @@
   /* ---------- animation loop ---------- */
 
   function frame(now) {
-    if (!active) return;
+    if (!enabled) return;
     rafId = 0;
     resize();
     ctx.clearRect(0, 0, viewW, viewH);
@@ -311,7 +317,7 @@
   }
 
   function ensureLoop() {
-    if (!rafId) rafId = requestAnimationFrame(frame);
+    if (enabled && !rafId) rafId = requestAnimationFrame(frame);
   }
 
   /* ---------- pointer input ---------- */
@@ -321,7 +327,7 @@
   }
 
   function onMove(event) {
-    if (!active) return;
+    if (!enabled) return;
     if (event.pointerType && event.pointerType !== 'mouse') return;
     var x = event.clientX;
     var y = event.clientY;
@@ -364,24 +370,38 @@
     lastT = 0;
   }
 
-  function stop() {
-    if (!active) return;
-    active = false;
+  function pause() {
+    if (!enabled) return;
+    enabled = false;
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = 0;
     }
     window.removeEventListener('pointermove', onMove);
+    reset();
+    particles = [];
+    ctx.clearRect(0, 0, viewW, viewH);
+  }
+
+  function resume() {
+    if (destroyed || enabled) return;
+    enabled = true;
+    window.addEventListener('pointermove', onMove, { passive: true });
+    ensureLoop();
+  }
+
+  function stop() {
+    if (destroyed) return;
+    destroyed = true;
+    pause();
     window.removeEventListener('blur', reset);
     document.documentElement.removeEventListener('mouseleave', reset);
     if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
-    points = [];
-    particles = [];
   }
 
   refreshPalette();
   resize();
-  ensureLoop();
+  if (enabled) ensureLoop();
 
   if (window.MutationObserver) {
     var observer = new MutationObserver(refreshPalette);
@@ -391,9 +411,14 @@
     });
   }
 
-  window.addEventListener('pointermove', onMove, { passive: true });
+  if (enabled) window.addEventListener('pointermove', onMove, { passive: true });
   window.addEventListener('blur', reset);
   document.documentElement.addEventListener('mouseleave', reset);
+  window.addEventListener('zay-cursor-trail-change', function (event) {
+    var on = !!(event.detail && event.detail.on);
+    if (on) resume();
+    else pause();
+  });
 
   if (reducedMotion.addEventListener) {
     reducedMotion.addEventListener('change', function (event) {

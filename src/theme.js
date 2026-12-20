@@ -857,5 +857,33 @@
   });
   syncCatToggles();
 
+  /* ---------- cursor trail on/off toggle (desktop only; synced with cursor.js) ---------- */
+
+  var TRAIL_KEY = 'zay-cursor-trail';
+  var trailOn = true;
+  try {
+    trailOn = localStorage.getItem(TRAIL_KEY) !== 'off';
+  } catch (error) {}
+  var trailToggles = document.querySelectorAll('[data-trail-toggle]');
+  function syncTrailToggles() {
+    Array.prototype.forEach.call(trailToggles, function (btn) {
+      btn.textContent = trailOn ? 'trail: on' : 'trail: off';
+      btn.setAttribute('aria-checked', trailOn ? 'true' : 'false');
+    });
+  }
+  Array.prototype.forEach.call(trailToggles, function (btn) {
+    btn.addEventListener('click', function () {
+      trailOn = !trailOn;
+      syncTrailToggles();
+      try {
+        localStorage.setItem(TRAIL_KEY, trailOn ? 'on' : 'off');
+      } catch (error) {}
+      try {
+        window.dispatchEvent(new CustomEvent('zay-cursor-trail-change', { detail: { on: trailOn } }));
+      } catch (error) {}
+    });
+  });
+  syncTrailToggles();
+
   apply();
 })();
