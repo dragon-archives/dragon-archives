@@ -779,7 +779,7 @@
     });
   }
 
-  /* ---------- nav dropdown (chart submenu) ---------- */
+  /* ---------- nav dropdown (extras submenu) ---------- */
 
   var navDrops = document.querySelectorAll('[data-nav-drop]');
   var closeNavDrops = function (except) {

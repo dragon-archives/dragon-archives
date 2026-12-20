@@ -244,8 +244,7 @@ function layout(archive, { title = '', description = '', active = '', body = '',
     ['wiki', '/wiki/', 'wiki'],
     ['teams', '/teams/', 'teams'],
     ['formations', '/formations/', 'formations'],
-    ['chart', '/chart/edit/', 'chart'],
-    ['tiers', '/tierlist/', 'tiers'],
+    ['extras', '/chart/edit/', 'extras'],
   ];
   const wordmark = esc(site.wordmark).replace(
     '★',
@@ -282,16 +281,18 @@ function layout(archive, { title = '', description = '', active = '', body = '',
       <nav class="mainnav" aria-label="Main">
         ${navItems
           .map(([key, href, label]) => {
-            if (key === 'chart') {
-              const chartActive = active === 'chart' || active === 'chart-edit' || active === 'chat';
-              const chartLinks = [
+            if (key === 'extras') {
+              const extrasActive =
+                active === 'chart' || active === 'chart-edit' || active === 'chat' || active === 'tiers';
+              const extraLinks = [
                 ['/chart/edit/', 'chart-edit', 'chart maker'],
+                ['/tierlist/', 'tiers', 'tier list'],
                 ['/chart/chat/', 'chat', 'chat maker'],
               ];
               return `<div class="nav-drop" data-nav-drop>
-          <button type="button" class="nav-link nav-drop-btn${chartActive ? ' is-active' : ''}" data-nav-drop-btn aria-haspopup="true" aria-expanded="false">${label} <span class="nav-caret" aria-hidden="true">▾</span></button>
+          <button type="button" class="nav-link nav-drop-btn${extrasActive ? ' is-active' : ''}" data-nav-drop-btn aria-haspopup="true" aria-expanded="false">${label} <span class="nav-caret" aria-hidden="true">▾</span></button>
           <div class="nav-drop-menu" data-nav-drop-menu role="menu" hidden>
-            ${chartLinks
+            ${extraLinks
               .map(
                 ([linkHref, linkKey, linkLabel]) =>
                   `<a class="nav-drop-link${active === linkKey ? ' is-active' : ''}" href="${linkHref}" role="menuitem"${active === linkKey ? ' aria-current="page"' : ''}>${linkLabel}</a>`

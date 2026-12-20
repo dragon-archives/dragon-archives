@@ -770,6 +770,11 @@ button.tag:hover,
 .nav-caret {
   font-size: 0.72em;
   line-height: 1;
+  transition: transform 0.15s ease;
+}
+
+.nav-drop-btn[aria-expanded="true"] .nav-caret {
+  transform: rotate(180deg);
 }
 
 .nav-drop-menu {

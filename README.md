@@ -178,7 +178,7 @@ Link to other OCs with `[[slug|Label]]` or `[[Name]]` inside any chapter, post, 
 
 ## Relationship chart
 
-The chart maker is at `/chart/edit/`. The old `/chart/` address takes you straight there. The **chart** drop-down in the top bar has **chart maker** and **chat maker**. Charts show wiki characters as cards with their portrait, name, wiki page link, and an optional subtitle (like nationality or role). Colored arrows show how characters know each other. Groups draw a soft color slime shape that joins each member to the group's center, and the group name pill sits above the chart.
+The chart maker is at `/chart/edit/`. The old `/chart/` address takes you straight there. The **extras** drop-down in the top bar has **chart maker**, **tier list**, and **chat maker**. Charts show wiki characters as cards with their portrait, name, wiki page link, and an optional subtitle (like nationality or role). Colored arrows show how characters know each other. Groups draw a soft color slime shape that joins each member to the group's center, and the group name pill sits above the chart.
 
 Anyone can open the chart maker and make a chart in the browser. In the editor:
 
@@ -195,7 +195,7 @@ The chart file only stores positions, groups, and arrows. Names and portraits ar
 
 ## Tier list
 
-The tier list maker is at `/tierlist/`. It uses the characters from `content/ocs/`; they show up in the unranked list with their portrait and name.
+The tier list maker is at `/tierlist/`, under the **extras** drop-down in the top bar. It uses the characters from `content/ocs/`; they show up in the unranked list with their portrait and name.
 
 - Drag a character into a tier to rank it. Drag a character between tiers to move it, or drag it back to the unranked list to remove it from the tiers.
 - Edit a tier name in its colored box, and use the color box to change its color. Press **+ add tier** to add more, up to 20 tiers. Press **✕** to remove a tier; its characters go back to the unranked list.
@@ -246,7 +246,7 @@ Press **download image** to save the current board as a PNG photo on your device
 
 ## Chat maker
 
-The fake chat maker is at `/chart/chat/`, under the **chart** drop-down in the top bar. It has two columns: **editor controls** on the left and a **live iPhone preview** on the right (stacked on mobile).
+The fake chat maker is at `/chart/chat/`, under the **extras** drop-down in the top bar. It has two columns: **editor controls** on the left and a **live iPhone preview** on the right (stacked on mobile).
 
 - **Chat setup:** switch between a 1-on-1 chat and a group chat, light or dark theme (`#FFFFFF` screen, `#007AFF` blue, `#E9E9EB` gray bubbles; dark `#000000`, `#0A84FF`, `#262629`), and iMessage blue or SMS green (`#34C759`) bubbles.
 - **Status bar:** edit the clock time, battery percentage (the battery icon fill follows it), signal bars on/off, Wi-Fi / 5G / no network icon, and Dynamic Island or standard notch.
