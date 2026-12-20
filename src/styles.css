@@ -3146,7 +3146,7 @@ a.reader-nav-btn:hover {
   font-weight: 600;
   letter-spacing: 0.06em;
   text-align: left;
-  text-transform: uppercase;
+  text-transform: capitalize;
   white-space: nowrap;
   color: var(--muted);
   background: var(--surface-2);
@@ -4137,7 +4137,7 @@ body.theme-open {
   font-weight: 600;
   letter-spacing: 0.05em;
   text-align: left;
-  text-transform: uppercase;
+  text-transform: capitalize;
   color: var(--muted);
   background: var(--surface-2);
   border-bottom: 1px solid var(--line);
@@ -4286,7 +4286,7 @@ body.theme-open {
     font-size: 0.66rem;
     font-weight: 600;
     letter-spacing: 0.05em;
-    text-transform: uppercase;
+    text-transform: capitalize;
     color: var(--muted);
   }
 
