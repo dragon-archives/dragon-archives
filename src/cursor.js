@@ -89,14 +89,14 @@
     var white = [255, 255, 255];
 
     palette = {
-      outer: rgba(mix(accent, white, 0.22), 0.78),
-      glow: rgba(accent, 0.92),
-      glowRgb: accent,
-      core: rgba(mix(accent, white, 0.84), 0.95),
+      outer: rgba(mix(secondary, white, 0.22), 0.78),
+      glow: rgba(secondary, 0.92),
+      glowRgb: secondary,
+      core: rgba(mix(secondary, white, 0.84), 0.95),
       sparkles: [
+        rgba(mix(secondary, white, 0.35), 1),
+        rgba(mix(white, secondary, 0.12), 1),
         rgba(mix(accent, white, 0.35), 1),
-        rgba(mix(white, accent, 0.1), 1),
-        rgba(mix(secondary, white, 0.3), 1),
         rgba(mix(primary, white, 0.45), 1),
       ],
     };
