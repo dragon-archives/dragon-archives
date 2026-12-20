@@ -208,7 +208,7 @@
 
   function spawnHeart(x, y, delay) {
     var heart = document.createElement('span');
-    heart.className = 'shimeji-heart';
+    heart.className = 'pet-heart';
     heart.setAttribute('data-shimeji-heart', '');
     heart.setAttribute('aria-hidden', 'true');
     x = clamp(x, 12, Math.max(12, viewW - 12));

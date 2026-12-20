@@ -1,7 +1,8 @@
-// Neko: a small pixel cat that chases the mouse cursor.
-// Uses a Bengal-pattern recolor of the oneko-layout sprite sheet (8x4 grid
-// of 32px cells) from crgimenes/neko (BSD-2-Clause, see
-// assets/images/neko-bengal.LICENSE.txt).
+// Neko: a small pixel cat that mostly chases the mouse cursor.
+// It takes short wander breaks now and then, and shows pixel hearts when the
+// pointer rubs its head. Uses a Bengal-pattern recolor of the oneko-layout
+// sprite sheet (8x4 grid of 32px cells) from crgimenes/neko (BSD-2-Clause,
+// see assets/images/neko-bengal.LICENSE.txt).
 // Touch-only devices and reduced-motion users get no cat.
 
 (function () {
@@ -16,9 +17,12 @@
   var SHEET_URL = '/assets/images/neko-bengal.png';
   var SIZE = 48;
   var SPEED = 190;
+  var WANDER_SPEED = 72;
   var STOP_DISTANCE = 46;
   var HALF_SECTOR = 22.5;
   var TURN_HYSTERESIS = 3;
+  var RUB_TRIGGER = 48;
+  var RUB_COOLDOWN = 900;
   var DIRECTIONS = ['right', 'downright', 'down', 'downleft', 'left', 'upleft', 'up', 'upright'];
 
   // Column and row of each frame in the 8x4 sheet (32px cells).
@@ -52,7 +56,19 @@
   var hasMouse = false;
   var direction = '';
   var spriteName = '';
+  var mode = 'follow';
   var idleStart = 0;
+  var targetX = 24;
+  var targetY = posY;
+  var wanderPhase = '';
+  var wanderUntil = 0;
+  var wanderPauseUntil = 0;
+  var wanderReadyAt = 0;
+  var lastRubX = null;
+  var lastRubT = 0;
+  var rubEnergy = 0;
+  var rubCooldownUntil = 0;
+  var petHoldUntil = 0;
   var lastT = 0;
   var rafId = 0;
   var active = true;
@@ -63,6 +79,10 @@
 
   function clamp(value, low, high) {
     return Math.min(Math.max(value, low), high);
+  }
+
+  function rand(min, max) {
+    return min + Math.random() * (max - min);
   }
 
   function angularDistance(a, b) {
@@ -101,7 +121,122 @@
     return Math.floor(elapsed / 800) % 2 ? 'sleep2' : 'sleep1';
   }
 
+  function overHead(x, y) {
+    return (
+      x >= posX + 4 &&
+      x <= posX + SIZE - 4 &&
+      y >= posY - 4 &&
+      y <= posY + SIZE * 0.62
+    );
+  }
+
+  function pickWanderTarget() {
+    var maxX = Math.max(0, viewW - SIZE);
+    var maxY = Math.max(0, viewH - SIZE);
+    var minX = Math.min(14, maxX);
+    var minY = Math.min(14, maxY);
+    var spanX = Math.max(0, maxX - minX * 2);
+    var spanY = Math.max(0, maxY - minY * 2);
+    for (var i = 0; i < 6; i++) {
+      targetX = minX + Math.random() * spanX;
+      targetY = minY + Math.random() * spanY;
+      var dx = targetX - posX;
+      var dy = targetY - posY;
+      if (dx * dx + dy * dy > 70 * 70) break;
+    }
+    targetX = clamp(targetX, 0, maxX);
+    targetY = clamp(targetY, 0, maxY);
+  }
+
+  function startWanderBreak(now) {
+    mode = 'wander';
+    wanderPhase = 'walk';
+    wanderUntil = now + rand(4000, 8000);
+    wanderReadyAt = now + rand(20000, 42000);
+    pickWanderTarget();
+  }
+
+  function spawnHeart(x, y, delay) {
+    var heart = document.createElement('span');
+    heart.className = 'pet-heart';
+    heart.setAttribute('data-neko-heart', '');
+    heart.setAttribute('aria-hidden', 'true');
+    x = clamp(x, 12, Math.max(12, viewW - 12));
+    y = clamp(y, 26, Math.max(26, viewH - 16));
+    var drift = rand(-14, 14);
+    if (x + drift < 12) drift = 12 - x;
+    if (x + drift > viewW - 12) drift = viewW - 12 - x;
+    var rise = Math.min(52, Math.max(10, y - 12));
+    heart.style.left = Math.round(x) + 'px';
+    heart.style.top = Math.round(y) + 'px';
+    heart.style.setProperty('--drift', drift.toFixed(1) + 'px');
+    heart.style.setProperty('--rise', rise.toFixed(1) + 'px');
+    heart.style.animationDelay = Math.round(delay) + 'ms';
+    document.body.appendChild(heart);
+    heart.addEventListener('animationend', function () {
+      if (heart.parentNode) heart.parentNode.removeChild(heart);
+    });
+  }
+
+  function burstHearts(now) {
+    var headX = posX + SIZE / 2;
+    var headY = posY + 8;
+    for (var i = 0; i < 5; i++) {
+      spawnHeart(headX + rand(-16, 16), headY + rand(-2, 6) - i * 3, i * 130 + rand(0, 40));
+    }
+    petHoldUntil = now + 900;
+  }
+
   function update(now, dt) {
+    if (now < petHoldUntil || (hasMouse && overHead(mouseX, mouseY))) {
+      setSprite('awake');
+      if (mode === 'follow') {
+        if (idleStart) {
+          idleStart += dt * 1000;
+          wanderReadyAt += dt * 1000;
+        }
+      } else {
+        wanderUntil += dt * 1000;
+        wanderPauseUntil += dt * 1000;
+        wanderReadyAt += dt * 1000;
+      }
+      renderPosition();
+      return;
+    }
+
+    var maxX = Math.max(0, viewW - SIZE);
+    var maxY = Math.max(0, viewH - SIZE);
+
+    if (mode === 'wander') {
+      if (now >= wanderUntil) {
+        mode = 'follow';
+        idleStart = now;
+      } else if (wanderPhase === 'walk') {
+        var wdx = targetX - posX;
+        var wdy = targetY - posY;
+        var wdist = Math.sqrt(wdx * wdx + wdy * wdy);
+        if (wdist <= 2) {
+          wanderPhase = 'wait';
+          wanderPauseUntil = now + rand(450, 1300);
+          setSprite('awake');
+        } else {
+          var wstep = Math.min(WANDER_SPEED * dt, wdist);
+          posX = clamp(posX + (wdx / wdist) * wstep, 0, maxX);
+          posY = clamp(posY + (wdy / wdist) * wstep, 0, maxY);
+          var wangle = ((Math.atan2(wdy, wdx) * 180 / Math.PI) + 360) % 360;
+          direction = pickDirection(wangle, direction);
+          setSprite(direction + (Math.floor(now / 150) % 2 ? '1' : '2'));
+        }
+      } else if (now >= wanderPauseUntil) {
+        wanderPhase = 'walk';
+        pickWanderTarget();
+      } else {
+        setSprite('awake');
+      }
+      renderPosition();
+      return;
+    }
+
     var centerX = posX + SIZE / 2;
     var centerY = posY + SIZE / 2;
     var dx = mouseX - centerX;
@@ -113,12 +248,25 @@
       var angle = ((Math.atan2(dy, dx) * 180 / Math.PI) + 360) % 360;
       direction = pickDirection(angle, direction);
       var step = Math.min(SPEED * dt, distance);
-      posX = clamp(posX + (dx / distance) * step, 0, Math.max(0, viewW - SIZE));
-      posY = clamp(posY + (dy / distance) * step, 0, Math.max(0, viewH - SIZE));
+      posX = clamp(posX + (dx / distance) * step, 0, maxX);
+      posY = clamp(posY + (dy / distance) * step, 0, maxY);
       setSprite(direction + (Math.floor(now / 140) % 2 ? '1' : '2'));
     } else {
-      if (!idleStart) idleStart = now;
-      setSprite(idleSprite(now - idleStart));
+      if (!idleStart) {
+        idleStart = now;
+        if (wanderReadyAt < now + 5000) wanderReadyAt = now + rand(12000, 24000);
+      }
+      if (now >= wanderReadyAt) {
+        if (Math.random() < 0.65) {
+          startWanderBreak(now);
+          setSprite('awake');
+        } else {
+          wanderReadyAt = now + rand(5000, 11000);
+          setSprite(idleSprite(now - idleStart));
+        }
+      } else {
+        setSprite(idleSprite(now - idleStart));
+      }
     }
 
     renderPosition();
@@ -141,13 +289,42 @@
     mouseX = x;
     mouseY = y;
     hasMouse = true;
+
+    var now = nowMs();
+    if (!overHead(x, y)) {
+      lastRubX = null;
+      rubEnergy = 0;
+      return;
+    }
+    if (lastRubX !== null && now - lastRubT < 260) {
+      var moved = Math.abs(x - lastRubX);
+      if (moved >= 0.8) rubEnergy += Math.min(moved, 16);
+    }
+    lastRubX = x;
+    lastRubT = now;
+
+    if (rubEnergy >= RUB_TRIGGER && now >= rubCooldownUntil) {
+      rubEnergy = 0;
+      rubCooldownUntil = now + RUB_COOLDOWN;
+      burstHearts(now);
+    }
+  }
+
+  function releasePointer() {
+    hasMouse = false;
+    lastRubX = null;
+    rubEnergy = 0;
   }
 
   function onResize() {
     viewW = window.innerWidth || document.documentElement.clientWidth || 1;
     viewH = window.innerHeight || document.documentElement.clientHeight || 1;
-    posX = clamp(posX, 0, Math.max(0, viewW - SIZE));
-    posY = clamp(posY, 0, Math.max(0, viewH - SIZE));
+    var maxX = Math.max(0, viewW - SIZE);
+    var maxY = Math.max(0, viewH - SIZE);
+    posX = clamp(posX, 0, maxX);
+    posY = clamp(posY, 0, maxY);
+    targetX = clamp(targetX, 0, maxX);
+    targetY = clamp(targetY, 0, maxY);
     renderPosition();
   }
 
@@ -159,7 +336,13 @@
       rafId = 0;
     }
     window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('blur', releasePointer);
     window.removeEventListener('resize', onResize);
+    document.documentElement.removeEventListener('mouseleave', releasePointer);
+    var hearts = document.querySelectorAll('[data-neko-heart]');
+    for (var i = 0; i < hearts.length; i++) {
+      if (hearts[i].parentNode) hearts[i].parentNode.removeChild(hearts[i]);
+    }
     if (cat.parentNode) cat.parentNode.removeChild(cat);
   }
 
@@ -167,9 +350,14 @@
   renderPosition();
   setSprite('awake');
   idleStart = nowMs();
+  wanderReadyAt = idleStart + rand(12000, 24000);
+  targetX = posX;
+  targetY = posY;
 
   window.addEventListener('pointermove', onMove, { passive: true });
+  window.addEventListener('blur', releasePointer);
   window.addEventListener('resize', onResize);
+  document.documentElement.addEventListener('mouseleave', releasePointer);
 
   if (reducedMotion.addEventListener) {
     reducedMotion.addEventListener('change', function (event) {
