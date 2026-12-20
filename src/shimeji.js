@@ -1,6 +1,7 @@
 // Shimeji: a second, darker Bengal cat that wanders around the page.
-// It walks, idles, grooms, sleeps, climbs the side edges, and shows pixel
-// hearts when the pointer rubs its head. Same oneko-layout sprite sheet style
+// It walks, idles, grooms, sleeps, climbs the side edges, sometimes rolls
+// onto its back, and shows pixel hearts when the pointer rubs its head or
+// belly. Same oneko-layout sprite sheet style
 // as neko.js (BSD-2-Clause, see assets/images/neko-bengal.LICENSE.txt).
 // Touch-only devices and reduced-motion users get no shimeji.
 
@@ -40,7 +41,8 @@
     sleep1: [2, 0], sleep2: [2, 1],
     yawn1: [3, 2], yawn2: [3, 3],
     scratch1: [5, 0], scratch2: [6, 0],
-    wash: [7, 0]
+    wash: [7, 0],
+    belly1: [2, 2], belly2: [2, 3]
   };
 
   function nowMs() {
@@ -78,6 +80,7 @@
   var climbUntil = 0;
   var followReadyAt = 0;
   var followUntil = 0;
+  var bellyUntil = 0;
   var pointerX = 0;
   var pointerY = 0;
   var hasPointer = false;
@@ -121,8 +124,10 @@
     cat.style.backgroundPosition = (-cell[0] * SIZE) + 'px ' + (-cell[1] * SIZE) + 'px';
   }
 
-  function renderPosition() {
-    cat.style.transform = 'translate3d(' + Math.round(posX) + 'px, ' + Math.round(posY) + 'px, 0)';
+  function renderPosition(rotation) {
+    var value = 'translate3d(' + Math.round(posX) + 'px, ' + Math.round(posY) + 'px, 0)';
+    if (rotation) value += ' rotate(' + rotation.toFixed(1) + 'deg)';
+    cat.style.transform = value;
   }
 
   function idleSprite(elapsed) {
@@ -184,6 +189,11 @@
     followUntil = now + rand(4500, 9500);
   }
 
+  function startBelly(now) {
+    mode = 'belly';
+    bellyUntil = now + rand(5500, 9000);
+  }
+
   function chooseNextAction(now) {
     if (hasPointer && now >= followReadyAt) {
       if (Math.random() < 0.65) {
@@ -193,7 +203,9 @@
       }
       followReadyAt = now + rand(4000, 10000);
     }
-    if (Math.random() < 0.38) startClimb();
+    var pick = Math.random();
+    if (pick < 0.28) startBelly(now);
+    else if (pick < 0.60) startClimb();
     else startWander();
   }
 
@@ -203,6 +215,15 @@
       x <= posX + SIZE - 4 &&
       y >= posY - 4 &&
       y <= posY + SIZE * 0.62
+    );
+  }
+
+  function overBelly(x, y) {
+    return (
+      x >= posX + SIZE * 0.2 &&
+      x <= posX + SIZE * 0.8 &&
+      y >= posY + SIZE * 0.42 &&
+      y <= posY + SIZE * 0.94
     );
   }
 
@@ -228,18 +249,23 @@
     });
   }
 
-  function burstHearts(now) {
-    var headX = posX + SIZE / 2;
-    var headY = posY + 8;
+  function burstHearts(now, centerX, centerY) {
     for (var i = 0; i < 5; i++) {
-      spawnHeart(headX + rand(-16, 16), headY + rand(-2, 6) - i * 3, i * 130 + rand(0, 40));
+      spawnHeart(centerX + rand(-16, 16), centerY + rand(-2, 6) - i * 3, i * 130 + rand(0, 40));
     }
     petHoldUntil = now + 900;
   }
 
   function update(now, dt) {
-    var paused = now < petHoldUntil || (hasPointer && overHead(pointerX, pointerY));
-    if (paused) {
+    var inBelly = mode === 'belly';
+    var hovering = hasPointer && (inBelly ? overBelly(pointerX, pointerY) : overHead(pointerX, pointerY));
+    if (now < petHoldUntil || hovering) {
+      if (inBelly) {
+        setSprite('belly2');
+        bellyUntil += dt * 1000;
+        renderPosition(0);
+        return;
+      }
       setSprite('awake');
       if (mode === 'idle') {
         idleStart += dt * 1000;
@@ -248,6 +274,8 @@
       renderPosition();
       return;
     }
+
+    var tilt = 0;
 
     if (mode === 'idle') {
       setSprite(idleSprite(now - idleStart));
@@ -315,9 +343,17 @@
           setSprite(direction + (Math.floor(now / 190) % 2 ? '1' : '2'));
         }
       }
+    } else if (mode === 'belly') {
+      if (now >= bellyUntil) {
+        beginIdle(now);
+        setSprite('awake');
+      } else {
+        tilt = Math.sin(now / 260) * 6;
+        setSprite(Math.floor(now / 420) % 2 ? 'belly2' : 'belly1');
+      }
     }
 
-    renderPosition();
+    renderPosition(tilt);
   }
 
   function frame(now) {
@@ -339,7 +375,9 @@
     hasPointer = true;
 
     var now = nowMs();
-    if (!overHead(x, y)) {
+    var inBelly = mode === 'belly';
+    var onPet = inBelly ? overBelly(x, y) : overHead(x, y);
+    if (!onPet) {
       lastRubX = null;
       rubEnergy = 0;
       return;
@@ -355,7 +393,12 @@
     if (rubEnergy >= RUB_TRIGGER && now >= rubCooldownUntil) {
       rubEnergy = 0;
       rubCooldownUntil = now + RUB_COOLDOWN;
-      burstHearts(now);
+      if (inBelly) {
+        bellyUntil = Math.max(bellyUntil, now + 1500);
+        burstHearts(now, posX + SIZE / 2, posY + SIZE * 0.6);
+      } else {
+        burstHearts(now, posX + SIZE / 2, posY + 8);
+      }
     }
   }
 
