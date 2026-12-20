@@ -2896,7 +2896,7 @@
           );
         });
         if (!items.length) return '';
-        var heading = kind === 'gimmicks' ? 'gimmicks' : 'hissatsu';
+        var heading = kind === 'gimmicks' ? 'Gimmicks' : 'Hissatsu';
         var rows = items
           .map(function (item) {
             var type = trimOcMoveText(item.type);

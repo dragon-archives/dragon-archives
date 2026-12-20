@@ -1132,7 +1132,7 @@ function renderOcMoves(kind, rows) {
     (row) => row && (row.type || row.image || row.name || row.element || row.description)
   );
   if (!items.length) return '';
-  const heading = kind === 'gimmicks' ? 'gimmicks' : 'hissatsu';
+  const heading = kind === 'gimmicks' ? 'Gimmicks' : 'Hissatsu';
   const body = items
     .map((row) => {
       const typeIcon = moveTypeIcon(kind, row.type);
