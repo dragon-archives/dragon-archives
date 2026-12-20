@@ -291,7 +291,7 @@
 
       '<div class="chat-block">' +
       '<div class="chat-block-head"><span class="chat-block-title">messages</span><span class="chat-block-note">click any bubble in the preview to edit it</span></div>' +
-      '<p class="compose-hint">Each row can be text, a photo, a voice note, a typing indicator, a centered timestamp, or a centered system message. Receipts show under sent bubbles only.</p>' +
+      '<p class="compose-hint">Each row can be text, a photo, a voice note, a typing indicator, a centered timestamp, or a centered system message. Receipts show under sent bubbles only. Hold a row\'s drag handle to reorder.</p>' +
       '<ul class="chat-rows" data-chat-rows hidden></ul>' +
       '<div class="chat-rows-empty" data-chat-rows-empty><p>No messages yet. Add a person, then press <strong>+ message</strong>.</p></div>' +
       '<div class="chat-add-row">' +
@@ -694,12 +694,11 @@
   }
 
   function rowToolsHtml(msg, index) {
-    var first = index === 0;
-    var last = index === state.messages.length - 1;
     return (
       '<span class="chat-row-tools">' +
-      '<button type="button" class="chat-row-tool" data-chat-msg-move="up" data-chat-msg-id="' + esc(msg.id) + '" title="Move up" aria-label="Move message up"' + (first ? ' disabled' : '') + '>↑</button>' +
-      '<button type="button" class="chat-row-tool" data-chat-msg-move="down" data-chat-msg-id="' + esc(msg.id) + '" title="Move down" aria-label="Move message down"' + (last ? ' disabled' : '') + '>↓</button>' +
+      '<button type="button" class="chat-row-tool chat-row-handle" data-chat-msg-drag="' + esc(msg.id) + '" title="Hold and drag to reorder" aria-label="Reorder message ' + (index + 1) + '. Hold and drag, or use arrow keys.">' +
+      '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><path d="M1.5 3h9M1.5 6h9M1.5 9h9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>' +
+      '</button>' +
       '<button type="button" class="chat-row-remove" data-chat-msg-remove="' + esc(msg.id) + '" title="Delete" aria-label="Delete message">✕</button>' +
       '</span>'
     );
@@ -883,6 +882,213 @@
     renderRows();
     renderPreview();
     renderInspector();
+  }
+
+  /* ---------- drag to reorder message rows ---------- */
+
+  var rowDrag = null;
+  var ROW_DRAG_HOLD_MS = 180;
+  var ROW_DRAG_TOLERANCE = 6;
+
+  function rowDragStopListeners() {
+    window.removeEventListener('pointermove', onRowDragMove);
+    window.removeEventListener('pointerup', onRowDragEnd);
+    window.removeEventListener('pointercancel', onRowDragCancel);
+  }
+
+  function rowDragUpdateSlot(clientY) {
+    if (!rowDrag || !rowDrag.active) return;
+    var list = rowDrag.row.parentNode;
+    var ph = rowDrag.placeholder;
+    if (!list || !ph) return;
+    var before = null;
+    var kids = list.children;
+    for (var i = 0; i < kids.length; i++) {
+      var el = kids[i];
+      if (el === ph || el === rowDrag.row || !el.classList.contains('chat-row')) continue;
+      var rect = el.getBoundingClientRect();
+      if (clientY < rect.top + rect.height / 2) {
+        before = el;
+        break;
+      }
+    }
+    if (before) {
+      if (ph.nextSibling !== before) list.insertBefore(ph, before);
+    } else if (ph !== list.lastElementChild) {
+      list.appendChild(ph);
+    }
+  }
+
+  function rowDragAutoScroll() {
+    if (!rowDrag || !rowDrag.active) return;
+    var edge = 72;
+    var speed = 0;
+    if (rowDrag.lastY < edge) speed = -Math.ceil((edge - rowDrag.lastY) / 5);
+    else if (rowDrag.lastY > window.innerHeight - edge) speed = Math.ceil((rowDrag.lastY - (window.innerHeight - edge)) / 5);
+    if (speed) {
+      var scrollBefore = window.scrollY;
+      window.scrollBy(0, Math.max(-16, Math.min(16, speed)));
+      if (window.scrollY !== scrollBefore) {
+        rowDrag.row.style.top = (rowDrag.lastY - rowDrag.grabOffsetY) + 'px';
+        rowDragUpdateSlot(rowDrag.lastY);
+      }
+    }
+    rowDrag.raf = window.requestAnimationFrame(rowDragAutoScroll);
+  }
+
+  function activateRowDrag() {
+    if (!rowDrag || rowDrag.active) return;
+    rowDrag.timer = null;
+    var row = rowDrag.row;
+    var handle = rowDrag.handle;
+    var list = row.parentNode;
+    if (!list) return;
+    var rect = row.getBoundingClientRect();
+    rowDrag.grabOffsetY = rowDrag.lastY - rect.top;
+    var ph = document.createElement('li');
+    ph.className = 'chat-row-placeholder';
+    ph.setAttribute('aria-hidden', 'true');
+    ph.style.height = rect.height + 'px';
+    list.insertBefore(ph, row);
+    rowDrag.placeholder = ph;
+    rowDrag.active = true;
+    handle.classList.remove('is-pressing');
+    handle.classList.add('is-dragging');
+    row.classList.add('chat-row--dragging');
+    row.style.position = 'fixed';
+    row.style.left = rect.left + 'px';
+    row.style.top = rect.top + 'px';
+    row.style.width = rect.width + 'px';
+    row.style.margin = '0';
+    row.style.zIndex = '1000';
+    document.body.classList.add('chat-row-dragging');
+    try {
+      if (handle.setPointerCapture) handle.setPointerCapture(rowDrag.pointerId);
+    } catch (error) {}
+    if (window.requestAnimationFrame) rowDrag.raf = window.requestAnimationFrame(rowDragAutoScroll);
+  }
+
+  function startRowDrag(event) {
+    if (rowDrag) return;
+    var target = event.target;
+    var handle = target && target.closest ? target.closest('[data-chat-msg-drag]') : null;
+    if (!handle) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    var id = handle.getAttribute('data-chat-msg-drag');
+    var row = null;
+    var rows = controlsEl.querySelectorAll('[data-chat-row]');
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].getAttribute('data-chat-row') === id) {
+        row = rows[i];
+        break;
+      }
+    }
+    if (!row) return;
+    event.preventDefault();
+    try {
+      handle.focus({ preventScroll: true });
+    } catch (error) {
+      try { handle.focus(); } catch (error2) {}
+    }
+    var originalIndex = -1;
+    for (var j = 0; j < state.messages.length; j++) {
+      if (state.messages[j].id === id) {
+        originalIndex = j;
+        break;
+      }
+    }
+    rowDrag = {
+      id: id, row: row, handle: handle, pointerId: event.pointerId,
+      startX: event.clientX, startY: event.clientY, lastY: event.clientY,
+      originalIndex: originalIndex, active: false, timer: null,
+      placeholder: null, raf: 0, grabOffsetY: 0,
+    };
+    handle.classList.add('is-pressing');
+    rowDrag.timer = setTimeout(activateRowDrag, ROW_DRAG_HOLD_MS);
+    window.addEventListener('pointermove', onRowDragMove);
+    window.addEventListener('pointerup', onRowDragEnd);
+    window.addEventListener('pointercancel', onRowDragCancel);
+  }
+
+  function onRowDragMove(event) {
+    if (!rowDrag || event.pointerId !== rowDrag.pointerId) return;
+    rowDrag.lastY = event.clientY;
+    if (!rowDrag.active) {
+      if (Math.abs(event.clientX - rowDrag.startX) > ROW_DRAG_TOLERANCE ||
+          Math.abs(event.clientY - rowDrag.startY) > ROW_DRAG_TOLERANCE) {
+        if (rowDrag.timer) clearTimeout(rowDrag.timer);
+        rowDrag.timer = null;
+        rowDrag.handle.classList.remove('is-pressing');
+        rowDragStopListeners();
+        rowDrag = null;
+      }
+      return;
+    }
+    if (event.cancelable) event.preventDefault();
+    rowDrag.row.style.top = (event.clientY - rowDrag.grabOffsetY) + 'px';
+    rowDragUpdateSlot(event.clientY);
+  }
+
+  function finishRowDrag(commit) {
+    if (!rowDrag) return;
+    var drag = rowDrag;
+    rowDrag = null;
+    if (drag.timer) clearTimeout(drag.timer);
+    drag.timer = null;
+    rowDragStopListeners();
+    if (!drag.active) {
+      drag.handle.classList.remove('is-pressing');
+      return;
+    }
+    if (drag.raf) window.cancelAnimationFrame(drag.raf);
+    var list = drag.row.parentNode;
+    var ph = drag.placeholder;
+    var target = drag.originalIndex;
+    if (commit && ph && list) {
+      target = 0;
+      for (var i = 0; i < list.children.length; i++) {
+        var child = list.children[i];
+        if (child === ph) break;
+        if (child !== drag.row && child.classList.contains('chat-row')) target++;
+      }
+    }
+    try {
+      if (drag.handle.releasePointerCapture && drag.handle.hasPointerCapture && drag.handle.hasPointerCapture(drag.pointerId)) {
+        drag.handle.releasePointerCapture(drag.pointerId);
+      }
+    } catch (error) {}
+    drag.handle.classList.remove('is-dragging', 'is-pressing');
+    drag.row.classList.remove('chat-row--dragging');
+    drag.row.removeAttribute('style');
+    if (ph && ph.parentNode) ph.parentNode.removeChild(ph);
+    document.body.classList.remove('chat-row-dragging');
+    if (!commit || drag.originalIndex < 0) return;
+    if (target > state.messages.length - 1) target = state.messages.length - 1;
+    if (target < 0) target = 0;
+    if (target === drag.originalIndex) return;
+    var moved = state.messages.splice(drag.originalIndex, 1)[0];
+    state.messages.splice(target, 0, moved);
+    setMsg('');
+    renderRows();
+    renderPreview();
+    renderInspector();
+    var nextHandle = controlsEl.querySelector('[data-chat-msg-drag="' + drag.id + '"]');
+    if (nextHandle) {
+      try { nextHandle.focus({ preventScroll: true }); } catch (error) {
+        try { nextHandle.focus(); } catch (error2) {}
+      }
+    }
+  }
+
+  function onRowDragEnd(event) {
+    if (!rowDrag || event.pointerId !== rowDrag.pointerId) return;
+    if (event.cancelable) event.preventDefault();
+    finishRowDrag(true);
+  }
+
+  function onRowDragCancel(event) {
+    if (!rowDrag || event.pointerId !== rowDrag.pointerId) return;
+    finishRowDrag(false);
   }
 
   function setMessageKind(msg, kind) {
@@ -2198,6 +2404,26 @@
   /* ---------- events ---------- */
 
   function bindEvents() {
+    controlsEl.addEventListener('pointerdown', startRowDrag);
+    controlsEl.addEventListener('contextmenu', function (event) {
+      var target = event.target;
+      if (target && target.closest && target.closest('[data-chat-msg-drag]')) event.preventDefault();
+    });
+    controlsEl.addEventListener('keydown', function (event) {
+      var target = event.target;
+      var handle = target && target.closest ? target.closest('[data-chat-msg-drag]') : null;
+      if (!handle) return;
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      if (rowDrag) return;
+      event.preventDefault();
+      var handleId = handle.getAttribute('data-chat-msg-drag');
+      moveMessage(handleId, event.key === 'ArrowUp' ? 'up' : 'down');
+      var nextHandle = controlsEl.querySelector('[data-chat-msg-drag="' + handleId + '"]');
+      if (nextHandle) {
+        try { nextHandle.focus({ preventScroll: true }); } catch (error) {}
+      }
+    });
+
     controlsEl.addEventListener('click', function (event) {
       var target = event.target;
       if (!target || !target.closest) return;
@@ -2254,11 +2480,6 @@
       var addBtn = target.closest('[data-chat-add-kind]');
       if (addBtn) {
         addMessage(addBtn.getAttribute('data-chat-add-kind'));
-        return;
-      }
-      var moveBtn = target.closest('[data-chat-msg-move]');
-      if (moveBtn) {
-        if (!moveBtn.disabled) moveMessage(moveBtn.getAttribute('data-chat-msg-id'), moveBtn.getAttribute('data-chat-msg-move'));
         return;
       }
       var removeMsgBtn = target.closest('[data-chat-msg-remove]');
