@@ -8920,6 +8920,8 @@ html.player-open .player-vinyl .player-disc {
 }
 
 .chat-builder .chat-msg-avatar {
+  position: relative;
+  z-index: 4;
   display: flex;
   flex: none;
   align-items: center;
