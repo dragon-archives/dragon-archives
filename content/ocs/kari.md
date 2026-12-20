@@ -3,7 +3,7 @@ name: Kari
 kind: oc
 creator: zay
 story: inabikari-storm
-portrait: /assets/images/kari.png
+portrait: /assets/images/kari.webp
 ---
 
 ## Appearance

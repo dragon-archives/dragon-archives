@@ -3,7 +3,7 @@ name: Fulmer
 kind: oc
 creator: zay
 story: inabikari-storm
-portrait: /assets/images/fulmer.png
+portrait: /assets/images/fulmer.webp
 ---
 
 ## Appearance

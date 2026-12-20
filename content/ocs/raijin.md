@@ -3,7 +3,7 @@ name: Raijin
 kind: oc
 creator: zay
 story: inabikari-storm
-portrait: /assets/images/raijin.png
+portrait: /assets/images/raijin.webp
 ---
 
 ## Appearance

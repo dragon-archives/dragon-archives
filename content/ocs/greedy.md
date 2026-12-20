@@ -3,7 +3,7 @@ name: Greedy
 kind: oc
 creator: zay
 story: inabikari-storm
-portrait: /assets/images/greedy.png
+portrait: /assets/images/greedy.webp
 ---
 
 ## Appearance

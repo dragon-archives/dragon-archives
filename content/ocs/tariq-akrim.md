@@ -15,7 +15,7 @@ element: Mountain
 team: Zenith
 homeplace: Morocco
 story: inazuma-eleven-journey-of-atlas
-portrait: /assets/images/tariq-akrim-2.png
+portrait: /assets/images/tariq-akrim-2.webp
 artist: Rue
 short: "What's a social media?"
 tags: [atlas]

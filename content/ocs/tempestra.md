@@ -3,7 +3,7 @@ name: Tempestra
 kind: oc
 creator: zay
 story: inabikari-storm
-portrait: /assets/images/tempestra.png
+portrait: /assets/images/tempestra.webp
 ---
 
 ## Appearance

@@ -3,7 +3,7 @@ name: Rendo
 kind: oc
 creator: zay
 story: inabikari-storm
-portrait: /assets/images/rendo.png
+portrait: /assets/images/rendo.webp
 ---
 
 ## Appearance

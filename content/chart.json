@@ -1,14 +1,7 @@
 {
   "width": 1300,
   "height": 850,
-  "nodes": [
-    {
-      "slug": "tariq-akrim",
-      "x": 350,
-      "y": 255,
-      "note": ""
-    }
-  ],
+  "nodes": [],
   "groups": [],
   "links": []
 }

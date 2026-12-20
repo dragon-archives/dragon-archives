@@ -4,7 +4,7 @@ kind: oc
 creator: zay
 role: The Aurora Tactician
 story: inabikari-storm
-portrait: /assets/images/ken.png
+portrait: /assets/images/ken.webp
 ---
 
 ## Appearance

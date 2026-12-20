@@ -3,7 +3,7 @@ name: Phoenix
 kind: oc
 creator: zay
 story: inabikari-storm
-portrait: /assets/images/phoenix.png
+portrait: /assets/images/phoenix.webp
 ---
 
 ## Appearance

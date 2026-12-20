@@ -3,7 +3,7 @@ name: Wyvern
 kind: oc
 creator: zay
 story: inabikari-storm
-portrait: /assets/images/wyvern.png
+portrait: /assets/images/wyvern.webp
 ---
 
 ## Appearance

@@ -3,7 +3,7 @@ name: Anubis
 kind: oc
 creator: zay
 story: inabikari-storm
-portrait: /assets/images/anubis.png
+portrait: /assets/images/anubis.webp
 ---
 
 ## Appearance

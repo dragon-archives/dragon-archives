@@ -3,7 +3,7 @@ name: Shark
 kind: oc
 creator: zay
 story: inabikari-storm
-portrait: /assets/images/shark.png
+portrait: /assets/images/shark.webp
 ---
 
 ## Appearance

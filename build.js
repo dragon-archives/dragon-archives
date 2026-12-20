@@ -704,6 +704,26 @@ export function build({ quiet = false } = {}) {
     writeFileSync(full, page.html);
   }
 
+  // robots.txt and a simple sitemap for search engines.
+  const siteUrl = 'https://drakonverse.nekoweb.org';
+  writeFileSync(
+    join(DIST, 'robots.txt'),
+    `User-agent: *\nAllow: /\nSitemap: ${siteUrl}/sitemap.xml\n`
+  );
+  const sitemapUrls = pages
+    .filter((page) => page.path !== 'compose/index.html' && page.path !== 'chart/index.html' && !page.path.startsWith('chart/'))
+    .map((page) =>
+      page.path === 'index.html'
+        ? `${siteUrl}/`
+        : `${siteUrl}/${page.path.replace(/index\.html$/, '')}`
+    );
+  const sitemapXml =
+    '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    sitemapUrls.map((url) => `  <url><loc>${url.replace(/&/g, '&amp;')}</loc></url>`).join('\n') +
+    '\n</urlset>\n';
+  writeFileSync(join(DIST, 'sitemap.xml'), sitemapXml);
+
   if (!quiet) {
     console.log(`built ${pages.length} pages into dist/`);
     console.log(

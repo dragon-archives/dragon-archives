@@ -3,7 +3,7 @@ name: Rin
 kind: oc
 creator: zay
 story: inabikari-storm
-portrait: /assets/images/rin.png
+portrait: /assets/images/rin.webp
 ---
 
 ## Appearance

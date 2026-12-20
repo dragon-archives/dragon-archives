@@ -3,7 +3,7 @@ name: Amatsu
 kind: oc
 creator: zay
 story: inabikari-storm
-portrait: /assets/images/amatsu.png
+portrait: /assets/images/amatsu.webp
 ---
 
 ## Appearance

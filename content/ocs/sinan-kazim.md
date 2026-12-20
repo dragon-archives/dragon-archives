@@ -4,7 +4,7 @@ kind: oc
 creator: zay
 pronouns: He/Him
 story: inazuma-eleven-journey-of-atlas
-portrait: /assets/images/sinan-kazim.png
+portrait: /assets/images/sinan-kazim.webp
 gallery: [post:2026-12-19-sinan-kazim]
 gallery_captions:
   - The only time Sinan looks acceptably cool

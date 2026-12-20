@@ -4,7 +4,7 @@ kind: oc
 creator: zay
 pronouns: she/her
 story: inabikari-storm
-portrait: /assets/images/elira-dervishi.png
+portrait: /assets/images/elira-dervishi.webp
 ---
 
 ## Appearance

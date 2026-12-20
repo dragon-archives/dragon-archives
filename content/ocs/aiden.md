@@ -17,7 +17,7 @@ hobbies: Taking over the world
 goals: To create the new world Order
 flaws: Easily frustrated
 story: inabikari-storm
-portrait: /assets/images/aiden.png
+portrait: /assets/images/aiden.webp
 artist: Crisis
 tags: [storm, elite, oc]
 ---

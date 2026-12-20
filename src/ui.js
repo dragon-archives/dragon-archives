@@ -1626,7 +1626,7 @@ function renderChartRedirect(archive) {
     active: 'chart-edit',
     wide: true,
     head: `<meta http-equiv="refresh" content="0; url=/chart/edit/">\n  <link rel="canonical" href="/chart/edit/">\n  <script>location.replace('/chart/edit/');</script>`,
-    body: `<p class="compose-hint">Taking you to the <a href="/chart/edit/">chart maker</a>…</p>`,
+    body: `<h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">Chart maker</h1>\n  <p class="compose-hint">Taking you to the <a href="/chart/edit/">chart maker</a>…</p>`,
   });
 }
 

@@ -8,7 +8,7 @@ position: Midfielder
 element: Wind
 team: Aurora Storm
 story: inabikari-storm
-portrait: /assets/images/con.png
+portrait: /assets/images/con.webp
 short: Fight for a better football!
 ---
 

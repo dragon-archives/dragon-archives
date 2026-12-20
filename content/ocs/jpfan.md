@@ -4,7 +4,7 @@ kind: oc
 creator: zay
 role: "Shinsuke's #1 Supporter"
 story: inabikari-storm
-portrait: /assets/images/jpfan.png
+portrait: /assets/images/jpfan.webp
 ---
 
 ## Appearance

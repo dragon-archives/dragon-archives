@@ -11,9 +11,9 @@ element: Wind
 team: Aurora Storm
 friends: Drakon
 story: inabikari-storm
-portrait: /assets/images/zayn.png
+portrait: /assets/images/zayn.webp
 short: I got that Dragon in me.
-gallery: [post:2026-12-07-happy-2nd-stormversary, /assets/images/zayn-gallery-1.png, /assets/images/zayn-gallery-2.png]
+gallery: [post:2026-12-07-happy-2nd-stormversary, /assets/images/zayn-gallery-1.webp, /assets/images/zayn-gallery-2.webp]
 gallery_captions:
   - "squish drakon more, zayn"
   - yay

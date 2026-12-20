@@ -4,7 +4,7 @@ kind: oc
 creator: zay
 role: The False Sun
 story: inabikari-storm
-portrait: /assets/images/amateris.png
+portrait: /assets/images/amateris.webp
 ---
 
 ## Appearance
