@@ -2042,7 +2042,7 @@
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
         y += item.h;
-        return;
+        continue;
       }
       var m = item.m;
       var isRight = m.side === 'right';
