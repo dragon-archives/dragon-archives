@@ -28,7 +28,7 @@
   var PAD = 14;
   var HALF_SECTOR = 22.5;
   var TURN_HYSTERESIS = 3;
-  var RUB_TRIGGER = 48;
+  var RUB_TRIGGER = 16;
   var RUB_COOLDOWN = 900;
   var REST_MARGIN = 22;
   var REST_ZONE_W = 190;
