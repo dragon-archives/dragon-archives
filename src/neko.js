@@ -16,7 +16,7 @@
 
   var SHEET_URL = '/assets/images/neko-bengal.png';
   var SIZE = 48;
-  var SPEED = 190;
+  var SPEED = 100;
   var WANDER_SPEED = 72;
   var STOP_DISTANCE = 46;
   var HALF_SECTOR = 22.5;
