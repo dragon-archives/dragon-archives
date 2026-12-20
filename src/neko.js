@@ -1,7 +1,6 @@
 // Neko: a small pixel cat that mostly chases the mouse cursor.
-// It takes short wander breaks now and then, sometimes rolls onto its back,
-// and shows pixel hearts when the pointer rubs its head or belly. Uses a
-// Bengal-pattern recolor of the oneko-layout
+// It takes short wander breaks now and then, and shows pixel hearts when the
+// pointer rubs its head. Uses a Bengal-pattern recolor of the oneko-layout
 // sprite sheet (8x4 grid of 32px cells) from crgimenes/neko (BSD-2-Clause,
 // see assets/images/neko-bengal.LICENSE.txt).
 // Touch-only devices and reduced-motion users get no cat.
@@ -40,8 +39,7 @@
     sleep1: [2, 0], sleep2: [2, 1],
     yawn1: [3, 2], yawn2: [3, 3],
     scratch1: [5, 0], scratch2: [6, 0],
-    wash: [7, 0],
-    belly1: [2, 2], belly2: [2, 3]
+    wash: [7, 0]
   };
 
   var cat = document.createElement('div');
@@ -66,7 +64,6 @@
   var wanderUntil = 0;
   var wanderPauseUntil = 0;
   var wanderReadyAt = 0;
-  var bellyUntil = 0;
   var lastRubX = null;
   var lastRubT = 0;
   var rubEnergy = 0;
@@ -112,10 +109,8 @@
     cat.style.backgroundPosition = (-cell[0] * SIZE) + 'px ' + (-cell[1] * SIZE) + 'px';
   }
 
-  function renderPosition(rotation) {
-    var value = 'translate3d(' + Math.round(posX) + 'px, ' + Math.round(posY) + 'px, 0)';
-    if (rotation) value += ' rotate(' + rotation.toFixed(1) + 'deg)';
-    cat.style.transform = value;
+  function renderPosition() {
+    cat.style.transform = 'translate3d(' + Math.round(posX) + 'px, ' + Math.round(posY) + 'px, 0)';
   }
 
   function idleSprite(elapsed) {
@@ -132,15 +127,6 @@
       x <= posX + SIZE - 4 &&
       y >= posY - 4 &&
       y <= posY + SIZE * 0.62
-    );
-  }
-
-  function overBelly(x, y) {
-    return (
-      x >= posX + SIZE * 0.2 &&
-      x <= posX + SIZE * 0.8 &&
-      y >= posY + SIZE * 0.42 &&
-      y <= posY + SIZE * 0.94
     );
   }
 
@@ -170,12 +156,6 @@
     pickWanderTarget();
   }
 
-  function startBellyBreak(now) {
-    mode = 'belly';
-    bellyUntil = now + rand(5500, 9000);
-    wanderReadyAt = now + rand(20000, 42000);
-  }
-
   function spawnHeart(x, y, delay) {
     var heart = document.createElement('span');
     heart.className = 'pet-heart';
@@ -198,25 +178,17 @@
     });
   }
 
-  function burstHearts(now, centerX, centerY) {
+  function burstHearts(now) {
+    var headX = posX + SIZE / 2;
+    var headY = posY + 8;
     for (var i = 0; i < 5; i++) {
-      spawnHeart(centerX + rand(-16, 16), centerY + rand(-2, 6) - i * 3, i * 130 + rand(0, 40));
+      spawnHeart(headX + rand(-16, 16), headY + rand(-2, 6) - i * 3, i * 130 + rand(0, 40));
     }
     petHoldUntil = now + 900;
   }
 
   function update(now, dt) {
-    var inBelly = mode === 'belly';
-    var hoveringBelly = inBelly && hasMouse && overBelly(mouseX, mouseY);
-    var hoveringHead = !inBelly && hasMouse && overHead(mouseX, mouseY);
-    if (now < petHoldUntil || hoveringBelly || hoveringHead) {
-      if (inBelly) {
-        setSprite('belly2');
-        bellyUntil += dt * 1000;
-        wanderReadyAt += dt * 1000;
-        renderPosition(0);
-        return;
-      }
+    if (now < petHoldUntil || (hasMouse && overHead(mouseX, mouseY))) {
       setSprite('awake');
       if (mode === 'follow') {
         if (idleStart) {
@@ -234,21 +206,6 @@
 
     var maxX = Math.max(0, viewW - SIZE);
     var maxY = Math.max(0, viewH - SIZE);
-
-    if (mode === 'belly') {
-      if (now >= bellyUntil) {
-        mode = 'follow';
-        idleStart = now;
-        if (wanderReadyAt < now + 5000) wanderReadyAt = now + rand(12000, 24000);
-        setSprite('awake');
-        renderPosition();
-      } else {
-        var rock = Math.sin(now / 260) * 6;
-        setSprite(Math.floor(now / 420) % 2 ? 'belly2' : 'belly1');
-        renderPosition(rock);
-      }
-      return;
-    }
 
     if (mode === 'wander') {
       if (now >= wanderUntil) {
@@ -300,11 +257,7 @@
         if (wanderReadyAt < now + 5000) wanderReadyAt = now + rand(12000, 24000);
       }
       if (now >= wanderReadyAt) {
-        var pick = Math.random();
-        if (pick < 0.32) {
-          startBellyBreak(now);
-          setSprite('belly1');
-        } else if (pick < 0.65) {
+        if (Math.random() < 0.65) {
           startWanderBreak(now);
           setSprite('awake');
         } else {
@@ -338,9 +291,7 @@
     hasMouse = true;
 
     var now = nowMs();
-    var inBelly = mode === 'belly';
-    var onPet = inBelly ? overBelly(x, y) : overHead(x, y);
-    if (!onPet) {
+    if (!overHead(x, y)) {
       lastRubX = null;
       rubEnergy = 0;
       return;
@@ -355,12 +306,7 @@
     if (rubEnergy >= RUB_TRIGGER && now >= rubCooldownUntil) {
       rubEnergy = 0;
       rubCooldownUntil = now + RUB_COOLDOWN;
-      if (inBelly) {
-        bellyUntil = Math.max(bellyUntil, now + 1500);
-        burstHearts(now, posX + SIZE / 2, posY + SIZE * 0.6);
-      } else {
-        burstHearts(now, posX + SIZE / 2, posY + 8);
-      }
+      burstHearts(now);
     }
   }
 

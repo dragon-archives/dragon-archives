@@ -6371,7 +6371,6 @@ body.tierlist-dragging {
   background-repeat: no-repeat;
   background-size: 384px 192px;
   image-rendering: pixelated;
-  transform-origin: center center;
   will-change: transform;
 }
 
