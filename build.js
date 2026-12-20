@@ -256,14 +256,18 @@ function loadOcs() {
         if (clean) fields[field.key] = clean;
       }
       const cleanBody = stripEmptyHeadings(body);
+      const kindRaw = String(data.kind || 'oc').trim() || 'oc';
+      const kindKey = kindRaw.toLowerCase();
+      const creatorRaw = String(data.creator || 'zay').trim() || 'zay';
+      const creatorKey = creatorRaw.toLowerCase();
       return {
         slug,
         name: data.name || humanize(slug),
         pronouns: data.pronouns || '',
         age: data.age || '',
         role: data.role || '',
-        kind: String(data.kind || 'oc').trim().toLowerCase() === 'canon' ? 'canon' : 'oc',
-        creator: /other|not.?zay/i.test(String(data.creator || 'zay')) ? 'others' : 'zay',
+        kind: kindKey === 'canon' || kindKey === 'oc' ? kindKey : kindRaw,
+        creator: creatorRaw === 'others' ? 'others' : creatorKey === 'zay' ? 'zay' : creatorRaw,
         story: data.story || '',
         portrait: data.portrait || '',
         artist: typeof data.artist === 'string' ? data.artist.trim() : '',

@@ -923,9 +923,50 @@ function renderWikiPage(archive, ctx) {
       return fic ? { label, slug, title: fic.title } : null;
     })
     .filter(Boolean);
-  const kindOf = (oc) => (oc.kind === 'canon' ? 'canon' : 'oc');
-  const creatorOf = (oc) => (oc.creator === 'others' ? 'others' : 'zay');
+  const kindTextOf = (oc) => {
+    const text = String(oc.kind || '').trim();
+    const lower = text.toLowerCase();
+    if (!text || lower === 'oc') return 'OC';
+    if (lower === 'canon') return 'Canon';
+    return text;
+  };
+  const kindOf = (oc) => {
+    const lower = String(oc.kind || '').trim().toLowerCase();
+    return lower === 'canon' || lower === 'oc' ? lower : 'other';
+  };
+  const creatorTextOf = (oc) => {
+    const text = String(oc.creator || '').trim();
+    const lower = text.toLowerCase();
+    if (!text || lower === 'zay') return 'By Zay';
+    if (text === 'others') return 'By others';
+    return text;
+  };
+  const creatorOf = (oc) => {
+    const text = String(oc.creator || '').trim();
+    if (!text) return 'zay';
+    if (text.toLowerCase() === 'zay') return 'zay';
+    if (text === 'others') return 'others';
+    return 'other';
+  };
   const creatorLabel = (creator) => (creator === 'others' ? 'by others' : 'by zay');
+  const otherStories = [];
+  ocs.forEach((oc) => {
+    const story = String(oc.story || '').trim();
+    if (!story || storyFilters.some((item) => item.slug === story)) return;
+    if (otherStories.indexOf(story) === -1) otherStories.push(story);
+  });
+  otherStories.sort((a, b) => a.localeCompare(b));
+  const storyFilterItems = storyFilters
+    .map((item) => ({ value: item.slug, label: item.label, title: item.title }))
+    .concat(
+      otherStories.map((story) => {
+        const fic = ctx.ficBySlug.get(story);
+        const label = fic ? fic.title : story;
+        return { value: story, label, title: label };
+      })
+    );
+  const hasOtherKind = ocs.some((oc) => kindOf(oc) === 'other');
+  const hasOtherCreator = ocs.some((oc) => creatorOf(oc) === 'other');
 
   const cards = ocs
     .map((oc) => {
@@ -933,6 +974,8 @@ function renderWikiPage(archive, ctx) {
       const alias = storyFilters.find((item) => item.slug === oc.story);
       const kind = kindOf(oc);
       const creator = creatorOf(oc);
+      const kindText = kindTextOf(oc);
+      const creatorText = creatorTextOf(oc);
       const search = [
         oc.name,
         oc.role,
@@ -942,8 +985,9 @@ function renderWikiPage(archive, ctx) {
         ...(oc.tags || []),
         fic ? fic.title : oc.story || '',
         alias ? alias.label : '',
-        kind === 'canon' ? 'canon' : 'oc original character',
-        creatorLabel(creator),
+        kindText,
+        kind === 'canon' ? 'canon' : kind === 'oc' ? 'oc original character' : '',
+        creator === 'zay' || creator === 'others' ? creatorLabel(creator) : creatorText,
       ]
         .join(' ')
         .toLowerCase();
@@ -1005,18 +1049,16 @@ function renderWikiPage(archive, ctx) {
       <button type="button" class="filter-chip wiki-filter-toggle" data-wiki-filter-toggle aria-expanded="false" aria-controls="wiki-filters">filters <span class="tag-count" data-wiki-filter-count hidden></span></button>
     </div>
     <div class="wiki-filters" id="wiki-filters" data-wiki-filters hidden>
-      ${filterGroup(
-        'story',
-        'story',
-        storyFilters.map((item) => ({ value: item.slug, label: item.label, title: item.title }))
-      )}
+      ${filterGroup('story', 'story', storyFilterItems)}
       ${filterGroup('type', 'kind', [
         { value: 'oc', label: 'oc' },
         { value: 'canon', label: 'canon' },
+        ...(hasOtherKind ? [{ value: 'other', label: 'Others' }] : []),
       ])}
       ${filterGroup('creator', 'creator', [
         { value: 'zay', label: 'by zay' },
         { value: 'others', label: 'by others' },
+        ...(hasOtherCreator ? [{ value: 'other', label: 'Others' }] : []),
       ])}
     </div>`;
 
@@ -1072,6 +1114,14 @@ function renderOcPage(archive, oc, ctx) {
   const facts = [];
   if (oc.pronouns) facts.push(['pronouns', esc(oc.pronouns)]);
   if (oc.age) facts.push(['age', esc(oc.age)]);
+  const kindLower = String(oc.kind || '').trim().toLowerCase();
+  if (oc.kind && kindLower !== 'oc' && kindLower !== 'canon') {
+    facts.push(['type', esc(String(oc.kind).trim())]);
+  }
+  const creatorText = String(oc.creator || '').trim();
+  if (creatorText && creatorText.toLowerCase() !== 'zay' && creatorText !== 'others') {
+    facts.push(['created by', esc(creatorText)]);
+  }
   if (oc.story) {
     facts.push([
       'story',
@@ -1871,7 +1921,7 @@ function renderComposePage(archive) {
       return `<div class="compose-field">
                         <label class="compose-label" for="compose-oc-${field.key}">${esc(field.label)} <span class="compose-opt">(optional)</span></label>
                         <select class="compose-input compose-select" id="compose-oc-${field.key}" data-oc-field="${field.key}" data-oc-label="${esc(field.label)}" data-oc-choice="${field.key}" data-picker>
-                          <option value="">choose one…</option>
+                          <option value="">Choose one…</option>
                           ${options
                             .map(
                               (opt) =>
@@ -2136,31 +2186,39 @@ function renderComposePage(archive) {
                 <div class="compose-field">
                   <label class="compose-label" for="compose-oc-kind">Character Type <span class="compose-opt">(required)</span></label>
                   <select class="compose-input compose-select" id="compose-oc-kind" required aria-required="true" aria-describedby="compose-oc-kind-error">
-                    <option value="">choose one…</option>
+                    <option value="">Choose one…</option>
                     <option value="oc">OC</option>
                     <option value="canon">Canon</option>
+                    <option value="__other">Other</option>
                   </select>
+                  <input class="compose-input compose-other-input" id="compose-oc-kind-other" type="text" maxlength="60" placeholder="Write the character type" aria-label="Other character type" hidden>
+                  <p class="compose-hint">Pick Other to write a type, or leave it blank to show "Others".</p>
                   <p class="compose-field-error" id="compose-oc-kind-error" data-oc-error="kind" hidden></p>
                 </div>
                 <div class="compose-field">
                   <label class="compose-label" for="compose-oc-creator">Created By <span class="compose-opt">(required)</span></label>
                   <select class="compose-input compose-select" id="compose-oc-creator" required aria-required="true" aria-describedby="compose-oc-creator-error">
-                    <option value="">choose one…</option>
-                    <option value="zay">by Zay</option>
-                    <option value="others">by others</option>
+                    <option value="">Choose one…</option>
+                    <option value="zay">By Zay</option>
+                    <option value="others">By others</option>
+                    <option value="__other">Other</option>
                   </select>
+                  <input class="compose-input compose-other-input" id="compose-oc-creator-other" type="text" maxlength="60" placeholder="Write who created the character" aria-label="Other creator" hidden>
+                  <p class="compose-hint">Pick Other to write a creator, or leave it blank to show "Others".</p>
                   <p class="compose-field-error" id="compose-oc-creator-error" data-oc-error="creator" hidden></p>
                 </div>
               </div>
               <div class="compose-row">
                 <div class="compose-field">
-                  <label class="compose-label" for="compose-oc-color">Card Color<span class="compose-opt">(optional)</span></label>
+                  <label class="compose-label" for="compose-oc-color">Card Color <span class="compose-opt">(optional)</span></label>
                   <input class="compose-input" id="compose-oc-color" type="text" maxlength="9" placeholder="put hex code here (e.g. #189E7E)" spellcheck="false" aria-describedby="compose-oc-color-error">
                   <p class="compose-field-error" id="compose-oc-color-error" data-oc-error="color" hidden></p>
                 </div>
                 <div class="compose-field">
                   <label class="compose-label" for="compose-oc-story">Story <span class="compose-opt">(required)</span></label>
-                  <select class="compose-input compose-select" id="compose-oc-story" required aria-required="true" aria-describedby="compose-oc-story-error"><option value="">choose a story…</option>${ficOptions}</select>
+                  <select class="compose-input compose-select" id="compose-oc-story" required aria-required="true" aria-describedby="compose-oc-story-error"><option value="">Choose a story…</option>${ficOptions}<option value="__other">Other</option></select>
+                  <input class="compose-input compose-other-input" id="compose-oc-story-other" type="text" maxlength="80" placeholder="Write the story name" aria-label="Other story name" hidden>
+                  <p class="compose-hint">Pick Other to write a story, or leave it blank to show "Others".</p>
                   <p class="compose-field-error" id="compose-oc-story-error" data-oc-error="story" hidden></p>
                 </div>
               </div>
@@ -2195,12 +2253,12 @@ function renderComposePage(archive) {
               <div class="compose-field">
                 <label class="compose-label" for="compose-oc-artist">artist <span class="compose-opt">(optional)</span></label>
                 <select class="compose-input compose-select" id="compose-oc-artist" name="oc-artist">
-                  <option value="">choose one…</option>
+                  <option value="">Choose one…</option>
                   <option value="Rue">Rue</option>
                   <option value="Crisis">Crisis</option>
                   <option value="__other">Other</option>
                 </select>
-                <input class="compose-input compose-other-input" id="compose-oc-artist-other" type="text" maxlength="60" placeholder="write the artist name (optional)" aria-label="Other artist name" hidden>
+                <input class="compose-input compose-other-input" id="compose-oc-artist-other" type="text" maxlength="60" placeholder="Write the artist name (optional)" aria-label="Other artist name" hidden>
                 <p class="compose-hint">Pick who made the art. If you pick Other, you can write a name, or leave it blank to show "Other".</p>
               </div>
               <div class="compose-field">
@@ -2211,7 +2269,7 @@ function renderComposePage(archive) {
               <div class="compose-field">
                 <label class="compose-label" for="compose-oc-gallery-post">link a feed post <span class="compose-opt">(optional)</span></label>
                 <div class="compose-oc-gallery-add">
-                  <select class="compose-input compose-select" id="compose-oc-gallery-post"><option value="">choose an image post…</option></select>
+                  <select class="compose-input compose-select" id="compose-oc-gallery-post"><option value="">Choose an image post…</option></select>
                   <button type="button" class="btn btn-ghost btn-small" data-oc-gallery-add>add post</button>
                 </div>
                 <p class="compose-hint" data-oc-gallery-note hidden></p>

@@ -95,8 +95,11 @@
     '## Appearance\n\n## Personality\n\n## History\n\n## Relationships\n\n## Trivia\n';
   var TEAM_TEXT_TEMPLATE = '## History\n\n## Relationships\n\n## Trivia\n';
   var ocStorySelect = byId('compose-oc-story');
+  var ocStoryOtherInput = byId('compose-oc-story-other');
   var ocKindSelect = byId('compose-oc-kind');
+  var ocKindOtherInput = byId('compose-oc-kind-other');
   var ocCreatorSelect = byId('compose-oc-creator');
+  var ocCreatorOtherInput = byId('compose-oc-creator-other');
   var ocColorInput = byId('compose-oc-color');
   var ocShortInput = byId('compose-oc-short');
   var ocTagsInput = byId('compose-oc-tags');
@@ -343,8 +346,11 @@
         name: ocNameInput ? ocNameInput.value : '',
         profile: profile,
         story: ocStorySelect ? ocStorySelect.value : '',
+        storyOther: ocStoryOtherInput ? ocStoryOtherInput.value : '',
         kind: ocKindSelect ? ocKindSelect.value : '',
+        kindOther: ocKindOtherInput ? ocKindOtherInput.value : '',
         creator: ocCreatorSelect ? ocCreatorSelect.value : '',
+        creatorOther: ocCreatorOtherInput ? ocCreatorOtherInput.value : '',
         color: ocColorInput ? ocColorInput.value : '',
         short: ocShortInput ? ocShortInput.value : '',
         tags: ocTagsInput ? ocTagsInput.value : '',
@@ -388,8 +394,11 @@
       if (
         trimText(fields.name) ||
         trimText(fields.kind) ||
+        trimText(fields.kindOther) ||
         trimText(fields.creator) ||
+        trimText(fields.creatorOther) ||
         trimText(fields.story) ||
+        trimText(fields.storyOther) ||
         trimText(fields.color) ||
         trimText(fields.short) ||
         trimText(fields.tags) ||
@@ -577,26 +586,9 @@
         var key = el.getAttribute('data-oc-field');
         fillOcField(el, typeof profile[key] === 'string' ? profile[key] : '');
       });
-      if (ocStorySelect) {
-        if (fields.story) {
-          var hasStory = Array.prototype.some.call(ocStorySelect.options, function (opt) {
-            return opt.value === fields.story;
-          });
-          if (!hasStory) {
-            var storyOption = document.createElement('option');
-            storyOption.value = fields.story;
-            storyOption.textContent = fields.story;
-            ocStorySelect.appendChild(storyOption);
-          }
-          ocStorySelect.value = fields.story;
-        } else {
-          ocStorySelect.value = '';
-        }
-      }
-      if (ocKindSelect) ocKindSelect.value = fields.kind === 'canon' || fields.kind === 'oc' ? fields.kind : '';
-      if (ocCreatorSelect) {
-        ocCreatorSelect.value = fields.creator === 'zay' || fields.creator === 'others' ? fields.creator : '';
-      }
+      restoreOcRequiredSelect(ocStorySelect, ocStoryOtherInput, fields.story, fields.storyOther);
+      restoreOcRequiredSelect(ocKindSelect, ocKindOtherInput, fields.kind, fields.kindOther);
+      restoreOcRequiredSelect(ocCreatorSelect, ocCreatorOtherInput, fields.creator, fields.creatorOther);
       setDraftValue(ocColorInput, fields.color);
       setDraftValue(ocShortInput, fields.short);
       setDraftValue(ocTagsInput, fields.tags);
@@ -1896,7 +1888,7 @@
     if (!preview) return;
     var name = ocNameInput ? ocNameInput.value.trim() : '';
     var short = ocShortInput ? ocShortInput.value.trim() : '';
-    var story = ocStorySelect ? ocStorySelect.value : '';
+    var story = readOcStory();
     var fic = story ? findFic(story) : null;
     var tags = readOcTags();
     var text = ocTextInput ? ocTextInput.value : '';
@@ -1904,7 +1896,13 @@
       state.portraitUrl ||
       (state.editing && state.editing.kind === 'oc' ? state.editing.existingPortrait : '');
     var previewOcArtist = readOcArtist();
+    var previewKind = readOcKind();
+    var previewCreator = readOcCreator();
     var facts = [];
+    if (previewKind && previewKind !== 'oc' && previewKind !== 'canon') facts.push('type: ' + previewKind);
+    if (previewCreator && previewCreator !== 'zay' && previewCreator !== 'others') {
+      facts.push('created by: ' + previewCreator);
+    }
     ocFieldInputs.forEach(function (el) {
       var value = ocFieldValue(el);
       if (!value) return;
@@ -1917,7 +1915,7 @@
       '<header class="post-head">' +
       '<span class="post-kind">character</span>' +
       '<time class="post-date">' +
-      esc(fic ? fic.title : 'wiki entry') +
+      esc(fic ? fic.title : story || 'wiki entry') +
       '</time>' +
       '</header>' +
       (portrait
@@ -2382,6 +2380,51 @@
 
   function syncOcArtistOther() {
     syncArtistOtherFor(ocArtistSelect, ocArtistOtherInput);
+  }
+
+  function syncOcRequiredOthers() {
+    syncArtistOtherFor(ocKindSelect, ocKindOtherInput);
+    syncArtistOtherFor(ocCreatorSelect, ocCreatorOtherInput);
+    syncArtistOtherFor(ocStorySelect, ocStoryOtherInput);
+  }
+
+  function capitalizeOcOther(value) {
+    var text = String(value || '').replace(/\s+/g, ' ').trim();
+    if (!text) return '';
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
+  function readOcRequired(select, input, fallback) {
+    var choice = select ? select.value : '';
+    if (!choice) return '';
+    if (choice === '__other') {
+      return capitalizeOcOther(input ? input.value : '') || fallback;
+    }
+    return choice;
+  }
+
+  function readOcKind() {
+    return readOcRequired(ocKindSelect, ocKindOtherInput, 'Others');
+  }
+
+  function readOcCreator() {
+    return readOcRequired(ocCreatorSelect, ocCreatorOtherInput, 'Others');
+  }
+
+  function readOcStory() {
+    return readOcRequired(ocStorySelect, ocStoryOtherInput, 'Others');
+  }
+
+  function restoreOcRequiredSelect(select, input, choice, otherValue) {
+    if (!select) return;
+    if (choice === '__other') {
+      select.value = '__other';
+      if (input) input.value = typeof otherValue === 'string' ? otherValue : '';
+      syncArtistOtherFor(select, input);
+      if (window.zayRefreshPicker) window.zayRefreshPicker(select);
+      return;
+    }
+    fillOcField(select, typeof choice === 'string' ? choice : '');
   }
 
   function readArtistFor(select, input) {
@@ -3375,20 +3418,21 @@
         setMode('oc');
         if (ocNameInput) ocNameInput.value = data.name || ocLabelFromFile(item.name);
         fillOcFields(data);
-        if (ocStorySelect) {
-          ocStorySelect.value = data.story || '';
-          if (data.story && ocStorySelect.value !== data.story) {
-            var opt = document.createElement('option');
-            opt.value = data.story;
-            opt.textContent = data.story;
-            ocStorySelect.appendChild(opt);
-            ocStorySelect.value = data.story;
-          }
-        }
-        if (ocKindSelect) ocKindSelect.value = data.kind === 'canon' ? 'canon' : 'oc';
-        if (ocCreatorSelect) {
-          ocCreatorSelect.value = /other|not.?zay/i.test(String(data.creator || '')) ? 'others' : 'zay';
-        }
+        var savedKind = String(data.kind || 'oc').trim();
+        var savedKindLower = savedKind.toLowerCase();
+        fillOcField(
+          ocStorySelect,
+          String(data.story || '').trim()
+        );
+        fillOcField(
+          ocKindSelect,
+          savedKindLower === 'oc' || savedKindLower === 'canon' ? savedKindLower : savedKind
+        );
+        var savedCreator = String(data.creator || 'zay').trim();
+        fillOcField(
+          ocCreatorSelect,
+          savedCreator.toLowerCase() === 'zay' ? 'zay' : savedCreator === 'others' ? 'others' : savedCreator
+        );
         if (ocColorInput) ocColorInput.value = data.color || '';
         if (ocShortInput) ocShortInput.value = data.short || '';
         if (ocTagsInput) ocTagsInput.value = Array.isArray(data.tags) ? data.tags.join(', ') : '';
@@ -3972,8 +4016,11 @@
     });
     if (ocTextInput) ocTextInput.value = OC_TEXT_TEMPLATE;
     if (ocStorySelect) ocStorySelect.value = '';
+    if (ocStoryOtherInput) ocStoryOtherInput.value = '';
     if (ocKindSelect) ocKindSelect.value = '';
+    if (ocKindOtherInput) ocKindOtherInput.value = '';
     if (ocCreatorSelect) ocCreatorSelect.value = '';
+    if (ocCreatorOtherInput) ocCreatorOtherInput.value = '';
     if (ocPortraitInput) ocPortraitInput.value = '';
     if (artistSelect) artistSelect.value = '';
     if (artistOtherInput) artistOtherInput.value = '';
@@ -4031,6 +4078,7 @@
     syncTeamKit();
     syncArtistOther();
     syncOcArtistOther();
+    syncOcRequiredOthers();
     updatePublishLabel();
     updatePreview();
   }
@@ -4762,11 +4810,11 @@
     }
     var name = ocNameInput ? ocNameInput.value.trim() : '';
     if (!name) flag('name', 'Enter the character name.', 'character name');
-    var kind = ocKindSelect ? ocKindSelect.value : '';
-    if (kind !== 'oc' && kind !== 'canon') flag('kind', 'Pick whether this character is an OC or canon.', 'character type');
-    var creator = ocCreatorSelect ? ocCreatorSelect.value : '';
-    if (creator !== 'zay' && creator !== 'others') flag('creator', 'Pick who made this character: by Zay or by others.', 'created by');
-    var ocStory = ocStorySelect ? ocStorySelect.value : '';
+    var kind = readOcKind();
+    if (!kind) flag('kind', 'Pick whether this character is an OC or canon.', 'character type');
+    var creator = readOcCreator();
+    if (!creator) flag('creator', 'Pick who made this character: by Zay or by others.', 'created by');
+    var ocStory = readOcStory();
     if (!ocStory) flag('story', 'Pick which story this character appears in.', 'story');
     var color = ocColorInput ? ocColorInput.value.trim() : '';
     var colorBad = !!(color && !/^#[0-9a-fA-F]{3,8}$/.test(color));
@@ -5963,6 +6011,17 @@
       updatePreview();
     });
   }
+
+  [
+    [ocKindSelect, ocKindOtherInput],
+    [ocCreatorSelect, ocCreatorOtherInput],
+    [ocStorySelect, ocStoryOtherInput],
+  ].forEach(function (pair) {
+    if (!pair[0]) return;
+    pair[0].addEventListener('change', function () {
+      syncArtistOtherFor(pair[0], pair[1]);
+    });
+  });
 
   if (ocGalleryInput) {
     ocGalleryInput.addEventListener('change', function () {
