@@ -184,7 +184,7 @@
 
   function isRenderable(msg) {
     if (!msg) return false;
-    if (msg.kind === 'timestamp') return !!String(msg.text || '').trim();
+    if (msg.kind === 'timestamp' || msg.kind === 'system') return !!String(msg.text || '').trim();
     if (msg.kind === 'typing') return true;
     if (msg.kind === 'photo') return !!(photoSrc(msg) || String(msg.text || '').trim());
     if (msg.kind === 'voice') return true;
@@ -289,7 +289,7 @@
 
       '<div class="chat-block">' +
       '<div class="chat-block-head"><span class="chat-block-title">messages</span><span class="chat-block-note">click any bubble in the preview to edit it</span></div>' +
-      '<p class="compose-hint">Each row can be text, a photo, a voice note, a typing indicator, or a centered timestamp. Receipts show under sent bubbles only.</p>' +
+      '<p class="compose-hint">Each row can be text, a photo, a voice note, a typing indicator, a centered timestamp, or a centered system message. Receipts show under sent bubbles only.</p>' +
       '<ul class="chat-rows" data-chat-rows hidden></ul>' +
       '<div class="chat-rows-empty" data-chat-rows-empty><p>No messages yet. Add a person, then press <strong>+ message</strong>.</p></div>' +
       '<div class="chat-add-row">' +
@@ -298,6 +298,7 @@
       '<button type="button" class="chat-add-btn" data-chat-add-kind="voice">+ voice</button>' +
       '<button type="button" class="chat-add-btn" data-chat-add-kind="typing">+ typing</button>' +
       '<button type="button" class="chat-add-btn" data-chat-add-kind="timestamp">+ timestamp</button>' +
+      '<button type="button" class="chat-add-btn" data-chat-add-kind="system">+ system</button>' +
       '</div></div>';
 
     if (window.zayUpgradePickers) window.zayUpgradePickers(controlsEl);
@@ -595,7 +596,7 @@
     });
     if (state.members.length === before) return;
     state.messages = state.messages.filter(function (msg) {
-      return !(msg.kind !== 'timestamp' && msg.senderId === id);
+      return !(msg.kind !== 'timestamp' && msg.kind !== 'system' && msg.senderId === id);
     });
     setMsg('');
     renderPeopleList();
@@ -717,11 +718,13 @@
     list.innerHTML = state.messages
       .map(function (msg, index) {
         var kind = msg.kind || 'text';
-        if (kind === 'timestamp') {
+        if (kind === 'timestamp' || kind === 'system') {
+          var isSystem = kind === 'system';
           return (
-            '<li class="chat-row chat-row--timestamp" data-chat-row="' + esc(msg.id) + '">' +
-            '<div class="chat-row-top"><span class="chat-row-kind-label">timestamp</span>' + rowToolsHtml(msg, index) + '</div>' +
-            '<input class="compose-input chat-row-text" type="text" maxlength="60" placeholder="Today 9:41 AM" value="' + esc(msg.text || '') + '" data-chat-row-text aria-label="Timestamp text">' +
+            '<li class="chat-row chat-row--' + kind + '" data-chat-row="' + esc(msg.id) + '">' +
+            '<div class="chat-row-top"><span class="chat-row-kind-label">' + kind + '</span>' + rowToolsHtml(msg, index) + '</div>' +
+            '<input class="compose-input chat-row-text" type="text" maxlength="' + (isSystem ? '200' : '60') + '" placeholder="' +
+            (isSystem ? 'Aimé Quintet added Bailong to the group.' : 'Today 9:41 AM') + '" value="' + esc(msg.text || '') + '" data-chat-row-text aria-label="' + (isSystem ? 'System message text' : 'Timestamp text') + '">' +
             '</li>'
           );
         }
@@ -799,7 +802,7 @@
     }
     var last = null;
     for (var i = state.messages.length - 1; i >= 0; i--) {
-      if (state.messages[i].kind !== 'timestamp') {
+      if (state.messages[i].kind !== 'timestamp' && state.messages[i].kind !== 'system') {
         last = state.messages[i];
         break;
       }
@@ -815,9 +818,12 @@
   }
 
   function addMessage(kind) {
-    if (kind === 'timestamp') {
+    if (kind === 'timestamp' || kind === 'system') {
       var tid = nextId('m');
-      state.messages.push({ id: tid, kind: 'timestamp', text: 'Today 9:41 AM', reaction: '', receipt: '', duration: '', photo: null });
+      var isSystem = kind === 'system';
+      state.messages.push({
+        id: tid, kind: kind, text: isSystem ? '' : 'Today 9:41 AM', reaction: '', receipt: '', duration: '', photo: null,
+      });
       setMsg('');
       renderRows();
       renderPreview();
@@ -960,14 +966,16 @@
   function buildRenderItems() {
     var list = visibleMessages();
     return list.map(function (msg, i) {
-      if (msg.kind === 'timestamp') return { type: 'timestamp', msg: msg, id: msg.id };
+      if (msg.kind === 'timestamp' || msg.kind === 'system') {
+        return { type: msg.kind === 'system' ? 'system' : 'timestamp', msg: msg, id: msg.id };
+      }
       var side = sideOfMessage(msg);
       var sender = memberById(msg.senderId);
       var prev = list[i - 1];
       var next = list[i + 1];
       var key = side + '|' + (msg.senderId || '');
       function keyOf(item) {
-        if (!item || item.kind === 'timestamp') return '';
+        if (!item || item.kind === 'timestamp' || item.kind === 'system') return '';
         return sideOfMessage(item) + '|' + (item.senderId || '');
       }
       var first = keyOf(prev) !== key;
@@ -1020,6 +1028,9 @@
     var isGroup = state.type === 'group';
     if (msg.kind === 'timestamp') {
       return '<div class="chat-timestamp"><span>' + esc(String(msg.text || '').trim()) + '</span></div>';
+    }
+    if (msg.kind === 'system') {
+      return '<div class="chat-system"><span>' + esc(String(msg.text || '').trim()) + '</span></div>';
     }
     var showName = isGroup && side === 'left' && item.first;
     var showAvatar = isGroup && side === 'left' && item.last;
@@ -1215,8 +1226,8 @@
     var head = headerInfo();
     var items = buildRenderItems();
     var messages = items.map(function (item) {
-      if (item.type === 'timestamp') {
-        return { type: 'timestamp', text: String(item.msg.text || '').trim() };
+      if (item.type === 'timestamp' || item.type === 'system') {
+        return { type: item.type, text: String(item.msg.text || '').trim() };
       }
       var msg = item.msg;
       var sender = item.sender;
@@ -1684,10 +1695,19 @@
     var prevKey = '';
 
     model.messages.forEach(function (m) {
-      if (m.type === 'timestamp') {
+      if (m.type === 'timestamp' || m.type === 'system') {
         var tGap = cursor === 0 ? 2 : 6;
-        items.push({ type: 'timestamp', text: m.text, gap: tGap, h: 26 });
-        cursor += tGap + 26;
+        if (m.type === 'system') {
+          measure.font = '12px ' + FONT;
+          var sysLines = wrapText(measure, m.text || '', W - 64);
+          if (!sysLines.length) sysLines = [''];
+          var sysH = sysLines.length * 17 + 12;
+          items.push({ type: 'system', lines: sysLines, text: m.text, gap: tGap, h: sysH });
+          cursor += tGap + sysH;
+        } else {
+          items.push({ type: 'timestamp', lines: [m.text], text: m.text, gap: tGap, h: 26 });
+          cursor += tGap + 26;
+        }
         prevKey = '';
         return;
       }
@@ -1769,15 +1789,23 @@
     var y = startY;
     items.forEach(function (item) {
       y += item.gap;
-      if (item.type === 'timestamp') {
-        ctx.font = '11.5px ' + FONT;
+      if (item.type === 'timestamp' || item.type === 'system') {
         ctx.fillStyle = pal.muted;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(fitText(ctx, item.text, W - 52), W / 2, y + 13);
+        if (item.type === 'system') {
+          ctx.font = '12px ' + FONT;
+          var sysStart = y + item.h / 2 - (item.lines.length - 1) * 8.5;
+          item.lines.forEach(function (line, lineIdx) {
+            ctx.fillText(line, W / 2, sysStart + lineIdx * 17);
+          });
+        } else {
+          ctx.font = '11.5px ' + FONT;
+          ctx.fillText(fitText(ctx, item.text, W - 52), W / 2, y + 13);
+        }
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        y += 26;
+        y += item.h;
         return;
       }
       var m = item.m;
@@ -1973,8 +2001,8 @@
     });
     var messages = [];
     visibleMessages().forEach(function (msg) {
-      if (msg.kind === 'timestamp') {
-        messages.push({ id: msg.id, kind: 'timestamp', text: msg.text || '' });
+      if (msg.kind === 'timestamp' || msg.kind === 'system') {
+        messages.push({ id: msg.id, kind: msg.kind, text: msg.text || '' });
         return;
       }
       var copy = {
@@ -2099,8 +2127,8 @@
     });
     state.messages = entry.messages.map(function (msg) {
       var kind = msg.kind;
-      if (kind === 'system' || kind === 'timestamp') {
-        return { id: msg.id || nextId('m'), kind: 'timestamp', text: msg.text || '', photo: null, duration: '', reaction: '', receipt: '' };
+      if (kind === 'timestamp' || kind === 'system') {
+        return { id: msg.id || nextId('m'), kind: kind, text: msg.text || '', photo: null, duration: '', reaction: '', receipt: '' };
       }
       if (kind !== 'photo' && kind !== 'voice' && kind !== 'typing') kind = 'text';
       var photo = '';

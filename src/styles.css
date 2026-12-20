@@ -8912,6 +8912,22 @@ html.player-open .player-vinyl .player-disc {
   margin-top: 4px;
 }
 
+.chat-builder .chat-system {
+  flex: none;
+  max-width: 292px;
+  margin: 10px auto 6px;
+  padding: 0 10px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--chat-muted);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.chat-builder .chat-system:first-child {
+  margin-top: 4px;
+}
+
 .chat-builder .chat-line {
   display: flex;
   flex: none;
