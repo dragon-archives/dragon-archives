@@ -13,7 +13,7 @@
   if (!finePointer.matches || reducedMotion.matches) return;
 
   var SHEET_URL = '/assets/images/neko.png';
-  var SIZE = 64;
+  var SIZE = 48;
   var SPEED = 190;
   var STOP_DISTANCE = 46;
   var HALF_SECTOR = 22.5;
@@ -44,7 +44,7 @@
 
   var viewW = window.innerWidth || document.documentElement.clientWidth || 1;
   var viewH = window.innerHeight || document.documentElement.clientHeight || 1;
-  var posX = 32;
+  var posX = 24;
   var posY = Math.max(0, viewH - SIZE - 48);
   var mouseX = 0;
   var mouseY = 0;
