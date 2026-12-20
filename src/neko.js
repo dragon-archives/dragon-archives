@@ -364,7 +364,8 @@
 
   function onMove(event) {
     if (!active) return;
-    if (event.pointerType && event.pointerType !== 'mouse') return;
+    var isMouse = !event.pointerType || event.pointerType === 'mouse';
+    if (!isMouse && !restMode) return;
     var x = event.clientX;
     var y = event.clientY;
     if (typeof x !== 'number' || typeof y !== 'number') return;
@@ -398,6 +399,11 @@
     rubEnergy = 0;
   }
 
+  function onPointerEnd(event) {
+    if (!event.pointerType || event.pointerType === 'mouse') return;
+    releasePointer();
+  }
+
   function onResize() {
     viewW = window.innerWidth || document.documentElement.clientWidth || 1;
     viewH = window.innerHeight || document.documentElement.clientHeight || 1;
@@ -428,6 +434,8 @@
       rafId = 0;
     }
     window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onPointerEnd);
+    window.removeEventListener('pointercancel', onPointerEnd);
     window.removeEventListener('blur', releasePointer);
     window.removeEventListener('resize', onResize);
     window.removeEventListener('zay-cats-rest-change', onRestChange);
@@ -460,6 +468,8 @@
   targetY = posY;
 
   window.addEventListener('pointermove', onMove, { passive: true });
+  window.addEventListener('pointerup', onPointerEnd, { passive: true });
+  window.addEventListener('pointercancel', onPointerEnd, { passive: true });
   window.addEventListener('blur', releasePointer);
   window.addEventListener('resize', onResize);
   window.addEventListener('zay-cats-rest-change', onRestChange);
