@@ -8937,6 +8937,7 @@ body.chat-row-dragging * {
   flex-direction: column;
   gap: 0;
   min-height: 0;
+  max-height: none;
   padding: 12px 16px 10px;
   overflow-x: hidden;
   overflow-y: auto;
