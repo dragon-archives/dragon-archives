@@ -297,8 +297,13 @@
     petHoldUntil = now + 900;
   }
 
+  function isSleeping() {
+    return spriteName === 'sleep1' || spriteName === 'sleep2';
+  }
+
   function update(now, dt) {
-    var paused = now < petHoldUntil || (hasPointer && overHead(pointerX, pointerY));
+    var sleeping = restMode && isSleeping();
+    var paused = !sleeping && (now < petHoldUntil || (hasPointer && overHead(pointerX, pointerY)));
     if (paused) {
       setSprite('awake');
       if (mode === 'idle') {
@@ -430,7 +435,11 @@
     if (rubEnergy >= RUB_TRIGGER && now >= rubCooldownUntil) {
       rubEnergy = 0;
       rubCooldownUntil = now + RUB_COOLDOWN;
-      burstHearts(now);
+      if (restMode && isSleeping()) {
+        spawnHeart(posX + SIZE / 2 + rand(-10, 10), posY + 8 + rand(-2, 4), 0);
+      } else {
+        burstHearts(now);
+      }
     }
   }
 
