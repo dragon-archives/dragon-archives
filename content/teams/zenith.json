@@ -1,0 +1,22 @@
+{
+  "name": "Zenith",
+  "story": "inazuma-eleven-journey-of-atlas",
+  "details": "## History\n\n## Relationships\n\n## Trivia\n- Zenith is so cool everyone should go join them.",
+  "coach": null,
+  "captain": null,
+  "members": [
+    {
+      "name": "Tariq Akrim",
+      "oc": "tariq-akrim"
+    },
+    {
+      "name": "Sinan Kazim",
+      "oc": "sinan-kazim"
+    }
+  ],
+  "logo": "/assets/images/team-zenith-logo.png",
+  "formations": [],
+  "tactics": "",
+  "tacticItems": [],
+  "kit": []
+}
