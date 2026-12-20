@@ -6354,6 +6354,26 @@ body.tierlist-dragging {
 
 /* ---------- custom cursor and trail (Floradinn pack) ---------- */
 
+.neko-cat {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9998;
+  width: 64px;
+  height: 64px;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: 512px 256px;
+  image-rendering: pixelated;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .neko-cat {
+    display: none;
+  }
+}
+
 .cursor-trail {
   position: fixed;
   inset: 0;

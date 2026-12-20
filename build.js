@@ -642,6 +642,7 @@ export function build({ quiet = false } = {}) {
   cpSync(join(ROOT, 'src', 'styles.css'), join(DIST, 'assets', 'styles.css'));
   cpSync(join(ROOT, 'src', 'theme.js'), join(DIST, 'assets', 'theme.js'));
   cpSync(join(ROOT, 'src', 'cursor.js'), join(DIST, 'assets', 'cursor.js'));
+  cpSync(join(ROOT, 'src', 'neko.js'), join(DIST, 'assets', 'neko.js'));
   cpSync(join(ROOT, 'src', 'player.js'), join(DIST, 'assets', 'player.js'));
   cpSync(join(ROOT, 'src', 'compose.js'), join(DIST, 'assets', 'compose.js'));
   cpSync(join(ROOT, 'src', 'collab.js'), join(DIST, 'assets', 'collab.js'));
@@ -661,6 +662,7 @@ export function build({ quiet = false } = {}) {
     .update(readFileSync(join(ROOT, 'src', 'styles.css')))
     .update(readFileSync(join(ROOT, 'src', 'theme.js')))
     .update(readFileSync(join(ROOT, 'src', 'cursor.js')))
+    .update(readFileSync(join(ROOT, 'src', 'neko.js')))
     .update(readFileSync(join(ROOT, 'src', 'player.js')))
     .update(readFileSync(join(ROOT, 'src', 'compose.js')))
     .update(readFileSync(join(ROOT, 'src', 'collab.js')))
