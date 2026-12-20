@@ -1,6 +1,6 @@
 // Fake chat maker on /chart/chat/.
-// Make a direct or group chat with wiki characters or custom people.
-// Download the chat as a PNG image. History stays in this browser (last 3).
+// iMessage-style builder: type messages straight into inline rows, choose
+// which side each person is on, and download the phone screen as a PNG.
 
 (function () {
   'use strict';
@@ -26,16 +26,26 @@
   var HISTORY_LIMIT = 3;
   var MAX_PEOPLE = 16;
 
+  var SIGNAL_SVG =
+    '<svg viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="6" width="3" height="6" rx="1" fill="currentColor"/><rect x="10" y="3.5" width="3" height="8.5" rx="1" fill="currentColor"/><rect x="15" y="1" width="3" height="11" rx="1" fill="currentColor"/></svg>';
+  var WIFI_SVG =
+    '<svg viewBox="0 0 18 12" aria-hidden="true"><path d="M1.4 4.2a10.8 10.8 0 0 1 15.2 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M4.3 7.2a6.7 6.7 0 0 1 9.4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="9" cy="10.3" r="1.3" fill="currentColor"/></svg>';
+  var BATTERY_SVG =
+    '<svg viewBox="0 0 26 12" aria-hidden="true"><rect x="0.8" y="0.8" width="22" height="10.4" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="2.6" y="2.6" width="15.5" height="6.8" rx="1.5" fill="currentColor"/><rect x="23.8" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg>';
+  var VIDEO_SVG =
+    '<svg viewBox="0 0 24 16" aria-hidden="true"><rect x="1" y="2" width="15" height="12" rx="3.2" fill="currentColor"/><path d="M17.5 5.5 22.5 2.6v10.8l-5-2.9z" fill="currentColor"/></svg>';
+
   var state = {
     seq: 0,
     type: 'direct',
     phone: 'light',
+    bubbles: 'blue',
+    statusTime: '',
     groupName: '',
     groupImage: null,
     members: [],
     messages: [],
     customPerson: null,
-    editing: null,
   };
 
   function esc(text) {
@@ -80,6 +90,29 @@
     return member.source === 'custom' ? member.url || member.image || '' : member.image || '';
   }
 
+  function sideOfMemberAt(member, index) {
+    if (member && (member.side === 'left' || member.side === 'right')) return member.side;
+    return index >= 0 && index % 2 === 1 ? 'right' : 'left';
+  }
+
+  function sideOfMember(member) {
+    if (!member) return 'left';
+    return sideOfMemberAt(member, memberIndex(member.id));
+  }
+
+  function senderName(id) {
+    var member = memberById(id);
+    return member ? member.name : 'unknown';
+  }
+
+  function snippet(text) {
+    var flat = String(text == null ? '' : text)
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!flat) return '(empty)';
+    return flat.length > 28 ? flat.slice(0, 28) + '…' : flat;
+  }
+
   function findMessage(id) {
     for (var i = 0; i < state.messages.length; i++) {
       if (state.messages[i].id === id) return state.messages[i];
@@ -87,12 +120,17 @@
     return null;
   }
 
+  function visibleMessages() {
+    return state.messages.filter(function (msg) {
+      return String(msg.text || '').trim() !== '';
+    });
+  }
+
   function replyInfo(msg) {
     if (!msg || !msg.replyTo) return null;
     var target = findMessage(msg.replyTo);
-    if (!target || target.kind !== 'message') return null;
-    var sender = memberById(target.senderId);
-    return { name: sender ? sender.name : 'unknown', text: target.text || '' };
+    if (!target || target.kind !== 'message' || !String(target.text || '').trim()) return null;
+    return { name: senderName(target.senderId), text: String(target.text || '').trim() };
   }
 
   function revokeIfBlob(url) {
@@ -123,19 +161,33 @@
     controlsEl.innerHTML =
       '<div class="chat-block">' +
       '<span class="chat-block-title">chat setup</span>' +
+      '<div class="chat-option-grid">' +
       '<div class="compose-field">' +
       '<span class="compose-label">chat type</span>' +
       '<div class="chat-seg-row" data-chat-type-group>' +
       '<button type="button" class="btn btn-ghost btn-small chat-toggle-btn" data-chat-type="direct">direct chat</button>' +
       '<button type="button" class="btn btn-ghost btn-small chat-toggle-btn" data-chat-type="group">group chat</button>' +
       '</div>' +
-      '<p class="compose-hint">A direct chat has 2 people. A group chat can have more.</p>' +
       '</div>' +
       '<div class="compose-field">' +
       '<span class="compose-label">phone look</span>' +
       '<div class="chat-seg-row" data-chat-phone-group>' +
-      '<button type="button" class="btn btn-ghost btn-small chat-toggle-btn" data-chat-phone="light">light phone</button>' +
-      '<button type="button" class="btn btn-ghost btn-small chat-toggle-btn" data-chat-phone="dark">dark phone</button>' +
+      '<button type="button" class="btn btn-ghost btn-small chat-toggle-btn" data-chat-phone="light">light</button>' +
+      '<button type="button" class="btn btn-ghost btn-small chat-toggle-btn" data-chat-phone="dark">dark</button>' +
+      '</div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="chat-option-grid">' +
+      '<div class="compose-field">' +
+      '<span class="compose-label">bubble colour</span>' +
+      '<div class="chat-seg-row" data-chat-bubbles-group>' +
+      '<button type="button" class="btn btn-ghost btn-small chat-toggle-btn" data-chat-bubbles="blue">blue · iMessage</button>' +
+      '<button type="button" class="btn btn-ghost btn-small chat-toggle-btn" data-chat-bubbles="green">green · text</button>' +
+      '</div>' +
+      '</div>' +
+      '<div class="compose-field chat-status-time-field">' +
+      '<label class="compose-label" for="chat-status-time">status bar time <span class="compose-opt">(optional)</span></label>' +
+      '<input class="compose-input" id="chat-status-time" type="text" maxlength="8" placeholder="9:41" data-chat-status-time>' +
       '</div>' +
       '</div>' +
       '<div class="compose-field" data-chat-group-fields hidden>' +
@@ -151,17 +203,17 @@
       '</div>' +
       '<div class="chat-block">' +
       '<span class="chat-block-title">people</span>' +
-      '<p class="compose-hint">Pick a wiki character, or choose <strong>other</strong> to upload your own photo and write a name. In a direct chat, the first person is on the left and the second is on the right.</p>' +
+      '<p class="compose-hint">Pick a wiki character, or choose <strong>other</strong> for your own photo and name. Press a person\'s <strong>left</strong> or <strong>right</strong> button to choose their side. In a direct chat, the two people swap sides.</p>' +
+      '<div class="chat-person-add-row">' +
       '<div class="compose-field">' +
       '<label class="compose-label" for="chat-person">add a person</label>' +
-      '<div class="chat-actions-row">' +
       '<select class="compose-input compose-select" id="chat-person" data-chat-person data-picker data-picker-rich data-picker-search>' +
       '<option value="">choose a character or Other…</option>' +
       ocOptions +
       '<option value="__custom">other (custom photo + name)</option>' +
       '</select>' +
-      '<button type="button" class="btn btn-ghost btn-small" data-chat-person-add>add person</button>' +
       '</div>' +
+      '<button type="button" class="btn btn-ghost btn-small" data-chat-person-add>add person</button>' +
       '</div>' +
       '<div class="chat-person-other" data-chat-person-other hidden>' +
       '<div class="compose-field">' +
@@ -179,48 +231,15 @@
       '</div>' +
       '<div class="chat-block">' +
       '<span class="chat-block-title">messages</span>' +
-      '<p class="compose-hint">Write messages in order. Times and replies are optional. A system line shows in the middle, like “Zayn joined the chat”. Use edit to change a line, and the arrows to move it up or down.</p>' +
-      '<div class="chat-form-row">' +
-      '<div class="compose-field">' +
-      '<label class="compose-label" for="chat-sender">from</label>' +
-      '<select class="compose-input compose-select" id="chat-sender" data-chat-sender></select>' +
-      '</div>' +
-      '<div class="compose-field">' +
-      '<label class="compose-label" for="chat-reply">reply to <span class="compose-opt">(optional)</span></label>' +
-      '<select class="compose-input compose-select" id="chat-reply" data-chat-reply></select>' +
-      '</div>' +
-      '</div>' +
-      '<div class="compose-field">' +
-      '<label class="compose-label" for="chat-text">message</label>' +
-      '<textarea class="compose-input compose-textarea" id="chat-text" rows="2" maxlength="400" placeholder="write the message" data-chat-text></textarea>' +
-      '</div>' +
-      '<div class="chat-form-row">' +
-      '<div class="compose-field">' +
-      '<label class="compose-label" for="chat-time">time <span class="compose-opt">(optional)</span></label>' +
-      '<input class="compose-input" id="chat-time" type="text" maxlength="12" placeholder="10:24" data-chat-time>' +
-      '</div>' +
-      '<div class="compose-field chat-add-cell">' +
-      '<div class="chat-actions-row">' +
-      '<button type="button" class="btn btn-ghost btn-small" data-chat-message-add>add message</button>' +
-      '<button type="button" class="link-btn" data-chat-message-cancel hidden>cancel edit</button>' +
-      '</div>' +
-      '</div>' +
-      '</div>' +
-      '<div class="chat-system-row">' +
-      '<div class="compose-field">' +
-      '<label class="compose-label" for="chat-system-text">system line <span class="compose-opt">(optional)</span></label>' +
-      '<input class="compose-input" id="chat-system-text" type="text" maxlength="120" placeholder="like Zayn joined the chat" data-chat-system-text>' +
-      '</div>' +
-      '<div class="compose-field">' +
-      '<label class="compose-label" for="chat-system-time">time</label>' +
-      '<input class="compose-input" id="chat-system-time" type="text" maxlength="12" placeholder="10:24" data-chat-system-time>' +
-      '</div>' +
+      '<p class="compose-hint">Type each line right in the list. The preview updates as you type. Use <strong>↑</strong> and <strong>↓</strong> to move a line. Time and reply are optional.</p>' +
+      '<ul class="chat-rows" data-chat-rows hidden></ul>' +
+      '<div class="chat-rows-empty" data-chat-rows-empty>' +
+      '<p>No lines yet. Add a person, then press <strong>+ add message</strong>.</p>' +
       '</div>' +
       '<div class="chat-actions-row">' +
-      '<button type="button" class="btn btn-ghost btn-small" data-chat-system-add>add system line</button>' +
-      '<button type="button" class="link-btn" data-chat-system-cancel hidden>cancel edit</button>' +
+      '<button type="button" class="btn btn-ghost btn-small" data-chat-message-add>+ add message</button>' +
+      '<button type="button" class="btn btn-ghost btn-small" data-chat-system-add>+ add system line</button>' +
       '</div>' +
-      '<ul class="chat-messages-list" data-chat-messages-list hidden></ul>' +
       '</div>';
 
     if (window.zayUpgradePickers) window.zayUpgradePickers(controlsEl);
@@ -300,27 +319,7 @@
     });
   }
 
-  /* ---------- control sync ---------- */
-
-  function syncSetupUi() {
-    Array.prototype.forEach.call(controlsEl.querySelectorAll('[data-chat-type]'), function (btn) {
-      var on = btn.getAttribute('data-chat-type') === state.type;
-      btn.classList.toggle('is-active', on);
-      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
-    Array.prototype.forEach.call(controlsEl.querySelectorAll('[data-chat-phone]'), function (btn) {
-      var on = btn.getAttribute('data-chat-phone') === state.phone;
-      btn.classList.toggle('is-active', on);
-      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
-    var groupFields = q('[data-chat-group-fields]');
-    var groupPicField = q('[data-chat-group-picture-field]');
-    if (groupFields) groupFields.hidden = state.type !== 'group';
-    if (groupPicField) groupPicField.hidden = state.type !== 'group';
-    var groupNameInput = q('[data-chat-group-name]');
-    if (groupNameInput && document.activeElement !== groupNameInput) groupNameInput.value = state.groupName || '';
-    syncGroupPictureUi();
-  }
+  /* ---------- setup controls ---------- */
 
   function syncGroupPictureUi() {
     var note = q('[data-chat-group-picture-note]');
@@ -336,8 +335,7 @@
   function syncCustomPersonUi() {
     var other = q('[data-chat-person-other]');
     var select = q('[data-chat-person]');
-    var show = select && select.value === '__custom';
-    if (other) other.hidden = !show;
+    if (other) other.hidden = !(select && select.value === '__custom');
     var note = q('[data-chat-person-photo-note]');
     var clear = q('[data-chat-person-photo-clear]');
     if (note) {
@@ -348,18 +346,66 @@
     if (clear) clear.hidden = !state.customPerson;
   }
 
+  function resetPersonPicker() {
+    var select = q('[data-chat-person]');
+    if (!select) return;
+    select.value = '';
+    if (window.zayRefreshPicker) window.zayRefreshPicker(select);
+  }
+
   function resetCustomPerson() {
     state.customPerson = null;
     var nameInput = q('[data-chat-person-name]');
     var photoInput = q('[data-chat-person-photo]');
     if (nameInput) nameInput.value = '';
     if (photoInput) photoInput.value = '';
-    var select = q('[data-chat-person]');
-    if (select) {
-      select.value = '';
-      if (window.zayRefreshPicker) window.zayRefreshPicker(select);
-    }
+    resetPersonPicker();
     syncCustomPersonUi();
+  }
+
+  function syncSetupUi() {
+    var typeButtons = controlsEl.querySelectorAll('[data-chat-type]');
+    Array.prototype.forEach.call(typeButtons, function (btn) {
+      var on = btn.getAttribute('data-chat-type') === state.type;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var phoneButtons = controlsEl.querySelectorAll('[data-chat-phone]');
+    Array.prototype.forEach.call(phoneButtons, function (btn) {
+      var on = btn.getAttribute('data-chat-phone') === state.phone;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var bubbleButtons = controlsEl.querySelectorAll('[data-chat-bubbles]');
+    Array.prototype.forEach.call(bubbleButtons, function (btn) {
+      var on = btn.getAttribute('data-chat-bubbles') === state.bubbles;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var groupFields = q('[data-chat-group-fields]');
+    var groupPicField = q('[data-chat-group-picture-field]');
+    if (groupFields) groupFields.hidden = state.type !== 'group';
+    if (groupPicField) groupPicField.hidden = state.type !== 'group';
+    var groupNameInput = q('[data-chat-group-name]');
+    if (groupNameInput) groupNameInput.value = state.groupName || '';
+    var statusInput = q('[data-chat-status-time]');
+    if (statusInput) statusInput.value = state.statusTime || '';
+    syncGroupPictureUi();
+  }
+
+  /* ---------- people ---------- */
+
+  function nextSideForNewMember() {
+    if (state.type === 'direct' && state.members.length >= 1) {
+      return sideOfMember(state.members[0]) === 'left' ? 'right' : 'left';
+    }
+    var left = 0;
+    var right = 0;
+    state.members.forEach(function (member) {
+      if (sideOfMember(member) === 'right') right += 1;
+      else left += 1;
+    });
+    return left <= right ? 'left' : 'right';
   }
 
   function renderPeopleList() {
@@ -372,24 +418,40 @@
     }
     list.hidden = false;
     list.innerHTML = state.members
-      .map(function (member, index) {
+      .map(function (member) {
+        var side = sideOfMember(member);
+        var next = side === 'left' ? 'right' : 'left';
         var img = memberImageSrc(member);
         var initial = (member.name || '?').trim().slice(0, 1).toUpperCase() || '?';
         var thumb = img
-          ? '<img class="chat-list-thumb" src="' + esc(img) + '" alt="">'
-          : '<span class="chat-list-thumb chat-list-thumb--fallback" aria-hidden="true">' + esc(initial) + '</span>';
-        var side = index % 2 === 1 ? 'right' : 'left';
+          ? '<img class="chat-person-avatar" src="' + esc(img) + '" alt="">'
+          : '<span class="chat-person-avatar" aria-hidden="true">' + esc(initial) + '</span>';
+        var sideLabel = side === 'left' ? '← left' : 'right →';
         return (
-          '<li class="chat-list-item">' +
+          '<li class="chat-person-item">' +
           thumb +
-          '<span class="chat-list-name">' +
+          '<span class="chat-person-info"><strong>' +
           esc(member.name) +
-          '</span>' +
-          '<span class="chat-list-meta">' +
-          (member.source === 'oc' ? 'wiki' : 'custom') +
-          ' · ' +
+          '</strong><span class="chat-person-meta">' +
+          (member.source === 'oc' ? 'wiki character' : 'custom person') +
+          '</span></span>' +
+          '<button type="button" class="chat-side-btn chat-side-btn--' +
           side +
-          '</span>' +
+          '" data-chat-person-side="' +
+          esc(member.id) +
+          '" title="Switch ' +
+          esc(member.name) +
+          ' to the ' +
+          next +
+          ' side" aria-label="' +
+          esc(member.name) +
+          ' is on the ' +
+          side +
+          '. Switch to the ' +
+          next +
+          ' side.">' +
+          sideLabel +
+          '</button>' +
           '<button type="button" class="link-btn" data-chat-remove-person="' +
           esc(member.id) +
           '">remove</button>' +
@@ -399,360 +461,134 @@
       .join('');
   }
 
-  function renderMessagesList() {
-    var list = q('[data-chat-messages-list]');
-    if (!list) return;
-    if (!state.messages.length) {
-      list.hidden = true;
-      list.innerHTML = '';
+  function toggleMemberSide(id) {
+    var member = memberById(id);
+    if (!member) return;
+    var current = sideOfMember(member);
+    var next = current === 'left' ? 'right' : 'left';
+    if (state.type === 'direct') {
+      state.members.forEach(function (item) {
+        item.side = item.id === id ? next : next === 'left' ? 'right' : 'left';
+      });
+    } else {
+      member.side = next;
+    }
+    setMsg('');
+    renderPeopleList();
+    renderPreview();
+  }
+
+  function addPerson() {
+    var select = q('[data-chat-person]');
+    if (!select) return;
+    var value = select.value;
+    if (!value) {
+      setMsg('Pick a character or choose Other first.', true);
       return;
     }
-    list.hidden = false;
-    list.innerHTML = state.messages
-      .map(function (msg, index) {
-        var isEditing = !!(state.editing && state.editing.id === msg.id);
-        var first = index === 0;
-        var last = index === state.messages.length - 1;
-        var tools =
-          '<span class="chat-msg-tools">' +
-          '<button type="button" class="chat-msg-tool" data-chat-msg-move="up" data-chat-msg-id="' +
-          esc(msg.id) +
-          '" title="Move up" aria-label="Move up"' +
-          (first ? ' disabled' : '') +
-          '>↑</button>' +
-          '<button type="button" class="chat-msg-tool" data-chat-msg-move="down" data-chat-msg-id="' +
-          esc(msg.id) +
-          '" title="Move down" aria-label="Move down"' +
-          (last ? ' disabled' : '') +
-          '>↓</button>' +
-          '<button type="button" class="chat-msg-tool chat-msg-tool--text" data-chat-msg-edit="' +
-          esc(msg.id) +
-          '" title="Edit line" aria-label="Edit line">' +
-          (isEditing ? 'editing' : 'edit') +
-          '</button>' +
-          '<button type="button" class="link-btn" data-chat-msg-remove="' +
-          esc(msg.id) +
-          '">remove</button>' +
-          '</span>';
-        var editingClass = isEditing ? ' chat-msg-item--editing' : '';
-        if (msg.kind === 'system') {
-          return (
-            '<li class="chat-msg-item chat-msg-item--system' +
-            editingClass +
-            '">' +
-            '<span class="chat-list-thumb chat-list-thumb--fallback" aria-hidden="true">sys</span>' +
-            '<span class="chat-msg-text">' +
-            '<span class="chat-msg-top"><strong>system line</strong>' +
-            (msg.time ? '<span class="chat-msg-meta">' + esc(msg.time) + '</span>' : '') +
-            '</span>' +
-            '<span class="chat-msg-line">' +
-            esc(msg.text) +
-            '</span>' +
-            '</span>' +
-            tools +
-            '</li>'
-          );
-        }
-        var sender = memberById(msg.senderId);
-        var img = memberImageSrc(sender);
-        var initial = ((sender && sender.name) || '?').trim().slice(0, 1).toUpperCase() || '?';
-        var thumb = img
-          ? '<img class="chat-list-thumb" src="' + esc(img) + '" alt="">'
-          : '<span class="chat-list-thumb chat-list-thumb--fallback" aria-hidden="true">' + esc(initial) + '</span>';
-        var meta = [];
-        if (msg.time) meta.push(msg.time);
-        var reply = replyInfo(msg);
-        if (reply) meta.push('reply to ' + reply.name);
-        return (
-          '<li class="chat-msg-item' +
-          editingClass +
-          '">' +
-          thumb +
-          '<span class="chat-msg-text">' +
-          '<span class="chat-msg-top"><strong>' +
-          esc(sender ? sender.name : 'unknown') +
-          '</strong>' +
-          (meta.length ? '<span class="chat-msg-meta">' + esc(meta.join(' · ')) + '</span>' : '') +
-          '</span>' +
-          '<span class="chat-msg-line">' +
-          esc(msg.text) +
-          '</span>' +
-          '</span>' +
-          tools +
-          '</li>'
-        );
-      })
-      .join('');
-  }
-
-  function syncEditUi() {
-    var msgBtn = q('[data-chat-message-add]');
-    var msgCancel = q('[data-chat-message-cancel]');
-    var sysBtn = q('[data-chat-system-add]');
-    var sysCancel = q('[data-chat-system-cancel]');
-    var editingMsg = !!(state.editing && state.editing.kind === 'message');
-    var editingSys = !!(state.editing && state.editing.kind === 'system');
-    if (msgBtn) msgBtn.textContent = editingMsg ? 'save changes' : 'add message';
-    if (msgCancel) msgCancel.hidden = !editingMsg;
-    if (sysBtn) sysBtn.textContent = editingSys ? 'save changes' : 'add system line';
-    if (sysCancel) sysCancel.hidden = !editingSys;
-  }
-
-  function editingMessage() {
-    if (!state.editing) return null;
-    var msg = findMessage(state.editing.id);
-    if (!msg) {
-      state.editing = null;
-      syncEditUi();
-      return null;
+    if (state.type === 'direct' && state.members.length >= 2) {
+      setMsg('A direct chat has 2 people. Switch to group chat to add more, or remove someone first.', true);
+      return;
     }
-    return msg;
-  }
-
-  function resetEditForms() {
-    var msgText = q('[data-chat-text]');
-    var msgTime = q('[data-chat-time]');
-    var replySel = q('[data-chat-reply]');
-    var sysText = q('[data-chat-system-text]');
-    var sysTime = q('[data-chat-system-time]');
-    if (msgText) msgText.value = '';
-    if (msgTime) msgTime.value = '';
-    if (replySel) replySel.value = '';
-    if (sysText) sysText.value = '';
-    if (sysTime) sysTime.value = '';
-  }
-
-  function cancelEdit() {
-    if (!state.editing) return;
-    state.editing = null;
-    resetEditForms();
-    syncEditUi();
-    syncReplyOptions();
-    renderMessagesList();
-    setMsg('');
-  }
-
-  function setEditing(id) {
-    var msg = findMessage(id);
-    if (!msg) return;
-    if (state.editing && state.editing.id !== id) resetEditForms();
-    state.editing = { id: id, kind: msg.kind };
-    syncEditUi();
-    if (msg.kind === 'message') {
-      syncSenderOptions();
-      syncReplyOptions();
-      var senderSel = q('[data-chat-sender]');
-      if (senderSel) senderSel.value = msg.senderId || '';
-      var replySel = q('[data-chat-reply]');
-      if (replySel) replySel.value = msg.replyTo || '';
-      var textEl = q('[data-chat-text]');
-      if (textEl) {
-        textEl.value = msg.text || '';
-        textEl.focus();
-      }
-      var timeEl = q('[data-chat-time]');
-      if (timeEl) timeEl.value = msg.time || '';
-      setMsg('Editing a message. Change the fields, then press save changes.');
-    } else {
-      var sysText = q('[data-chat-system-text]');
-      if (sysText) {
-        sysText.value = msg.text || '';
-        sysText.focus();
-      }
-      var sysTime = q('[data-chat-system-time]');
-      if (sysTime) sysTime.value = msg.time || '';
-      setMsg('Editing a system line. Change the fields, then press save changes.');
+    if (state.members.length >= MAX_PEOPLE) {
+      setMsg('A chat can have up to ' + MAX_PEOPLE + ' people.', true);
+      return;
     }
-    renderMessagesList();
-    renderPreview();
-  }
-
-  function moveMessage(id, direction) {
-    var idx = -1;
-    for (var i = 0; i < state.messages.length; i++) {
-      if (state.messages[i].id === id) {
-        idx = i;
-        break;
+    var member = null;
+    if (value === '__custom') {
+      var nameInput = q('[data-chat-person-name]');
+      var name = nameInput ? nameInput.value.trim() : '';
+      if (!name) {
+        setMsg('Write a name for the custom person.', true);
+        if (nameInput) nameInput.focus();
+        return;
       }
-    }
-    if (idx < 0) return;
-    var to = direction === 'up' ? idx - 1 : idx + 1;
-    if (to < 0 || to >= state.messages.length) return;
-    var tmp = state.messages[to];
-    state.messages[to] = state.messages[idx];
-    state.messages[idx] = tmp;
-    setMsg('');
-    syncReplyOptions();
-    renderMessagesList();
-    renderPreview();
-  }
-
-  function syncSenderOptions() {
-    var select = q('[data-chat-sender]');
-    if (!select) return;
-    var current = select.value;
-    select.innerHTML = state.members.length
-      ? state.members
-          .map(function (member) {
-            return '<option value="' + esc(member.id) + '">' + esc(member.name) + '</option>';
-          })
-          .join('')
-      : '<option value="">add a person first</option>';
-    var found = false;
-    Array.prototype.forEach.call(select.options, function (opt) {
-      if (opt.value === current) found = true;
-    });
-    select.value = found ? current : select.options.length ? select.options[0].value : '';
-  }
-
-  function syncReplyOptions() {
-    var select = q('[data-chat-reply]');
-    if (!select) return;
-    var current = select.value;
-    var editingId = state.editing && state.editing.kind === 'message' ? state.editing.id : '';
-    var opts = ['<option value="">no reply</option>'];
-    state.messages.forEach(function (msg) {
-      if (msg.kind !== 'message') return;
-      if (msg.id === editingId) return;
-      var sender = memberById(msg.senderId);
-      var name = sender ? sender.name : 'unknown';
-      var preview = String(msg.text || '').replace(/\s+/g, ' ').slice(0, 28);
-      opts.push(
-        '<option value="' +
-          esc(msg.id) +
-          '">' +
-          esc(name + ': ' + preview + (String(msg.text || '').length > 28 ? '…' : '')) +
-          '</option>'
-      );
-    });
-    select.innerHTML = opts.join('');
-    var found = false;
-    Array.prototype.forEach.call(select.options, function (opt) {
-      if (opt.value === current) found = true;
-    });
-    select.value = found ? current : '';
-  }
-
-  function syncAllControls() {
-    syncSetupUi();
-    syncCustomPersonUi();
-    renderPeopleList();
-    syncSenderOptions();
-    syncReplyOptions();
-    syncEditUi();
-    renderMessagesList();
-  }
-
-  /* ---------- preview ---------- */
-
-  function chatHeader() {
-    if (state.type === 'group') {
-      var title = (state.groupName || '').trim() || 'Group chat';
-      var image = state.groupImage ? state.groupImage.url || state.groupImage.image || '' : '';
-      if (!image && state.members.length) image = memberImageSrc(state.members[0]);
-      var count = state.members.length;
-      return {
-        title: title,
-        subtitle: count ? count + (count === 1 ? ' member' : ' members') : 'group chat',
-        image: image,
+      var cp = state.customPerson;
+      member = {
+        id: nextId('p'),
+        source: 'custom',
+        oc: '',
+        name: name,
+        image: '',
+        url: cp ? cp.url : '',
+        blob: cp ? cp.blob : null,
+        ext: cp ? cp.ext : '',
+        href: '',
+        side: nextSideForNewMember(),
       };
+      state.members.push(member);
+      state.customPerson = null;
+      resetCustomPerson();
+    } else if (value.indexOf('oc:') === 0) {
+      var slug = value.slice(3);
+      var oc = null;
+      data.ocs.forEach(function (item) {
+        if (item.slug === slug) oc = item;
+      });
+      if (!oc) {
+        setMsg('That character was not found.', true);
+        return;
+      }
+      member = {
+        id: nextId('p'),
+        source: 'oc',
+        oc: oc.slug,
+        name: oc.name,
+        image: oc.portrait || '',
+        url: '',
+        blob: null,
+        ext: '',
+        href: oc.href || '',
+        side: nextSideForNewMember(),
+      };
+      state.members.push(member);
+      resetPersonPicker();
+      syncCustomPersonUi();
+    } else {
+      setMsg('That choice is not valid. Pick a character or Other.', true);
+      return;
     }
-    var other = state.members[1] || state.members[0] || null;
-    return {
-      title: other ? other.name : 'Chat',
-      subtitle: 'direct chat',
-      image: other ? memberImageSrc(other) : '',
-    };
+    setMsg('');
+    renderPeopleList();
+    if (!state.messages.length) {
+      var rowId = nextId('m');
+      state.messages.push({
+        id: rowId,
+        kind: 'message',
+        senderId: member.id,
+        text: '',
+        time: '',
+        replyTo: '',
+      });
+      renderRows();
+      renderPreview();
+      focusRow(rowId);
+    } else {
+      renderPreview();
+    }
   }
 
-  function renderPreview() {
-    if (!previewEl) return;
-    var head = chatHeader();
-    var initial = (head.title || '?').trim().slice(0, 1).toUpperCase() || '?';
-    var headPic = head.image
-      ? '<img src="' + esc(head.image) + '" alt="">'
-      : '<span aria-hidden="true">' + esc(initial) + '</span>';
-
-    var bodyHtml = state.messages.length
-      ? state.messages
-          .map(function (msg) {
-            if (msg.kind === 'system') {
-              return (
-                '<div class="chat-sys"><span>' +
-                esc(msg.text) +
-                (msg.time ? ' · ' + esc(msg.time) : '') +
-                '</span></div>'
-              );
-            }
-            var sender = memberById(msg.senderId);
-            var idx = memberIndex(msg.senderId);
-            var side = idx >= 0 && idx % 2 === 1 ? 'right' : 'left';
-            var name = sender ? sender.name : 'unknown';
-            var img = memberImageSrc(sender);
-            var letter = (name || '?').trim().slice(0, 1).toUpperCase() || '?';
-            var avatar = img
-              ? '<img src="' + esc(img) + '" alt="">'
-              : '<span aria-hidden="true">' + esc(letter) + '</span>';
-            var reply = replyInfo(msg);
-            var replyHtml = reply
-              ? '<span class="chat-reply"><strong>' +
-                esc(reply.name) +
-                '</strong><span class="chat-reply-text">' +
-                esc(reply.text) +
-                '</span></span>'
-              : '';
-            return (
-              '<div class="chat-msg chat-msg--' +
-              side +
-              '">' +
-              '<span class="chat-msg-avatar">' +
-              avatar +
-              '</span>' +
-              '<div class="chat-msg-body">' +
-              (state.type === 'group' ? '<span class="chat-msg-name">' + esc(name) + '</span>' : '') +
-              '<div class="chat-bubble">' +
-              replyHtml +
-              '<span class="chat-bubble-text">' +
-              esc(msg.text) +
-              '</span>' +
-              (msg.time ? '<span class="chat-bubble-time">' + esc(msg.time) + '</span>' : '') +
-              '</div>' +
-              '</div>' +
-              '</div>'
-            );
-          })
-          .join('')
-      : '<p class="chat-empty">Add people and messages to see the chat here.</p>';
-
-    previewEl.innerHTML =
-      '<div class="chat-phone chat-phone--' +
-      state.phone +
-      '">' +
-      '<div class="chat-phone-head">' +
-      '<span class="chat-phone-back" aria-hidden="true">‹</span>' +
-      '<span class="chat-phone-pic">' +
-      headPic +
-      '</span>' +
-      '<span class="chat-phone-headtext">' +
-      '<span class="chat-phone-title">' +
-      esc(head.title) +
-      '</span>' +
-      '<span class="chat-phone-sub">' +
-      esc(head.subtitle) +
-      '</span>' +
-      '</span>' +
-      '<span class="chat-phone-dots" aria-hidden="true">⋮</span>' +
-      '</div>' +
-      '<div class="chat-phone-body" data-chat-phone-body>' +
-      bodyHtml +
-      '</div>' +
-      '</div>';
-
-    var body = previewEl.querySelector('[data-chat-phone-body]');
-    if (body) body.scrollTop = body.scrollHeight;
+  function removePerson(id) {
+    var before = state.members.length;
+    state.members = state.members.filter(function (member) {
+      return member.id !== id;
+    });
+    if (state.members.length === before) return;
+    var removedMsgIds = {};
+    state.messages.forEach(function (msg) {
+      if (msg.kind === 'message' && msg.senderId === id) removedMsgIds[msg.id] = true;
+    });
+    state.messages = state.messages.filter(function (msg) {
+      return !(msg.kind === 'message' && msg.senderId === id);
+    });
+    state.messages.forEach(function (msg) {
+      if (msg.replyTo && removedMsgIds[msg.replyTo]) msg.replyTo = '';
+    });
+    setMsg('');
+    renderPeopleList();
+    renderRows();
+    renderPreview();
   }
-
-  /* ---------- state actions ---------- */
 
   function handleGroupPicture(file) {
     if (!file) return;
@@ -808,121 +644,162 @@
       return;
     }
     state.type = type;
+    if (type === 'direct' && state.members.length === 2) {
+      var firstSide = sideOfMember(state.members[0]);
+      if (sideOfMember(state.members[1]) === firstSide) {
+        state.members[1].side = firstSide === 'left' ? 'right' : 'left';
+      }
+    }
     setMsg('');
     syncSetupUi();
-    syncClearTypeButtons();
-    renderPreview();
-  }
-
-  function syncClearTypeButtons() {
-    Array.prototype.forEach.call(controlsEl.querySelectorAll('[data-chat-type]'), function (btn) {
-      var on = btn.getAttribute('data-chat-type') === state.type;
-      btn.classList.toggle('is-active', on);
-      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
-  }
-
-  function addPerson() {
-    var select = q('[data-chat-person]');
-    if (!select) return;
-    var value = select.value;
-    if (!value) {
-      setMsg('Pick a character or choose Other first.', true);
-      return;
-    }
-    if (state.type === 'direct' && state.members.length >= 2) {
-      setMsg('A direct chat has 2 people. Switch to group chat to add more, or remove someone first.', true);
-      return;
-    }
-    if (state.members.length >= MAX_PEOPLE) {
-      setMsg('A chat can have up to ' + MAX_PEOPLE + ' people.', true);
-      return;
-    }
-    if (value === '__custom') {
-      var nameInput = q('[data-chat-person-name]');
-      var name = nameInput ? nameInput.value.trim() : '';
-      if (!name) {
-        setMsg('Write a name for the custom person.', true);
-        if (nameInput) nameInput.focus();
-        return;
-      }
-      var cp = state.customPerson;
-      state.members.push({
-        id: nextId('p'),
-        source: 'custom',
-        oc: '',
-        name: name,
-        image: '',
-        url: cp ? cp.url : '',
-        blob: cp ? cp.blob : null,
-        ext: cp ? cp.ext : '',
-        href: '',
-      });
-      if (cp) {
-        state.customPerson = null;
-      }
-      resetCustomPerson();
-    } else if (value.indexOf('oc:') === 0) {
-      var slug = value.slice(3);
-      var oc = null;
-      data.ocs.forEach(function (item) {
-        if (item.slug === slug) oc = item;
-      });
-      if (!oc) {
-        setMsg('That character was not found.', true);
-        return;
-      }
-      state.members.push({
-        id: nextId('p'),
-        source: 'oc',
-        oc: oc.slug,
-        name: oc.name,
-        image: oc.portrait || '',
-        url: '',
-        blob: null,
-        ext: '',
-        href: oc.href || '',
-      });
-      select.value = '';
-      if (window.zayRefreshPicker) window.zayRefreshPicker(select);
-      syncCustomPersonUi();
-    } else {
-      setMsg('That choice is not valid. Pick a character or Other.', true);
-      return;
-    }
-    setMsg('');
     renderPeopleList();
-    syncSenderOptions();
     renderPreview();
   }
 
-  function removePerson(id) {
-    var before = state.members.length;
-    state.members = state.members.filter(function (member) {
-      return member.id !== id;
+  /* ---------- inline message rows ---------- */
+
+  function senderOptionsHtml(selectedId) {
+    if (!state.members.length) return '<option value="">add a person first</option>';
+    return state.members
+      .map(function (member) {
+        return (
+          '<option value="' +
+          esc(member.id) +
+          '"' +
+          (member.id === selectedId ? ' selected' : '') +
+          '>' +
+          esc(member.name) +
+          '</option>'
+        );
+      })
+      .join('');
+  }
+
+  function replyOptionsHtml(msg) {
+    var opts = ['<option value="">reply to…</option>'];
+    state.messages.forEach(function (item) {
+      if (item.kind !== 'message' || item.id === msg.id) return;
+      opts.push(
+        '<option value="' +
+          esc(item.id) +
+          '"' +
+          (item.id === msg.replyTo ? ' selected' : '') +
+          '>' +
+          esc(senderName(item.senderId) + ': ' + snippet(item.text)) +
+          '</option>'
+      );
     });
-    if (state.members.length === before) return;
-    var removedMsgIds = {};
-    state.messages.forEach(function (msg) {
-      if (msg.kind === 'message' && msg.senderId === id) removedMsgIds[msg.id] = true;
-    });
-    state.messages = state.messages.filter(function (msg) {
-      return !(msg.kind === 'message' && msg.senderId === id);
-    });
-    state.messages.forEach(function (msg) {
-      if (msg.replyTo && removedMsgIds[msg.replyTo]) msg.replyTo = '';
-    });
-    if (state.editing && removedMsgIds[state.editing.id]) {
-      state.editing = null;
-      resetEditForms();
-      syncEditUi();
+    return opts.join('');
+  }
+
+  function rowToolsHtml(msg, index) {
+    var first = index === 0;
+    var last = index === state.messages.length - 1;
+    return (
+      '<span class="chat-row-tools">' +
+      '<button type="button" class="chat-row-tool" data-chat-msg-move="up" data-chat-msg-id="' +
+      esc(msg.id) +
+      '" title="Move up" aria-label="Move line up"' +
+      (first ? ' disabled' : '') +
+      '>↑</button>' +
+      '<button type="button" class="chat-row-tool" data-chat-msg-move="down" data-chat-msg-id="' +
+      esc(msg.id) +
+      '" title="Move down" aria-label="Move line down"' +
+      (last ? ' disabled' : '') +
+      '>↓</button>' +
+      '<button type="button" class="chat-row-remove" data-chat-msg-remove="' +
+      esc(msg.id) +
+      '" title="Remove line" aria-label="Remove line">✕</button>' +
+      '</span>'
+    );
+  }
+
+  function renderRows() {
+    var list = q('[data-chat-rows]');
+    var empty = q('[data-chat-rows-empty]');
+    if (!list) return;
+    if (!state.messages.length) {
+      list.hidden = true;
+      list.innerHTML = '';
+      if (empty) empty.hidden = false;
+      return;
     }
-    setMsg('');
-    if (state.type === 'direct' && state.members.length < 2) {
-      // still a valid direct chat with 0 or 1 people
+    if (empty) empty.hidden = true;
+    list.hidden = false;
+    list.innerHTML = state.messages
+      .map(function (msg, index) {
+        if (msg.kind === 'system') {
+          return (
+            '<li class="chat-row chat-row--system" data-chat-row="' +
+            esc(msg.id) +
+            '">' +
+            '<span class="chat-row-badge">system</span>' +
+            '<input class="compose-input chat-row-system-text" type="text" maxlength="120" placeholder="like Zayn joined the chat" value="' +
+            esc(msg.text || '') +
+            '" data-chat-row-text aria-label="System line text">' +
+            '<input class="compose-input chat-row-time" type="text" maxlength="12" placeholder="time" value="' +
+            esc(msg.time || '') +
+            '" data-chat-row-time aria-label="Time">' +
+            rowToolsHtml(msg, index) +
+            '</li>'
+          );
+        }
+        return (
+          '<li class="chat-row" data-chat-row="' +
+          esc(msg.id) +
+          '">' +
+          '<textarea class="compose-input compose-textarea chat-row-text" rows="1" maxlength="400" placeholder="write the message…" data-chat-row-text aria-label="Message text">' +
+          esc(msg.text || '') +
+          '</textarea>' +
+          '<div class="chat-row-foot">' +
+          '<select class="compose-input compose-select chat-row-sender" data-chat-row-sender aria-label="Sender">' +
+          senderOptionsHtml(msg.senderId) +
+          '</select>' +
+          '<input class="compose-input chat-row-time" type="text" maxlength="12" placeholder="time" value="' +
+          esc(msg.time || '') +
+          '" data-chat-row-time aria-label="Time">' +
+          '<select class="compose-input compose-select chat-row-reply" data-chat-row-reply aria-label="Reply to">' +
+          replyOptionsHtml(msg) +
+          '</select>' +
+          rowToolsHtml(msg, index) +
+          '</div>' +
+          '</li>'
+        );
+      })
+      .join('');
+    autoGrowAll();
+  }
+
+  function autoGrow(el) {
+    if (!el || el.tagName !== 'TEXTAREA') return;
+    el.style.height = 'auto';
+    el.style.height = Math.min(180, Math.max(38, el.scrollHeight)) + 'px';
+  }
+
+  function autoGrowAll() {
+    Array.prototype.forEach.call(controlsEl.querySelectorAll('.chat-row-text'), autoGrow);
+  }
+
+  function focusRow(id) {
+    var input = controlsEl.querySelector('[data-chat-row="' + id + '"] [data-chat-row-text]');
+    if (!input) return;
+    try {
+      input.focus({ preventScroll: true });
+      if (input.scrollIntoView) input.scrollIntoView({ block: 'nearest' });
+    } catch (error) {
+      input.focus();
     }
-    syncAllControls();
-    renderPreview();
+  }
+
+  function updateReplyOptionLabels(msg) {
+    if (!msg || msg.kind !== 'message') return;
+    var label = senderName(msg.senderId) + ': ' + snippet(msg.text);
+    var selects = controlsEl.querySelectorAll('[data-chat-row-reply]');
+    Array.prototype.forEach.call(selects, function (select) {
+      Array.prototype.forEach.call(select.options, function (opt) {
+        if (opt.value === msg.id) opt.textContent = label;
+      });
+    });
   }
 
   function addMessage() {
@@ -930,109 +807,239 @@
       setMsg('Add a person first.', true);
       return;
     }
-    var senderSel = q('[data-chat-sender]');
-    var textEl = q('[data-chat-text]');
-    var timeEl = q('[data-chat-time]');
-    var replySel = q('[data-chat-reply]');
-    var senderId = senderSel ? senderSel.value : '';
-    var text = textEl ? textEl.value.trim() : '';
-    if (!senderId || !memberById(senderId)) {
-      setMsg('Pick who sends the message.', true);
-      return;
+    var sender = state.members[0];
+    var last = null;
+    for (var i = state.messages.length - 1; i >= 0; i--) {
+      if (state.messages[i].kind === 'message') {
+        last = state.messages[i];
+        break;
+      }
     }
-    if (!text) {
-      setMsg('Write a message first.', true);
-      if (textEl) textEl.focus();
-      return;
+    if (last) {
+      var lastSender = memberById(last.senderId);
+      var lastSide = lastSender ? sideOfMember(lastSender) : 'left';
+      var opposite = null;
+      state.members.forEach(function (member) {
+        if (!opposite && sideOfMember(member) !== lastSide) opposite = member;
+      });
+      if (opposite) sender = opposite;
+      else if (lastSender) sender = lastSender;
     }
-    var editing = editingMessage();
-    if (editing && editing.kind === 'message') {
-      var editReply = replySel ? replySel.value : '';
-      if (editReply === editing.id) editReply = '';
-      editing.senderId = senderId;
-      editing.text = text;
-      editing.time = timeEl ? timeEl.value.trim() : '';
-      editing.replyTo = editReply;
-      state.editing = null;
-      resetEditForms();
-      syncEditUi();
-      setMsg('Message updated.', false);
-      syncReplyOptions();
-      renderMessagesList();
-      renderPreview();
-      return;
-    }
-    if (state.editing) cancelEdit();
+    var id = nextId('m');
     state.messages.push({
-      id: nextId('m'),
+      id: id,
       kind: 'message',
-      senderId: senderId,
-      text: text,
-      time: timeEl ? timeEl.value.trim() : '',
-      replyTo: replySel ? replySel.value : '',
+      senderId: sender.id,
+      text: '',
+      time: '',
+      replyTo: '',
     });
-    if (textEl) textEl.value = '';
-    if (timeEl) timeEl.value = '';
-    if (replySel) replySel.value = '';
     setMsg('');
-    syncReplyOptions();
-    renderMessagesList();
+    renderRows();
     renderPreview();
+    focusRow(id);
   }
 
   function addSystem() {
-    var textEl = q('[data-chat-system-text]');
-    var timeEl = q('[data-chat-system-time]');
-    var text = textEl ? textEl.value.trim() : '';
-    if (!text) {
-      setMsg('Write a system line first.', true);
-      if (textEl) textEl.focus();
-      return;
-    }
-    var time = timeEl ? timeEl.value.trim() : '';
-    var editing = editingMessage();
-    if (editing && editing.kind === 'system') {
-      editing.text = text;
-      editing.time = time;
-      state.editing = null;
-      resetEditForms();
-      syncEditUi();
-      setMsg('System line updated.', false);
-      renderMessagesList();
-      renderPreview();
-      return;
-    }
-    if (state.editing) cancelEdit();
+    var id = nextId('m');
     state.messages.push({
-      id: nextId('m'),
+      id: id,
       kind: 'system',
-      text: text,
-      time: time,
+      text: '',
+      time: '',
     });
-    if (textEl) textEl.value = '';
-    if (timeEl) timeEl.value = '';
     setMsg('');
-    renderMessagesList();
+    renderRows();
     renderPreview();
+    focusRow(id);
   }
 
   function removeMessage(id) {
-    var wasEditing = !!(state.editing && state.editing.id === id);
     state.messages = state.messages.filter(function (msg) {
       return msg.id !== id;
     });
     state.messages.forEach(function (msg) {
       if (msg.replyTo === id) msg.replyTo = '';
     });
-    if (wasEditing) {
-      state.editing = null;
-      resetEditForms();
-      syncEditUi();
-    }
     setMsg('');
-    syncReplyOptions();
-    renderMessagesList();
+    renderRows();
     renderPreview();
+  }
+
+  function moveMessage(id, direction) {
+    var idx = -1;
+    for (var i = 0; i < state.messages.length; i++) {
+      if (state.messages[i].id === id) {
+        idx = i;
+        break;
+      }
+    }
+    if (idx < 0) return;
+    var to = direction === 'up' ? idx - 1 : idx + 1;
+    if (to < 0 || to >= state.messages.length) return;
+    var tmp = state.messages[to];
+    state.messages[to] = state.messages[idx];
+    state.messages[idx] = tmp;
+    setMsg('');
+    renderRows();
+    renderPreview();
+  }
+
+  /* ---------- preview ---------- */
+
+  function statusTimeText() {
+    return String(state.statusTime || '').trim() || '9:41';
+  }
+
+  function chatHeader() {
+    if (state.type === 'group') {
+      var title = (state.groupName || '').trim() || 'Group chat';
+      var image = state.groupImage ? state.groupImage.url || state.groupImage.image || '' : '';
+      if (!image && state.members.length) image = memberImageSrc(state.members[0]);
+      var count = state.members.length;
+      return {
+        title: title,
+        subtitle: count ? count + (count === 1 ? ' member' : ' members') : 'group chat',
+        image: image,
+      };
+    }
+    var contact = null;
+    state.members.forEach(function (member) {
+      if (!contact && sideOfMember(member) === 'left') contact = member;
+    });
+    if (!contact) contact = state.members[0] || null;
+    return {
+      title: contact ? contact.name : 'Chat',
+      subtitle: state.bubbles === 'green' ? 'Text Message' : 'iMessage',
+      image: contact ? memberImageSrc(contact) : '',
+    };
+  }
+
+  function statusBarHtml(time) {
+    return (
+      '<div class="chat-statusbar" aria-hidden="true">' +
+      '<span class="chat-status-time">' +
+      esc(time) +
+      '</span>' +
+      '<span class="chat-status-icons">' +
+      '<span class="chat-status-signal">' +
+      SIGNAL_SVG +
+      '</span>' +
+      '<span class="chat-status-wifi">' +
+      WIFI_SVG +
+      '</span>' +
+      '<span class="chat-status-battery">' +
+      BATTERY_SVG +
+      '</span>' +
+      '</span>' +
+      '</div>'
+    );
+  }
+
+  function renderPreview() {
+    if (!previewEl) return;
+    var head = chatHeader();
+    var bubbleMode = state.bubbles === 'green' ? 'green' : 'blue';
+    var initial = (head.title || '?').trim().slice(0, 1).toUpperCase() || '?';
+    var headPic = head.image
+      ? '<img src="' + esc(head.image) + '" alt="">'
+      : '<span aria-hidden="true">' + esc(initial) + '</span>';
+    var inputLabel = bubbleMode === 'green' ? 'Text Message' : 'iMessage';
+    var visible = visibleMessages();
+    var bodyHtml;
+
+    if (!visible.length) {
+      bodyHtml = '<p class="chat-empty">Add people and messages to see the chat here.</p>';
+    } else {
+      bodyHtml = visible
+        .map(function (msg) {
+          if (msg.kind === 'system') {
+            var sysTime = String(msg.time || '').trim();
+            return (
+              '<div class="chat-sys"><span>' +
+              esc(String(msg.text || '').trim()) +
+              (sysTime ? ' · ' + esc(sysTime) : '') +
+              '</span></div>'
+            );
+          }
+          var sender = memberById(msg.senderId);
+          var side = sender ? sideOfMember(sender) : 'left';
+          var name = sender ? sender.name : 'unknown';
+          var img = memberImageSrc(sender);
+          var letter = (name || '?').trim().slice(0, 1).toUpperCase() || '?';
+          var showAvatar = state.type === 'group' && side === 'left';
+          var avatar = img
+            ? '<span class="chat-msg-avatar"><img src="' + esc(img) + '" alt=""></span>'
+            : '<span class="chat-msg-avatar" aria-hidden="true">' + esc(letter) + '</span>';
+          var reply = replyInfo(msg);
+          var replyHtml = reply
+            ? '<span class="chat-reply"><strong>' +
+              esc(reply.name) +
+              '</strong><span class="chat-reply-text">' +
+              esc(reply.text) +
+              '</span></span>'
+            : '';
+          var time = String(msg.time || '').trim();
+          return (
+            '<div class="chat-msg chat-msg--' +
+            side +
+            '">' +
+            (showAvatar ? avatar : '') +
+            '<div class="chat-msg-body">' +
+            (state.type === 'group' && side === 'left'
+              ? '<span class="chat-msg-name">' + esc(name) + '</span>'
+              : '') +
+            '<div class="chat-bubble">' +
+            replyHtml +
+            '<span class="chat-bubble-text">' +
+            esc(msg.text || '') +
+            '</span>' +
+            (time ? '<span class="chat-bubble-time">' + esc(time) + '</span>' : '') +
+            '</div>' +
+            '</div>' +
+            '</div>'
+          );
+        })
+        .join('');
+    }
+
+    previewEl.innerHTML =
+      '<div class="chat-phone chat-phone--' +
+      state.phone +
+      ' chat-phone--' +
+      bubbleMode +
+      '">' +
+      statusBarHtml(statusTimeText()) +
+      '<div class="chat-phone-head">' +
+      '<span class="chat-phone-back" aria-hidden="true">‹</span>' +
+      '<div class="chat-phone-contact">' +
+      '<span class="chat-phone-pic">' +
+      headPic +
+      '</span>' +
+      '<span class="chat-phone-title">' +
+      esc(head.title) +
+      '</span>' +
+      '<span class="chat-phone-sub">' +
+      esc(head.subtitle) +
+      '</span>' +
+      '</div>' +
+      '<span class="chat-phone-video" aria-hidden="true">' +
+      VIDEO_SVG +
+      '</span>' +
+      '</div>' +
+      '<div class="chat-phone-body" data-chat-phone-body>' +
+      bodyHtml +
+      '</div>' +
+      '<div class="chat-phone-input" aria-hidden="true">' +
+      '<span class="chat-phone-field">' +
+      esc(inputLabel) +
+      '</span>' +
+      '<span class="chat-phone-send">↑</span>' +
+      '</div>' +
+      '</div>';
+
+    var body = previewEl.querySelector('[data-chat-phone-body]');
+    if (body) body.scrollTop = body.scrollHeight;
   }
 
   /* ---------- PNG export ---------- */
@@ -1047,97 +1054,87 @@
     );
   }
 
-  function getAccent() {
-    var cs = getComputedStyle(document.documentElement);
-    var accent = (cs.getPropertyValue('--accent') || '').trim() || '#2f55ba';
-    if (!/^#[0-9a-fA-F]{3,8}$/.test(accent)) accent = '#2f55ba';
-    var ink = (cs.getPropertyValue('--accent-ink') || '').trim() || '#ffffff';
-    if (!/^#[0-9a-fA-F]{3,8}$/.test(ink)) ink = '#ffffff';
-    return { accent: accent, ink: ink };
-  }
-
-  function mixHex(hex, withHex, amount) {
-    function parse(value) {
-      var h = String(value || '').replace('#', '');
-      if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
-      if (h.length !== 6) return [47, 85, 186];
-      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
-    }
-    var a = parse(hex);
-    var b = parse(withHex);
-    var out = a.map(function (channel, index) {
-      return Math.round(channel + (b[index] - channel) * amount);
-    });
-    return 'rgb(' + out.join(', ') + ')';
-  }
-
-  function palette(theme, accent, ink) {
+  function palette(theme, bubbles) {
+    var blue = bubbles === 'green' ? (theme === 'dark' ? '#30d158' : '#34c759') : theme === 'dark' ? '#0a84ff' : '#007aff';
     if (theme === 'dark') {
       return {
-        bg: '#0f1620',
-        header: accent,
-        headerInk: ink,
-        inBg: '#1e293b',
-        inInk: '#e5e7eb',
-        outBg: accent,
-        outInk: ink,
-        borderIn: '',
-        name: mixHex(accent, '#ffffff', 0.45),
-        timeIn: '#94a3b8',
-        timeOut: 'rgba(255,255,255,0.78)',
+        screen: '#000000',
+        header: '#1c1c1e',
+        headerLine: '#2c2c2e',
+        headerInk: '#ffffff',
+        muted: '#8e8e93',
+        inBg: '#26252a',
+        inInk: '#ffffff',
+        outBg: blue,
+        outInk: '#ffffff',
+        fieldBg: '#000000',
+        fieldLine: '#3a3a3c',
+        fieldText: '#8e8e93',
         sysBg: 'rgba(255,255,255,0.1)',
-        sysInk: '#cbd5e1',
-        quoteIn: 'rgba(255,255,255,0.08)',
-        quoteOut: 'rgba(255,255,255,0.18)',
-        empty: '#94a3b8',
+        sysInk: '#98989f',
+        quoteIn: 'rgba(255,255,255,0.12)',
+        quoteOut: 'rgba(255,255,255,0.22)',
+        timeIn: 'rgba(255,255,255,0.45)',
+        timeOut: 'rgba(255,255,255,0.7)',
+        avatarBg: '#3a3a3c',
+        avatarInk: '#ffffff',
+        back: '#0a84ff',
+        empty: '#8e8e93',
       };
     }
     return {
-      bg: '#eef2f7',
-      header: accent,
-      headerInk: ink,
-      inBg: '#ffffff',
-      inInk: '#1f2937',
-      outBg: accent,
-      outInk: ink,
-      borderIn: '#dbe3ee',
-      name: accent,
-      timeIn: '#6b7280',
-      timeOut: 'rgba(255,255,255,0.78)',
-      sysBg: 'rgba(15,23,42,0.08)',
-      sysInk: '#475569',
-      quoteIn: 'rgba(15,23,42,0.06)',
-      quoteOut: 'rgba(255,255,255,0.18)',
-      empty: '#64748b',
+      screen: '#ffffff',
+      header: '#f7f7f9',
+      headerLine: '#c6c6c8',
+      headerInk: '#111111',
+      muted: '#8e8e93',
+      inBg: '#e9e9eb',
+      inInk: '#111111',
+      outBg: blue,
+      outInk: '#ffffff',
+      fieldBg: '#ffffff',
+      fieldLine: '#c6c6c8',
+      fieldText: '#8e8e93',
+      sysBg: 'rgba(0,0,0,0.055)',
+      sysInk: '#8e8e93',
+      quoteIn: 'rgba(0,0,0,0.07)',
+      quoteOut: 'rgba(255,255,255,0.22)',
+      timeIn: 'rgba(0,0,0,0.42)',
+      timeOut: 'rgba(255,255,255,0.72)',
+      avatarBg: '#d1d1d6',
+      avatarInk: '#48484a',
+      back: '#007aff',
+      empty: '#8e8e93',
     };
   }
 
   function buildModel() {
     var head = chatHeader();
-    var messages = state.messages.map(function (msg) {
+    var messages = visibleMessages().map(function (msg) {
       if (msg.kind === 'system') {
-        return { kind: 'system', text: msg.text || '', time: msg.time || '' };
+        return { kind: 'system', text: String(msg.text || '').trim(), time: String(msg.time || '').trim() };
       }
       var sender = memberById(msg.senderId);
-      var idx = memberIndex(msg.senderId);
-      var side = idx >= 0 && idx % 2 === 1 ? 'right' : 'left';
-      var image = sender ? memberImageSrc(sender) : '';
+      var side = sender ? sideOfMember(sender) : 'left';
       return {
         kind: 'message',
         side: side,
         name: sender ? sender.name : 'unknown',
-        image: image || '',
-        text: msg.text || '',
-        time: msg.time || '',
+        image: sender ? memberImageSrc(sender) : '',
+        text: String(msg.text || '').trim(),
+        time: String(msg.time || '').trim(),
         reply: replyInfo(msg),
       };
     });
     return {
       type: state.type,
       theme: state.phone,
+      bubbles: state.bubbles === 'green' ? 'green' : 'blue',
+      statusTime: statusTimeText(),
       title: head.title,
       subtitle: head.subtitle,
       headerImage: head.image || '',
+      inputLabel: state.bubbles === 'green' ? 'Text Message' : 'iMessage',
       messages: messages,
       emptyText: 'Add people and messages to see the chat here.',
     };
@@ -1247,7 +1244,7 @@
     ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
   }
 
-  function drawAvatar(ctx, img, name, x, y, size, accent, font) {
+  function drawAvatar(ctx, img, name, x, y, size, bg, ink, font) {
     var r = size / 2;
     var cx = x + r;
     var cy = y + r;
@@ -1259,10 +1256,10 @@
     if (img && img.naturalWidth) {
       drawCover(ctx, img, x, y, size, size);
     } else {
-      ctx.fillStyle = accent.accent;
+      ctx.fillStyle = bg;
       ctx.fillRect(x, y, size, size);
-      ctx.fillStyle = accent.ink;
-      ctx.font = '700 13px ' + font;
+      ctx.fillStyle = ink;
+      ctx.font = '700 ' + Math.round(size * 0.42) + 'px ' + font;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(((name || '?').trim().slice(0, 1) || '?').toUpperCase(), cx, cy + 1);
@@ -1270,57 +1267,107 @@
     ctx.restore();
   }
 
+  function drawStatusIcons(ctx, rightX, centerY, color) {
+    ctx.save();
+    // battery
+    var bw = 26;
+    var bh = 13;
+    var bx = rightX - bw;
+    var by = centerY - bh / 2;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    roundRect(ctx, bx, by, bw, bh, 3.6);
+    ctx.stroke();
+    ctx.fillStyle = color;
+    roundRect(ctx, bx + 2.3, by + 2.3, (bw - 4.6) * 0.82, bh - 4.6, 1.8);
+    ctx.fill();
+    roundRect(ctx, bx + bw + 2, by + 3.8, 2.4, bh - 7.6, 1.2);
+    ctx.fill();
+    // wifi
+    var wx = bx - 18;
+    var wy = centerY + 4;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.7;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(wx, wy, 7.6, Math.PI * 1.25, Math.PI * 1.75);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(wx, wy, 4.7, Math.PI * 1.25, Math.PI * 1.75);
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(wx, wy, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+    // signal bars
+    var sx = wx - 14;
+    var bottoms = centerY + 5.5;
+    var bars = [
+      [sx - 16, 4.5],
+      [sx - 11, 6.8],
+      [sx - 6, 9.2],
+      [sx - 1, 11.5],
+    ];
+    bars.forEach(function (bar) {
+      roundRect(ctx, bar[0], bottoms - bar[1], 3.2, bar[1], 1);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
   function drawChatCanvas(model, imgs) {
     var W = 680;
-    var PAD = 22;
-    var HEAD = 96;
-    var BODY_TOP = 14;
-    var MAX_BUBBLE = 380;
-    var BUBBLE_PAD = 12;
+    var PAD = 26;
+    var STATUS_H = 44;
+    var HEAD_H = 104;
+    var TOP_H = STATUS_H + HEAD_H;
+    var INPUT_H = 76;
+    var BODY_TOP = 16;
+    var BODY_BOTTOM = 16;
+    var MAX_BUBBLE = 420;
+    var BUBBLE_PAD = 14;
     var BUBBLE_TEXT_MAX = MAX_BUBBLE - BUBBLE_PAD * 2;
-    var FONT = '"Funnel Sans", "Segoe UI", Arial, sans-serif';
-    var accent = getAccent();
-    var pal = palette(model.theme, accent.accent, accent.ink);
+    var FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", "Funnel Sans", Arial, sans-serif';
+    var pal = palette(model.theme, model.bubbles);
     var measure = document.createElement('canvas').getContext('2d');
 
     var items = [];
-    var total = HEAD + BODY_TOP;
+    var total = TOP_H + BODY_TOP;
 
     model.messages.forEach(function (msg) {
       if (msg.kind === 'system') {
-        measure.font = '600 12px ' + FONT;
+        measure.font = '700 12px ' + FONT;
         var rawSys = msg.text + (msg.time ? ' · ' + msg.time : '');
         var sysText = fitText(measure, rawSys, W - PAD * 2 - 40);
-        items.push({ kind: 'system', text: sysText, h: 28 });
-        total += 28 + 12;
+        items.push({ kind: 'system', text: sysText, h: 26 });
+        total += 26 + 12;
         return;
       }
-      measure.font = '16px ' + FONT;
+      measure.font = '18px ' + FONT;
       var lines = wrapText(measure, msg.text, BUBBLE_TEXT_MAX);
       var textW = 0;
       lines.forEach(function (line) {
         textW = Math.max(textW, measure.measureText(line).width);
       });
-      measure.font = '700 12px ' + FONT;
-      var nameW = measure.measureText(msg.name).width;
       measure.font = '10px ' + FONT;
       var timeW = msg.time ? measure.measureText(msg.time).width : 0;
       var replyW = 0;
       if (msg.reply) {
-        measure.font = '12px ' + FONT;
+        measure.font = '14px ' + FONT;
         replyW = Math.max(replyW, Math.min(BUBBLE_TEXT_MAX - 22, measure.measureText(msg.reply.text).width + 12));
-        measure.font = '700 11px ' + FONT;
+        measure.font = '700 12px ' + FONT;
         replyW = Math.max(replyW, Math.min(BUBBLE_TEXT_MAX - 22, measure.measureText(msg.reply.name).width + 12));
       }
-      var contentW = Math.max(textW, timeW, replyW, 44);
-      var bubbleW = Math.min(MAX_BUBBLE, Math.max(70, Math.ceil(contentW) + BUBBLE_PAD * 2 + 2));
-      var replyBoxH = msg.reply ? 36 : 0;
-      var replyGap = msg.reply ? 6 : 0;
-      var nameH = model.type === 'group' ? 16 : 0;
-      var linesH = lines.length * 22;
-      var timeH = msg.time ? 14 : 0;
-      var bubbleH = 10 + replyBoxH + replyGap + linesH + timeH + 9;
-      var rowH = nameH + bubbleH + 12;
+      var contentW = Math.max(textW, timeW, replyW, 46);
+      var bubbleW = Math.min(MAX_BUBBLE, Math.max(74, Math.ceil(contentW) + BUBBLE_PAD * 2 + 2));
+      var replyBoxH = msg.reply ? 40 : 0;
+      var replyGap = msg.reply ? 7 : 0;
+      var showName = model.type === 'group' && msg.side === 'left';
+      var nameH = showName ? 17 : 0;
+      var linesH = lines.length * 24;
+      var timeH = msg.time ? 15 : 0;
+      var bubbleH = 11 + replyBoxH + replyGap + linesH + timeH + 9;
+      var rowH = nameH + bubbleH + 11;
       items.push({
         kind: 'message',
         msg: msg,
@@ -1331,12 +1378,12 @@
         replyGap: replyGap,
         nameH: nameH,
         rowH: rowH,
-        side: msg.side,
+        showAvatar: model.type === 'group' && msg.side === 'left',
       });
       total += rowH;
     });
 
-    var finalH = Math.max(470, Math.ceil(total + 6));
+    var finalH = Math.max(560, Math.ceil(total + BODY_BOTTOM + INPUT_H));
     var scale = 2;
     var canvas = document.createElement('canvas');
     canvas.width = W * scale;
@@ -1346,148 +1393,227 @@
     ctx.textBaseline = 'top';
     ctx.textAlign = 'left';
 
-    ctx.fillStyle = pal.bg;
+    ctx.fillStyle = pal.screen;
     ctx.fillRect(0, 0, W, finalH);
 
-    // header
+    // top area: status bar + contact header
     ctx.fillStyle = pal.header;
-    ctx.fillRect(0, 0, W, HEAD);
-    ctx.fillStyle = pal.headerInk;
-    ctx.font = '30px ' + FONT;
-    ctx.fillText('‹', 22, HEAD / 2 - 19);
+    ctx.fillRect(0, 0, W, TOP_H);
 
-    var cx = 74;
-    var cy = HEAD / 2;
-    var r = 21;
+    // status bar
+    ctx.fillStyle = pal.headerInk;
+    ctx.font = '700 15px ' + FONT;
+    ctx.fillText(fitText(ctx, model.statusTime, 120), PAD, STATUS_H / 2 - 8);
+    drawStatusIcons(ctx, W - PAD, STATUS_H / 2 + 1, pal.headerInk);
+
+    // back chevron
+    var backY = STATUS_H + HEAD_H / 2;
+    ctx.strokeStyle = pal.back;
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(PAD + 8, backY - 11);
+    ctx.lineTo(PAD - 1, backY);
+    ctx.lineTo(PAD + 8, backY + 11);
+    ctx.stroke();
+
+    // video icon
+    var vx = W - PAD - 22;
+    var vy = STATUS_H + HEAD_H / 2 - 8;
+    ctx.fillStyle = pal.back;
+    roundRect(ctx, vx, vy, 16, 15, 3.4);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(vx + 18, vy + 4.5);
+    ctx.lineTo(vx + 24.5, vy + 0.5);
+    ctx.lineTo(vx + 24.5, vy + 14.5);
+    ctx.lineTo(vx + 18, vy + 10.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // contact avatar
+    var cy = STATUS_H + 25;
+    var r = 18;
     ctx.save();
     ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.arc(W / 2, cy, r, 0, Math.PI * 2);
     ctx.closePath();
     ctx.clip();
     var headerImg = model.headerImage ? imgs[model.headerImage] : null;
     if (headerImg && headerImg.naturalWidth) {
-      drawCover(ctx, headerImg, cx - r, cy - r, r * 2, r * 2);
+      drawCover(ctx, headerImg, W / 2 - r, cy - r, r * 2, r * 2);
     } else {
-      ctx.fillStyle = 'rgba(255,255,255,0.22)';
-      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-      ctx.fillStyle = pal.headerInk;
-      ctx.font = '700 18px ' + FONT;
+      ctx.fillStyle = pal.avatarBg;
+      ctx.fillRect(W / 2 - r, cy - r, r * 2, r * 2);
+      ctx.fillStyle = pal.avatarInk;
+      ctx.font = '700 15px ' + FONT;
       ctx.textAlign = 'center';
-      ctx.fillText(((model.title || '?').trim().slice(0, 1) || '?').toUpperCase(), cx, cy - 10);
-      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(((model.title || '?').trim().slice(0, 1) || '?').toUpperCase(), W / 2, cy + 1);
     }
     ctx.restore();
 
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
     ctx.fillStyle = pal.headerInk;
-    ctx.font = '700 19px ' + FONT;
-    ctx.fillText(fitText(ctx, model.title, W - 112 - 54), 106, HEAD / 2 - 21);
-    ctx.globalAlpha = 0.85;
+    ctx.font = '700 16px ' + FONT;
+    ctx.fillText(fitText(ctx, model.title, W - 150), W / 2, STATUS_H + 48);
+    ctx.fillStyle = pal.muted;
     ctx.font = '12px ' + FONT;
-    ctx.fillText(fitText(ctx, model.subtitle, W - 112 - 54), 106, HEAD / 2 + 5);
-    ctx.globalAlpha = 1;
-    ctx.font = '700 18px ' + FONT;
-    ctx.fillText('⋮', W - 42, HEAD / 2 - 11);
+    ctx.fillText(fitText(ctx, model.subtitle, W - 150), W / 2, STATUS_H + 70);
+    ctx.textAlign = 'left';
+
+    // header line
+    ctx.fillStyle = pal.headerLine;
+    ctx.fillRect(0, TOP_H - 1, W, 1);
 
     // body
-    var y = HEAD + BODY_TOP;
+    var y = TOP_H + BODY_TOP;
     if (!items.length) {
       ctx.fillStyle = pal.empty;
-      ctx.font = '14px ' + FONT;
+      ctx.font = '15px ' + FONT;
       ctx.textAlign = 'center';
-      ctx.fillText(fitText(ctx, model.emptyText, W - PAD * 2), W / 2, HEAD + finalH / 2 - 40);
+      ctx.fillText(fitText(ctx, model.emptyText, W - PAD * 2), W / 2, TOP_H + 110);
       ctx.textAlign = 'left';
     }
 
     items.forEach(function (item) {
       if (item.kind === 'system') {
-        ctx.font = '600 12px ' + FONT;
+        ctx.font = '700 12px ' + FONT;
         var tw = ctx.measureText(item.text).width;
-        var pw = Math.min(W - PAD * 2, tw + 26);
+        var pw = Math.min(W - PAD * 2, tw + 24);
         var px = (W - pw) / 2;
-        roundRect(ctx, px, y, pw, 28, 14);
+        roundRect(ctx, px, y, pw, 26, 13);
         ctx.fillStyle = pal.sysBg;
         ctx.fill();
         ctx.fillStyle = pal.sysInk;
         ctx.textAlign = 'center';
-        ctx.fillText(item.text, W / 2, y + 7);
+        ctx.fillText(item.text, W / 2, y + 6);
         ctx.textAlign = 'left';
-        y += 28 + 12;
+        y += 26 + 12;
         return;
       }
 
       var m = item.msg;
-      var isRight = item.side === 'right';
-      var avatarSize = 34;
-      var avX = isRight ? W - PAD - avatarSize : PAD;
-      var avY = y + item.nameH + item.bubbleH - avatarSize;
-      drawAvatar(ctx, m.image ? imgs[m.image] : null, m.name, avX, avY, avatarSize, accent, FONT);
-
-      var bX = isRight ? W - PAD - 10 - item.bubbleW : PAD + avatarSize + 10;
+      var isRight = m.side === 'right';
+      var avatarSize = 30;
+      var bodyLeft = PAD;
+      var bubbleX;
+      if (item.showAvatar) {
+        var avX = bodyLeft;
+        var avY = y + item.nameH + item.bubbleH - avatarSize;
+        drawAvatar(
+          ctx,
+          m.image ? imgs[m.image] : null,
+          m.name,
+          avX,
+          avY,
+          avatarSize,
+          pal.avatarBg,
+          pal.avatarInk,
+          FONT
+        );
+        bubbleX = bodyLeft + avatarSize + 8;
+      } else if (isRight) {
+        bubbleX = W - PAD - item.bubbleW;
+      } else {
+        bubbleX = bodyLeft;
+      }
       var bY = y + item.nameH;
 
-      if (model.type === 'group') {
-        ctx.font = '700 12px ' + FONT;
-        ctx.fillStyle = pal.name;
-        ctx.textAlign = isRight ? 'right' : 'left';
-        ctx.fillText(
-          fitText(ctx, m.name, Math.max(80, item.bubbleW)),
-          isRight ? bX + item.bubbleW : bX,
-          y + 1
-        );
-        ctx.textAlign = 'left';
+      if (item.showAvatar) {
+        ctx.font = '700 11px ' + FONT;
+        ctx.fillStyle = pal.muted;
+        ctx.fillText(fitText(ctx, m.name, Math.max(80, item.bubbleW)), bubbleX + 4, y);
       }
 
-      roundRect(ctx, bX, bY, item.bubbleW, item.bubbleH, 15);
+      roundRect(ctx, bubbleX, bY, item.bubbleW, item.bubbleH, 18);
       ctx.fillStyle = isRight ? pal.outBg : pal.inBg;
       ctx.fill();
-      if (!isRight && pal.borderIn) {
-        ctx.strokeStyle = pal.borderIn;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      }
 
-      var innerX = bX + BUBBLE_PAD;
+      var innerX = bubbleX + BUBBLE_PAD;
       var innerW = item.bubbleW - BUBBLE_PAD * 2;
-      var cyText = bY + 10;
+      var cyText = bY + 11;
 
       if (m.reply) {
-        roundRect(ctx, innerX, cyText, innerW, item.replyBoxH, 6);
+        roundRect(ctx, innerX, cyText, innerW, item.replyBoxH, 7);
         ctx.fillStyle = isRight ? pal.quoteOut : pal.quoteIn;
         ctx.fill();
-        ctx.fillStyle = isRight ? pal.outInk : pal.name;
-        ctx.fillRect(innerX, cyText + 2, 3, item.replyBoxH - 4);
+        ctx.fillStyle = isRight ? pal.outInk : pal.inInk;
+        ctx.globalAlpha = 0.7;
+        ctx.fillRect(innerX, cyText + 4, 3, item.replyBoxH - 8);
+        ctx.globalAlpha = 1;
         ctx.save();
         ctx.beginPath();
         ctx.rect(innerX + 4, cyText, innerW - 8, item.replyBoxH);
         ctx.clip();
         ctx.fillStyle = isRight ? pal.outInk : pal.inInk;
-        ctx.globalAlpha = 0.95;
-        ctx.font = '700 11px ' + FONT;
-        ctx.fillText(fitText(ctx, m.reply.name, innerW - 20), innerX + 10, cyText + 5);
-        ctx.globalAlpha = 0.8;
-        ctx.font = '12px ' + FONT;
-        ctx.fillText(fitText(ctx, m.reply.text, innerW - 20), innerX + 10, cyText + 19);
+        ctx.font = '700 12px ' + FONT;
+        ctx.fillText(fitText(ctx, m.reply.name, innerW - 22), innerX + 11, cyText + 5);
+        ctx.globalAlpha = 0.82;
+        ctx.font = '14px ' + FONT;
+        ctx.fillText(fitText(ctx, m.reply.text, innerW - 22), innerX + 11, cyText + 20);
         ctx.restore();
         cyText += item.replyBoxH + item.replyGap;
       }
 
       ctx.fillStyle = isRight ? pal.outInk : pal.inInk;
-      ctx.font = '16px ' + FONT;
+      ctx.font = '18px ' + FONT;
       item.lines.forEach(function (line) {
         ctx.fillText(line, innerX, cyText);
-        cyText += 22;
+        cyText += 24;
       });
 
       if (m.time) {
         ctx.font = '10px ' + FONT;
         ctx.fillStyle = isRight ? pal.timeOut : pal.timeIn;
         ctx.textAlign = 'right';
-        ctx.fillText(fitText(ctx, m.time, innerW), bX + item.bubbleW - BUBBLE_PAD, cyText + 2);
+        ctx.fillText(fitText(ctx, m.time, innerW), bubbleX + item.bubbleW - BUBBLE_PAD, cyText + 2);
         ctx.textAlign = 'left';
       }
 
       y += item.rowH;
     });
+
+    // bottom input bar
+    var inputY = finalH - INPUT_H;
+    ctx.fillStyle = pal.header;
+    ctx.fillRect(0, inputY, W, INPUT_H);
+    ctx.fillStyle = pal.headerLine;
+    ctx.fillRect(0, inputY, W, 1);
+
+    var fieldX = PAD;
+    var fieldW = W - PAD * 2 - 48;
+    var fieldH = 46;
+    var fieldY = inputY + (INPUT_H - fieldH) / 2;
+    roundRect(ctx, fieldX, fieldY, fieldW, fieldH, 23);
+    ctx.fillStyle = pal.fieldBg;
+    ctx.fill();
+    ctx.strokeStyle = pal.fieldLine;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.fillStyle = pal.fieldText;
+    ctx.font = '15px ' + FONT;
+    ctx.fillText(fitText(ctx, model.inputLabel, fieldW - 28), fieldX + 16, fieldY + 14);
+
+    var sendX = W - PAD - 19;
+    var sendY = inputY + INPUT_H / 2;
+    ctx.fillStyle = pal.outBg;
+    ctx.beginPath();
+    ctx.arc(sendX, sendY, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(sendX, sendY + 7);
+    ctx.lineTo(sendX, sendY - 6);
+    ctx.moveTo(sendX - 6, sendY);
+    ctx.lineTo(sendX, sendY - 6);
+    ctx.lineTo(sendX + 6, sendY);
+    ctx.stroke();
 
     return canvas;
   }
@@ -1511,12 +1637,17 @@
 
   function readHistory() {
     try {
-      var raw = localStorage.getItem(HISTORY_KEY);
-      var list = raw ? JSON.parse(raw) : [];
+      var rawHistory = localStorage.getItem(HISTORY_KEY);
+      var list = rawHistory ? JSON.parse(rawHistory) : [];
       if (!Array.isArray(list)) return [];
       return list
         .filter(function (entry) {
-          return entry && (entry.type === 'direct' || entry.type === 'group') && Array.isArray(entry.members) && Array.isArray(entry.messages);
+          return (
+            entry &&
+            (entry.type === 'direct' || entry.type === 'group') &&
+            Array.isArray(entry.members) &&
+            Array.isArray(entry.messages)
+          );
         })
         .slice(0, HISTORY_LIMIT);
     } catch (error) {
@@ -1539,10 +1670,12 @@
     return JSON.stringify([
       entry.type || '',
       entry.phone || '',
+      entry.bubbles || '',
+      entry.statusTime || '',
       entry.groupName || '',
       entry.groupImage || '',
       (entry.members || []).map(function (m) {
-        return [m.source || '', m.oc || '', m.name || '', m.image || ''];
+        return [m.source || '', m.oc || '', m.name || '', m.image || '', m.side || ''];
       }),
       (entry.messages || []).map(function (m) {
         return [m.kind || '', m.senderId || '', m.text || '', m.time || '', m.replyTo || ''];
@@ -1572,6 +1705,7 @@
         name: member.name,
         image: '',
         href: member.href || '',
+        side: sideOfMember(member),
       };
       if (member.source === 'oc') {
         out.image = member.image || '';
@@ -1586,22 +1720,38 @@
       }
       return out;
     });
+    var kept = state.messages.filter(function (msg) {
+      return String(msg.text || '').trim() !== '';
+    });
+    var keptIds = {};
+    kept.forEach(function (msg) {
+      keptIds[msg.id] = true;
+    });
+    var messages = kept.map(function (msg) {
+      var copy = {
+        id: msg.id,
+        kind: msg.kind,
+        text: msg.text,
+        time: msg.time || '',
+      };
+      if (msg.kind === 'message') {
+        copy.senderId = msg.senderId || '';
+        copy.replyTo = msg.replyTo && keptIds[msg.replyTo] ? msg.replyTo : '';
+      }
+      return copy;
+    });
     return Promise.all(jobs).then(function () {
       return {
         at: Date.now(),
         seq: state.seq,
         type: state.type,
         phone: state.phone,
+        bubbles: state.bubbles,
+        statusTime: state.statusTime || '',
         groupName: state.groupName || '',
         groupImage: groupImage,
         members: members,
-        messages: state.messages.map(function (msg) {
-          var copy = {};
-          Object.keys(msg).forEach(function (key) {
-            copy[key] = msg[key];
-          });
-          return copy;
-        }),
+        messages: messages,
       };
     });
   }
@@ -1628,6 +1778,11 @@
     }
   }
 
+  function entrySide(member, index) {
+    if (member && (member.side === 'left' || member.side === 'right')) return member.side;
+    return index % 2 === 1 ? 'right' : 'left';
+  }
+
   function renderHistory() {
     if (!historyWrap || !historyList) return;
     var list = readHistory();
@@ -1640,17 +1795,27 @@
     historyList.innerHTML = list
       .map(function (entry, index) {
         var title = 'Chat';
-        if (entry.type === 'group') title = String(entry.groupName || '').trim() || 'Group chat';
-        else {
-          var other = entry.members[1] || entry.members[0];
-          title = other ? other.name : 'Chat';
+        if (entry.type === 'group') {
+          title = String(entry.groupName || '').trim() || 'Group chat';
+        } else {
+          var contact = null;
+          entry.members.forEach(function (member, memberIdx) {
+            if (!contact && entrySide(member, memberIdx) === 'left') contact = member;
+          });
+          if (!contact) contact = entry.members[0];
+          title = contact ? contact.name : 'Chat';
         }
+        var lines = entry.messages.filter(function (msg) {
+          return String(msg.text || '').trim() !== '';
+        }).length;
         var meta =
           (entry.type === 'group' ? 'group chat' : 'direct chat') +
           ' · ' +
           (entry.phone === 'dark' ? 'dark phone' : 'light phone') +
           ' · ' +
-          entry.messages.length +
+          (entry.bubbles === 'green' ? 'green bubbles' : 'blue bubbles') +
+          ' · ' +
+          lines +
           ' lines · ' +
           formatDate(entry.at);
         return (
@@ -1689,19 +1854,17 @@
     return max;
   }
 
-  function syncGroupNameInput() {
-    var input = q('[data-chat-group-name]');
-    if (input) input.value = state.groupName || '';
-  }
-
   function loadEntry(entry) {
     state.type = entry.type === 'group' ? 'group' : 'direct';
     state.phone = entry.phone === 'dark' ? 'dark' : 'light';
+    state.bubbles = entry.bubbles === 'green' ? 'green' : 'blue';
+    state.statusTime = entry.statusTime || '';
     state.groupName = entry.groupName || '';
     state.groupImage = entry.groupImage
       ? { blob: null, ext: '', url: entry.groupImage, name: 'group picture' }
       : null;
-    state.members = entry.members.map(function (member) {
+    state.members = entry.members.map(function (member, index) {
+      var side = entrySide(member, index);
       if (member.source === 'oc') {
         return {
           id: member.id || nextId('p'),
@@ -1713,6 +1876,7 @@
           blob: null,
           ext: '',
           href: member.href || '',
+          side: side,
         };
       }
       return {
@@ -1725,6 +1889,7 @@
         blob: null,
         ext: '',
         href: '',
+        side: side,
       };
     });
     state.messages = entry.messages.map(function (msg) {
@@ -1747,24 +1912,23 @@
     });
     state.seq = Math.max(Number(entry.seq) || 0, maxIdNumber());
     state.customPerson = null;
-    state.editing = null;
-    resetEditForms();
     var groupPicInput = q('[data-chat-group-picture]');
     if (groupPicInput) groupPicInput.value = '';
     var personPhotoInput = q('[data-chat-person-photo]');
     if (personPhotoInput) personPhotoInput.value = '';
     var personNameInput = q('[data-chat-person-name]');
     if (personNameInput) personNameInput.value = '';
-    var personSelect = q('[data-chat-person]');
-    if (personSelect) {
-      personSelect.value = '';
-      if (window.zayRefreshPicker) window.zayRefreshPicker(personSelect);
-    }
-    syncGroupNameInput();
+    resetPersonPicker();
     syncAllControls();
-    syncClearTypeButtons();
-    renderPreview();
     setMsg('chat loaded from history.', false);
+  }
+
+  function syncAllControls() {
+    syncSetupUi();
+    syncCustomPersonUi();
+    renderPeopleList();
+    renderRows();
+    renderPreview();
   }
 
   /* ---------- events ---------- */
@@ -1780,11 +1944,23 @@
       }
       var phoneBtn = target.closest('[data-chat-phone]');
       if (phoneBtn) {
-        var phone = phoneBtn.getAttribute('data-chat-phone');
-        state.phone = phone === 'dark' ? 'dark' : 'light';
+        state.phone = phoneBtn.getAttribute('data-chat-phone') === 'dark' ? 'dark' : 'light';
         setMsg('');
         syncSetupUi();
         renderPreview();
+        return;
+      }
+      var bubblesBtn = target.closest('[data-chat-bubbles]');
+      if (bubblesBtn) {
+        state.bubbles = bubblesBtn.getAttribute('data-chat-bubbles') === 'green' ? 'green' : 'blue';
+        setMsg('');
+        syncSetupUi();
+        renderPreview();
+        return;
+      }
+      var sideBtn = target.closest('[data-chat-person-side]');
+      if (sideBtn) {
+        toggleMemberSide(sideBtn.getAttribute('data-chat-person-side'));
         return;
       }
       if (target.closest('[data-chat-person-add]')) {
@@ -1804,19 +1980,10 @@
         addSystem();
         return;
       }
-      if (target.closest('[data-chat-message-cancel]') || target.closest('[data-chat-system-cancel]')) {
-        cancelEdit();
-        return;
-      }
-      var editMsgBtn = target.closest('[data-chat-msg-edit]');
-      if (editMsgBtn) {
-        setEditing(editMsgBtn.getAttribute('data-chat-msg-edit'));
-        return;
-      }
-      var moveMsgBtn = target.closest('[data-chat-msg-move]');
-      if (moveMsgBtn) {
-        if (!moveMsgBtn.disabled) {
-          moveMessage(moveMsgBtn.getAttribute('data-chat-msg-id'), moveMsgBtn.getAttribute('data-chat-msg-move'));
+      var moveBtn = target.closest('[data-chat-msg-move]');
+      if (moveBtn) {
+        if (!moveBtn.disabled) {
+          moveMessage(moveBtn.getAttribute('data-chat-msg-id'), moveBtn.getAttribute('data-chat-msg-move'));
         }
         return;
       }
@@ -1846,7 +2013,7 @@
 
     controlsEl.addEventListener('change', function (event) {
       var target = event.target;
-      if (!target) return;
+      if (!target || !target.matches) return;
       if (target.matches('[data-chat-person]')) {
         syncCustomPersonUi();
         setMsg('');
@@ -1860,12 +2027,53 @@
         handlePersonPhoto(target.files && target.files[0]);
         return;
       }
+      if (target.matches('[data-chat-row-sender]')) {
+        var senderRow = target.closest('[data-chat-row]');
+        var senderMsg = senderRow ? findMessage(senderRow.getAttribute('data-chat-row')) : null;
+        if (!senderMsg) return;
+        senderMsg.senderId = target.value;
+        updateReplyOptionLabels(senderMsg);
+        renderPreview();
+        return;
+      }
+      if (target.matches('[data-chat-row-reply]')) {
+        var replyRow = target.closest('[data-chat-row]');
+        var replyMsg = replyRow ? findMessage(replyRow.getAttribute('data-chat-row')) : null;
+        if (!replyMsg) return;
+        replyMsg.replyTo = target.value;
+        renderPreview();
+        return;
+      }
     });
 
     controlsEl.addEventListener('input', function (event) {
       var target = event.target;
-      if (target && target.matches('[data-chat-group-name]')) {
+      if (!target || !target.matches) return;
+      if (target.matches('[data-chat-group-name]')) {
         state.groupName = target.value;
+        renderPreview();
+        return;
+      }
+      if (target.matches('[data-chat-status-time]')) {
+        state.statusTime = target.value;
+        renderPreview();
+        return;
+      }
+      if (target.matches('[data-chat-row-text]')) {
+        var row = target.closest('[data-chat-row]');
+        var msg = row ? findMessage(row.getAttribute('data-chat-row')) : null;
+        if (!msg) return;
+        msg.text = target.value;
+        autoGrow(target);
+        updateReplyOptionLabels(msg);
+        renderPreview();
+        return;
+      }
+      if (target.matches('[data-chat-row-time]')) {
+        var timeRow = target.closest('[data-chat-row]');
+        var timeMsg = timeRow ? findMessage(timeRow.getAttribute('data-chat-row')) : null;
+        if (!timeMsg) return;
+        timeMsg.time = target.value;
         renderPreview();
       }
     });
@@ -1910,8 +2118,8 @@
       setMsg('Add at least one person first.', true);
       return;
     }
-    if (!state.messages.length) {
-      setMsg('Add at least one message or system line first.', true);
+    if (!visibleMessages().length) {
+      setMsg('Add at least one message with text first.', true);
       return;
     }
     if (downloadBtn) downloadBtn.disabled = true;
@@ -1943,8 +2151,5 @@
   renderControls();
   bindEvents();
   syncAllControls();
-  syncClearTypeButtons();
-  syncEditUi();
-  renderPreview();
   renderHistory();
 })();

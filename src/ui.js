@@ -1718,13 +1718,13 @@ function renderChatPage(archive) {
     ${pageHead({
       eyebrow: 'chart chat',
       title: 'Chat Maker',
-      lead: 'Make a fake chat with wiki characters or your own photos. Pick a direct chat or a group chat, add messages, then download the chat as a picture.',
+      lead: 'Make a fake chat with wiki characters or your own photos. Pick a direct chat or a group chat, choose who is left or right, type messages, then download the chat as a picture.',
     })}
     <section class="chat-builder" data-chat-builder aria-label="Chat maker">
       <div class="chat-builder-head">
         <p class="eyebrow">fake chat</p>
         <h2 class="section-title">make a chat</h2>
-        <p class="chat-builder-lead">Pick a chat type and phone look, add people from the wiki or with your own photos, then write messages. You can add times, reply lines, and system lines. Press <strong>download image</strong> to save the chat as a PNG photo on your device. Chats are not saved to the site.</p>
+        <p class="chat-builder-lead">Pick a chat type and phone look, add people from the wiki or with your own photos, then choose their side and type messages in the list. The preview updates as you type. You can add times, reply lines, and system lines. Press <strong>download image</strong> to save the chat as a PNG photo on your device. Chats are not saved to the site.</p>
       </div>
       <div class="chat-builder-layout">
         <div class="chat-controls" data-chat-controls>
