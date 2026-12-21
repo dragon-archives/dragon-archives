@@ -715,6 +715,7 @@
     } else if (nodes[fallbackIndex <= nodes.length - 1 ? fallbackIndex : 0]) {
       select.value = nodes[fallbackIndex <= nodes.length - 1 ? fallbackIndex : 0].slug;
     }
+    if (window.zayRefreshPicker) window.zayRefreshPicker(select);
   }
 
   function renderLinkControls() {
@@ -723,6 +724,7 @@
     fillLinkSelect(linkTo, nodes, nodes.length > 1 ? 1 : 0);
     if (linkTo && linkFrom && nodes.length > 1 && linkTo.value === linkFrom.value) {
       linkTo.value = nodes[0].slug === linkFrom.value ? nodes[1].slug : nodes[0].slug;
+      if (window.zayRefreshPicker) window.zayRefreshPicker(linkTo);
     }
     if (linkAddBtn) linkAddBtn.disabled = nodes.length < 2;
   }

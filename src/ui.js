@@ -1775,11 +1775,11 @@ function renderChartEditPage(archive) {
                 <div class="compose-row">
                   <div class="compose-field">
                     <label class="compose-label" for="chart-link-from">from</label>
-                    <select class="compose-input compose-select" id="chart-link-from" data-chart-link-from></select>
+                    <select class="compose-input compose-select" id="chart-link-from" data-chart-link-from data-picker data-picker-search data-picker-search-placeholder="search characters…"></select>
                   </div>
                   <div class="compose-field">
                     <label class="compose-label" for="chart-link-to">to</label>
-                    <select class="compose-input compose-select" id="chart-link-to" data-chart-link-to></select>
+                    <select class="compose-input compose-select" id="chart-link-to" data-chart-link-to data-picker data-picker-search data-picker-search-placeholder="search characters…"></select>
                   </div>
                 </div>
                 <div class="compose-field">
@@ -1830,7 +1830,7 @@ function renderChartEditPage(archive) {
     active: 'chart-edit',
     wide: true,
     body,
-    scripts: ['/assets/chart.js', '/assets/chart-editor.js'],
+    scripts: ['/assets/pickers.js', '/assets/chart.js', '/assets/chart-editor.js'],
   });
 }
 

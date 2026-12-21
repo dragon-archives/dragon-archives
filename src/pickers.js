@@ -102,7 +102,8 @@
       input = document.createElement('input');
       input.type = 'search';
       input.className = 'picker-search';
-      input.placeholder = 'search by name, position, or element…';
+      input.placeholder =
+        select.getAttribute('data-picker-search-placeholder') || 'search by name, position, or element…';
       input.setAttribute('aria-label', 'Search options');
       input.value = query || '';
       bar.appendChild(input);
