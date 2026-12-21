@@ -4636,9 +4636,6 @@ body.theme-open {
   .compose-preview-col {
     position: sticky;
     top: 76px;
-    max-height: calc(100vh - 96px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
   }
 }
 
