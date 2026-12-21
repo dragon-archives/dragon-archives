@@ -6,7 +6,10 @@
     "name": "Axel Blaze",
     "oc": "axel-blaze"
   },
-  "captain": null,
+  "captain": {
+    "name": "Bay Laurel",
+    "oc": "bay-laurel"
+  },
   "members": [
     {
       "name": "Quentin Cinquedea",
