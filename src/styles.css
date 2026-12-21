@@ -6895,9 +6895,6 @@ body.tierlist-dragging {
   .chat-preview {
     position: sticky;
     top: 76px;
-    max-height: calc(100vh - 96px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
   }
 }
 
@@ -8416,9 +8413,8 @@ html.player-open .player-vinyl .player-disc {
 
 @media (min-width: 901px) {
   .fm-builder-preview {
-    max-height: calc(100vh - 96px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    grid-column: 2;
+    grid-row: 1 / span 3;
   }
 }
 
@@ -9166,6 +9162,16 @@ body.chat-row-dragging * {
   display: grid;
   gap: 12px;
   min-width: 0;
+}
+
+@media (min-width: 901px) {
+  .chat-builder .chat-preview {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    max-height: calc(100vh - 96px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
 }
 
 .chat-builder .chat-preview-top {
