@@ -10055,6 +10055,16 @@ body.chat-row-dragging * {
   letter-spacing: 0.01em;
 }
 
+.chat-builder .chat-tapback--haha {
+  color: #0a84ff;
+  background: #ffffff;
+  border-color: var(--chat-screen);
+}
+
+.chat-builder .chat-reaction-btn--haha {
+  color: #0a84ff;
+}
+
 .chat-builder .chat-phone-input {
   position: relative;
   display: flex;

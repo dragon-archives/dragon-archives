@@ -33,8 +33,8 @@
     { id: 'like', symbol: '👍', label: 'thumbs up' },
     { id: 'dislike', symbol: '👎', label: 'thumbs down' },
     { id: 'haha', symbol: 'HA HA', label: 'HA HA' },
-    { id: 'emphasize', symbol: '!!', label: '!!' },
-    { id: 'question', symbol: '?', label: '?' },
+    { id: 'emphasize', symbol: '‼️', label: 'exclamation' },
+    { id: 'question', symbol: '❓', label: 'question' },
   ];
   var WAVE_BARS = [6, 10, 15, 9, 18, 12, 7, 14, 19, 10, 6, 13, 17, 9, 12, 7, 16, 11, 8, 14, 18, 10, 13, 8, 15, 9];
 
@@ -690,7 +690,7 @@
     return (
       '<option value="">none</option>' +
       REACTIONS.map(function (r) {
-        return '<option value="' + r.id + '"' + (r.id === selected ? ' selected' : '') + '>' + esc(r.symbol) + ' ' + esc(r.label) + '</option>';
+        return '<option value="' + r.id + '"' + (r.id === selected ? ' selected' : '') + '>' + esc(r.symbol) + '</option>';
       }).join('')
     );
   }
@@ -1200,7 +1200,7 @@
     if (!reaction) return '';
     return (
       '<button type="button" class="chat-tapback chat-tapback--' + side +
-      (reaction.symbol.length > 2 ? ' chat-tapback--text' : '') +
+      (reaction.id === 'haha' ? ' chat-tapback--text chat-tapback--haha' : '') +
       '" data-chat-tapback-remove="' + esc(msg.id) + '" title="Remove ' + esc(reaction.label) + ' tapback" aria-label="Remove ' + esc(reaction.label) + ' tapback">' +
       esc(reaction.symbol) + '</button>'
     );
@@ -1390,7 +1390,7 @@
         '<div class="chat-inspector-reactions"><span class="compose-label">tapback <span class="compose-opt">(click again to remove)</span></span><div class="chat-reaction-row">' +
         REACTIONS.map(function (r) {
           var on = msg.reaction === r.id;
-          return '<button type="button" class="chat-reaction-btn' + (on ? ' is-active' : '') + '" data-chat-inspect-reaction="' + r.id + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(r.label) + '">' + esc(r.symbol) + '</button>';
+          return '<button type="button" class="chat-reaction-btn chat-reaction-btn--' + r.id + (on ? ' is-active' : '') + '" data-chat-inspect-reaction="' + r.id + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(r.label) + '">' + esc(r.symbol) + '</button>';
         }).join('') +
         '</div></div>';
     }
@@ -1879,6 +1879,10 @@
     var reaction = reactionById(m.reaction);
     if (!reaction) return;
     var emoji = reaction.id === 'heart' || reaction.id === 'like' || reaction.id === 'dislike';
+    if (reaction.id === 'haha') {
+      fill = '#ffffff';
+      ink = '#0a84ff';
+    }
     ctx.save();
     ctx.font = emoji ? '13px "Segoe UI Emoji", "Apple Color Emoji", sans-serif' : '700 11px ' + FONT;
     var tw = ctx.measureText(reaction.symbol).width;
