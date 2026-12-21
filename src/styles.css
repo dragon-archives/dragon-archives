@@ -2862,7 +2862,7 @@ a.reader-nav-btn:hover {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 310px;
   gap: 28px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .oc-article {
@@ -2959,23 +2959,18 @@ a.reader-nav-btn:hover {
 }
 
 .oc-aside {
-  align-self: start;
+  align-self: stretch;
   min-width: 0;
 }
 
 .infobox {
-  position: relative;
+  position: sticky;
+  top: 76px;
   overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--card-shadow);
-}
-
-.infobox.is-pinned {
-  position: fixed;
-  z-index: 40;
-  margin: 0;
 }
 
 .infobox-portrait {
@@ -4640,8 +4635,8 @@ body.theme-open {
 @media (min-width: 961px) {
   .compose-preview-col {
     position: sticky;
-    top: 80px;
-    max-height: calc(100vh - 100px);
+    top: 76px;
+    max-height: calc(100vh - 96px);
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -4652,6 +4647,18 @@ body.theme-open {
 @media (max-width: 960px) {
   .home-grid {
     grid-template-columns: 1fr;
+  }
+
+  .team-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .team-aside {
+    order: -1;
+  }
+
+  .team-side {
+    position: static;
   }
 
   .sidebar {
@@ -6877,7 +6884,10 @@ body.tierlist-dragging {
 @media (min-width: 901px) {
   .chat-preview {
     position: sticky;
-    top: 80px;
+    top: 76px;
+    max-height: calc(100vh - 96px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 
@@ -7671,6 +7681,52 @@ html.player-open .player-vinyl .player-disc {
   gap: 22px;
 }
 
+.team-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 28px;
+}
+
+.team-aside {
+  min-width: 0;
+}
+
+.team-side {
+  position: sticky;
+  top: 76px;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--card-shadow);
+}
+
+.team-side-logo {
+  padding: 18px;
+  text-align: center;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.team-side-logo img {
+  width: 100%;
+  max-width: 190px;
+  height: auto;
+  object-fit: contain;
+}
+
+.team-side-body {
+  padding: 16px 18px 18px;
+}
+
+.team-side-name {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  line-height: 1.15;
+  color: var(--heading);
+}
+
 .team-card {
   padding: 20px 22px;
   background: var(--surface);
@@ -8015,6 +8071,12 @@ html.player-open .player-vinyl .player-disc {
 
 /* ---------- formation board ---------- */
 
+.fm-builder-layout > .fm-history,
+.chat-builder-layout > .fm-history,
+.fm-builder-layout > .fm-builder-actions {
+  grid-column: 1;
+}
+
 .fm-history {
   margin-top: 18px;
   padding: 12px 14px;
@@ -8339,7 +8401,15 @@ html.player-open .player-vinyl .player-disc {
 
 .fm-builder-preview {
   position: sticky;
-  top: 80px;
+  top: 76px;
+}
+
+@media (min-width: 901px) {
+  .fm-builder-preview {
+    max-height: calc(100vh - 96px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
 }
 
 .fm-preview-title {
@@ -9082,7 +9152,7 @@ body.chat-row-dragging * {
 
 .chat-builder .chat-preview {
   position: sticky;
-  top: 80px;
+  top: 76px;
   display: grid;
   gap: 12px;
   min-width: 0;

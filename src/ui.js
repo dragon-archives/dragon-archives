@@ -1591,18 +1591,29 @@ function renderTeamPage(archive, team, ctx) {
     : '';
   const body = `
     ${crumb([{ label: 'teams', href: '/teams/' }, { label: team.name }])}
-    <article class="team-card team-page-card">
-      <header class="team-card-head team-page-head">
-        ${team.logo ? `<img class="team-page-logo" src="${esc(team.logo)}" alt="${esc(team.name)} logo">` : ''}
-        <h1 class="team-name team-page-name">${esc(team.name)}</h1>
-      </header>
-      ${facts.length ? `<dl class="facts team-facts">${facts.join('')}</dl>` : ''}
-      ${detailsHtml}
-      ${renderTeamMemberTable(team)}
-      ${renderTeamFormationTable(team)}
-      ${renderTeamTacticTable(team)}
-      ${kit}
-    </article>`;
+    <div class="team-layout">
+      <article class="team-card team-page-card">
+        <header class="team-card-head team-page-head">
+          ${team.logo ? `<img class="team-page-logo" src="${esc(team.logo)}" alt="${esc(team.name)} logo">` : ''}
+          <h1 class="team-name team-page-name">${esc(team.name)}</h1>
+        </header>
+        ${detailsHtml}
+        ${renderTeamMemberTable(team)}
+        ${renderTeamFormationTable(team)}
+        ${renderTeamTacticTable(team)}
+        ${kit}
+      </article>
+      <aside class="team-aside" aria-label="Team facts">
+        <div class="team-side">
+          ${team.logo ? `<div class="team-side-logo"><img src="${esc(team.logo)}" alt="${esc(team.name)} logo"></div>` : ''}
+          <div class="team-side-body">
+            <p class="eyebrow">team</p>
+            <h2 class="team-side-name">${esc(team.name)}</h2>
+            ${facts.length ? `<dl class="facts team-facts">${facts.join('')}</dl>` : ''}
+          </div>
+        </div>
+      </aside>
+    </div>`;
   return layout(archive, {
     title: team.name,
     description: `${team.name} — football team${fic ? ` from ${fic.title}` : ''}.`,
@@ -1659,17 +1670,17 @@ function renderFormationsPage(archive) {
           <h3 class="fm-preview-title">preview</h3>
           <div data-fm-preview></div>
         </div>
-      </div>
-      <div class="fm-history" data-fm-history hidden>
-        <div class="fm-history-head">
-          <h3 class="fm-history-title">formation history <span class="compose-opt">(last 3, saved in this browser only)</span></h3>
-          <button type="button" class="link-btn" data-fm-history-clear>clear formation history</button>
+        <div class="fm-history" data-fm-history hidden>
+          <div class="fm-history-head">
+            <h3 class="fm-history-title">formation history <span class="compose-opt">(last 3, saved in this browser only)</span></h3>
+            <button type="button" class="link-btn" data-fm-history-clear>clear formation history</button>
+          </div>
+          <ul class="fm-history-list" data-fm-history-list></ul>
         </div>
-        <ul class="fm-history-list" data-fm-history-list></ul>
-      </div>
-      <div class="fm-builder-actions">
-        <button type="button" class="btn btn-ghost" data-fm-download>download image</button>
-        <p class="compose-hint" data-fm-msg role="status" aria-live="polite"></p>
+        <div class="fm-builder-actions">
+          <button type="button" class="btn btn-ghost" data-fm-download>download image</button>
+          <p class="compose-hint" data-fm-msg role="status" aria-live="polite"></p>
+        </div>
       </div>
     </section>
     <script type="application/json" id="formations-data">${clientData}</script>`;
@@ -1860,13 +1871,13 @@ function renderChatPage(archive) {
             <p class="compose-hint chat-preview-msg" data-chat-msg role="status" aria-live="polite"></p>
           </div>
         </aside>
-      </div>
-      <div class="fm-history" data-chat-history hidden>
-        <div class="fm-history-head">
-          <h3 class="fm-history-title">chat history <span class="compose-opt">(last 3, saved in this browser only)</span></h3>
-          <button type="button" class="link-btn" data-chat-history-clear>clear chat history</button>
+        <div class="fm-history" data-chat-history hidden>
+          <div class="fm-history-head">
+            <h3 class="fm-history-title">chat history <span class="compose-opt">(last 3, saved in this browser only)</span></h3>
+            <button type="button" class="link-btn" data-chat-history-clear>clear chat history</button>
+          </div>
+          <ul class="fm-history-list" data-chat-history-list></ul>
         </div>
-        <ul class="fm-history-list" data-chat-history-list></ul>
       </div>
     </section>
     <script type="application/json" id="chat-data">${clientData}</script>`;
