@@ -4608,9 +4608,14 @@
     ].forEach(function (el) {
       if (el) el.value = '';
     });
+    if (dateInput) dateInput.value = today();
+    if (ficSelect) ficSelect.value = '';
     ocFieldInputs.forEach(function (el) {
       el.value = '';
-      if (el.tagName === 'SELECT') syncOcChoice(el);
+      if (el.tagName === 'SELECT') {
+        syncOcChoice(el);
+        if (window.zayRefreshPicker) window.zayRefreshPicker(el);
+      }
     });
     if (ocTextInput) ocTextInput.value = OC_TEXT_TEMPLATE;
     if (ocStorySelect) ocStorySelect.value = '';
@@ -4619,17 +4624,25 @@
     if (ocKindOtherInput) ocKindOtherInput.value = '';
     if (ocCreatorSelect) ocCreatorSelect.value = '';
     if (ocCreatorOtherInput) ocCreatorOtherInput.value = '';
+    [ocStorySelect, ocKindSelect, ocCreatorSelect].forEach(function (el) {
+      if (el && window.zayRefreshPicker) window.zayRefreshPicker(el);
+    });
     if (ocPortraitInput) ocPortraitInput.value = '';
     clearOcMoves();
     if (artistSelect) artistSelect.value = '';
     if (artistOtherInput) artistOtherInput.value = '';
     if (ocArtistSelect) ocArtistSelect.value = '';
     if (ocArtistOtherInput) ocArtistOtherInput.value = '';
+    if (ocArtistSelect && window.zayRefreshPicker) window.zayRefreshPicker(ocArtistSelect);
     if (ocGalleryPostSelect) ocGalleryPostSelect.value = '';
     if (imageInput) imageInput.value = '';
     state.imagesBusy = 0;
     if (fanartCheck) fanartCheck.checked = false;
     if (pinCheck) pinCheck.checked = false;
+    if (storySelect) {
+      storySelect.value = '__new';
+      storySelect.disabled = false;
+    }
     if (storyStatusSelect) storyStatusSelect.value = 'ongoing';
     if (storyCoverInput) storyCoverInput.value = '';
     clearImages();
@@ -4640,12 +4653,12 @@
     clearOcErrors();
     if (teamNameInput) teamNameInput.value = '';
     if (teamFormationName) teamFormationName.value = '';
-    [teamStorySelect, teamTacticsSelect, teamCoachSelect, teamMemberSelect].forEach(function (el) {
+    if (teamFormationSelect) teamFormationSelect.value = '';
+    [teamStorySelect, teamTacticsSelect, teamCoachSelect, teamMemberSelect, teamCaptainSelect].forEach(function (el) {
       if (el) el.value = '';
     });
-    if (teamCaptainSelect) teamCaptainSelect.value = '';
-    [teamStorySelect, teamTacticsSelect, teamCoachSelect, teamMemberSelect].forEach(function (el) {
-      if (window.zayRefreshPicker) window.zayRefreshPicker(el);
+    [teamStorySelect, teamTacticsSelect, teamCoachSelect, teamMemberSelect, teamCaptainSelect, teamFormationSelect].forEach(function (el) {
+      if (el && window.zayRefreshPicker) window.zayRefreshPicker(el);
     });
     if (teamLogoInput) teamLogoInput.value = '';
     if (teamFormationImageInput) teamFormationImageInput.value = '';
@@ -4678,6 +4691,8 @@
     syncArtistOther();
     syncOcArtistOther();
     syncOcRequiredOthers();
+    syncStoryFields();
+    if (state.mode === 'post' && state.type !== 'text') setType('text');
     updatePublishLabel();
     updatePreview();
   }
