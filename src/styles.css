@@ -5282,6 +5282,16 @@ body.theme-open {
   gap: 14px;
 }
 
+@media (min-width: 961px) {
+  .chart-editor-side {
+    position: sticky;
+    top: 76px;
+    max-height: calc(100vh - 96px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
 .chart-editor-block {
   padding: 16px;
   background: var(--surface);
