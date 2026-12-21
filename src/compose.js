@@ -1115,6 +1115,20 @@
     return clean;
   }
 
+  function yamlProfileScalar(value) {
+    var clean = String(value || '')
+      .replace(/\r\n?/g, '\n')
+      .split('\n')
+      .map(function (line) {
+        return line.replace(/[ \t]+$/, '');
+      })
+      .join('\n')
+      .trim();
+    if (!clean) return '';
+    if (clean.indexOf('\n') !== -1) return JSON.stringify(clean);
+    return yamlScalar(clean);
+  }
+
   function ocMarkdown(fields) {
     var lines = ['---'];
     lines.push('name: ' + yamlScalar(fields.name));
@@ -1123,7 +1137,7 @@
     var profile = fields.profile || {};
     ocFieldInputs.forEach(function (el) {
       var key = el.getAttribute('data-oc-field');
-      if (key && profile[key]) lines.push(key + ': ' + yamlScalar(profile[key]));
+      if (key && profile[key]) lines.push(key + ': ' + yamlProfileScalar(profile[key]));
     });
     if (fields.story) lines.push('story: ' + yamlScalar(fields.story));
     if (fields.portrait) lines.push('portrait: ' + fields.portrait);
@@ -1195,7 +1209,20 @@
               })
               .filter(Boolean);
           } else {
-            if (/^".*"$/.test(value) || /^'.*'$/.test(value)) value = value.slice(1, -1);
+            if (value.charAt(0) === '"' && value.charAt(value.length - 1) === '"') {
+              var quoted = value.slice(1, -1);
+              if (quoted.indexOf('\\') !== -1) {
+                try {
+                  value = JSON.parse(value);
+                } catch (error) {
+                  value = quoted;
+                }
+              } else {
+                value = quoted;
+              }
+            } else if (/^'.*'$/.test(value)) {
+              value = value.slice(1, -1);
+            }
             data[key] = value;
           }
         }
@@ -1227,6 +1254,16 @@
         return capitalizeOcOther(text) || fallback;
       }
       return text;
+    }
+    if (el.tagName === 'TEXTAREA') {
+      return String(value || '')
+        .replace(/\r\n?/g, '\n')
+        .split('\n')
+        .map(function (line) {
+          return line.replace(/[ \t]+$/, '');
+        })
+        .join('\n')
+        .trim();
     }
     return String(value || '').replace(/\s+/g, ' ').trim();
   }
@@ -1980,7 +2017,7 @@
         ? '<p class="infobox-creator">created by <span>' + esc(previewCreatorShown) + '</span></p>'
         : '') +
       (facts.length
-        ? '<div class="compose-hint">' +
+        ? '<div class="compose-hint compose-oc-preview-facts">' +
           facts
             .map(function (fact) {
               return '<div>' + esc(fact) + '</div>';

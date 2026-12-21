@@ -2983,6 +2983,7 @@ a.reader-nav-btn:hover {
 
 .fact dd {
   color: var(--ink);
+  white-space: pre-line;
 }
 
 .fact-icon {
@@ -4117,6 +4118,14 @@ body.theme-open {
 
 .compose-textarea--short {
   min-height: 84px;
+}
+
+.compose-textarea.compose-detail-input {
+  min-height: 78px;
+}
+
+.compose-oc-preview-facts {
+  white-space: pre-line;
 }
 
 .compose-textarea--tall {

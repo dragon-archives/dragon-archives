@@ -25,10 +25,18 @@ export function slugify(text) {
 
 function parseScalar(value) {
   const v = String(value).trim();
-  if (
-    (v.startsWith('"') && v.endsWith('"')) ||
-    (v.startsWith("'") && v.endsWith("'"))
-  ) {
+  if (v.startsWith('"') && v.endsWith('"')) {
+    const inner = v.slice(1, -1);
+    if (inner.includes('\\')) {
+      try {
+        return JSON.parse(v);
+      } catch {
+        return inner;
+      }
+    }
+    return inner;
+  }
+  if (v.startsWith("'") && v.endsWith("'")) {
     return v.slice(1, -1);
   }
   if (v === 'true') return true;

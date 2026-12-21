@@ -2019,7 +2019,7 @@ function renderComposePage(archive) {
     }
     return `<div class="compose-field">
                         <label class="compose-label" for="compose-oc-${field.key}">${esc(field.label)} <span class="compose-opt">(optional)</span></label>
-                        <input class="compose-input" id="compose-oc-${field.key}" type="text" maxlength="160" data-oc-field="${field.key}" data-oc-label="${esc(field.label)}" placeholder="${esc(field.placeholder || '')}">
+                        <textarea class="compose-input compose-textarea compose-detail-input" id="compose-oc-${field.key}" rows="3" maxlength="600" data-oc-field="${field.key}" data-oc-label="${esc(field.label)}" placeholder="${esc(field.placeholder || '')}"></textarea>
                       </div>`;
   };
   const moveTemplate = (kind) => {
