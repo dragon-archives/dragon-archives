@@ -2959,18 +2959,13 @@ a.reader-nav-btn:hover {
 }
 
 .oc-aside {
-  position: sticky;
-  top: 76px;
   align-self: start;
   min-width: 0;
 }
 
 .infobox {
   position: relative;
-  max-height: calc(100vh - 100px);
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -4672,9 +4667,6 @@ body.theme-open {
 
   .infobox {
     position: static;
-    max-height: none;
-    overflow: hidden;
-    overscroll-behavior: auto;
   }
 
   .infobox--inline {

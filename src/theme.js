@@ -774,6 +774,11 @@
       }
       if (!ocPinned) ocInfoHeight = ocInfobox.offsetHeight;
       if (!ocInfoHeight) return;
+      var fitsWindow = ocInfoHeight <= window.innerHeight - ocStickTop - 24;
+      if (!fitsWindow) {
+        clearOcPin();
+        return;
+      }
       var layoutRect = ocLayout.getBoundingClientRect();
       var asideRect = ocAside.getBoundingClientRect();
       var layoutTop = layoutRect.top + window.pageYOffset;
