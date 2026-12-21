@@ -540,14 +540,27 @@ export function build({ quiet = false } = {}) {
   const ocs = loadOcs();
   const chart = loadChart(ocs);
   const music = loadMusic();
-  const teams = loadTeams().map((team) => ({
-    ...team,
-    logo: team.logo || '',
-    href: `/teams/${team.slug}/`,
-    coach: resolveRef(team.coach, ocs),
-    captain: resolveRef(team.captain, ocs),
-    members: team.members.map((member) => resolveTeamMember(member, ocs)),
-  }));
+  const teams = loadTeams().map((team) => {
+    const teamName = team.name.toLowerCase();
+    const members = team.members.slice();
+    const seen = new Set(members.map((member) => member.oc).filter(Boolean));
+    for (const oc of ocs) {
+      const ocTeam = String(oc.fields.team || '').trim();
+      if (!ocTeam) continue;
+      const matchesTeam = ocTeam.toLowerCase() === teamName || slugify(ocTeam) === team.slug;
+      if (!matchesTeam || seen.has(oc.slug)) continue;
+      members.push({ oc: oc.slug, name: oc.name });
+      seen.add(oc.slug);
+    }
+    return {
+      ...team,
+      logo: team.logo || '',
+      href: `/teams/${team.slug}/`,
+      coach: resolveRef(team.coach, ocs),
+      captain: resolveRef(team.captain, ocs),
+      members: members.map((member) => resolveTeamMember(member, ocs)),
+    };
+  });
   // --- wiki link resolution ---
   const wikiBySlug = new Map(ocs.map((oc) => [oc.slug, oc]));
   const wikiByName = new Map(ocs.map((oc) => [oc.name.toLowerCase(), oc]));
