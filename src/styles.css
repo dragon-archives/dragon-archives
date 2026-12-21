@@ -4563,6 +4563,16 @@ body.theme-open {
   margin-bottom: 14px;
 }
 
+@media (min-width: 961px) {
+  .compose-preview-col {
+    position: sticky;
+    top: 80px;
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
 /* ---------- responsive ---------- */
 
 @media (max-width: 960px) {
