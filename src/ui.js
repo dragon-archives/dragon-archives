@@ -1273,32 +1273,34 @@ function renderOcPage(archive, oc, ctx) {
         }
       </article>
 
-      <aside class="infobox"${oc.color ? ` style="--oc-color:${oc.color}"` : ''} aria-label="Quick facts">
-        <div class="infobox-portrait">${
-          oc.portrait
-            ? `<img src="${esc(oc.portrait)}" alt="portrait of ${esc(oc.name)}">`
-            : `<span class="cover-fallback">${esc(oc.name)}</span>`
-        }</div>
-        <div class="infobox-body">
-          <h2 class="infobox-name">${esc(oc.name)}</h2>
-          ${oc.role ? `<p class="infobox-role">${esc(oc.role)}</p>` : ''}
-          ${oc.artist ? `<p class="infobox-artist">art by <span>${esc(oc.artist)}</span></p>` : ''}
-          ${showCreator ? `<p class="infobox-creator">created by <span>${esc(creatorShown)}</span></p>` : ''}
-          <dl class="facts">
-            ${facts
-              .map(([key, value]) => `<div class="fact"><dt>${key}</dt><dd>${value}</dd></div>`)
-              .join('')}
-          </dl>
-          ${
-            artThumbs
-              ? `<div class="infobox-block">
-            <h3 class="infobox-label">fanart</h3>
-            <div class="infobox-art-grid">${artThumbs}</div>
-          </div>`
-              : ''
-          }
-        </div>
-      </aside>
+      <div class="oc-aside">
+        <aside class="infobox"${oc.color ? ` style="--oc-color:${oc.color}"` : ''} aria-label="Quick facts">
+          <div class="infobox-portrait">${
+            oc.portrait
+              ? `<img src="${esc(oc.portrait)}" alt="portrait of ${esc(oc.name)}">`
+              : `<span class="cover-fallback">${esc(oc.name)}</span>`
+          }</div>
+          <div class="infobox-body">
+            <h2 class="infobox-name">${esc(oc.name)}</h2>
+            ${oc.role ? `<p class="infobox-role">${esc(oc.role)}</p>` : ''}
+            ${oc.artist ? `<p class="infobox-artist">art by <span>${esc(oc.artist)}</span></p>` : ''}
+            ${showCreator ? `<p class="infobox-creator">created by <span>${esc(creatorShown)}</span></p>` : ''}
+            <dl class="facts">
+              ${facts
+                .map(([key, value]) => `<div class="fact"><dt>${key}</dt><dd>${value}</dd></div>`)
+                .join('')}
+            </dl>
+            ${
+              artThumbs
+                ? `<div class="infobox-block">
+              <h3 class="infobox-label">fanart</h3>
+              <div class="infobox-art-grid">${artThumbs}</div>
+            </div>`
+                : ''
+            }
+          </div>
+        </aside>
+      </div>
     </div>`;
 
   return layout(archive, {

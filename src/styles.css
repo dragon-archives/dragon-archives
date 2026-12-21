@@ -2958,10 +2958,15 @@ a.reader-nav-btn:hover {
   color: var(--muted);
 }
 
-.infobox {
+.oc-aside {
   position: sticky;
   top: 76px;
   align-self: start;
+  min-width: 0;
+}
+
+.infobox {
+  position: relative;
   max-height: calc(100vh - 100px);
   overflow-x: hidden;
   overflow-y: auto;
@@ -2970,6 +2975,12 @@ a.reader-nav-btn:hover {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--card-shadow);
+}
+
+.infobox.is-pinned {
+  position: fixed;
+  z-index: 40;
+  margin: 0;
 }
 
 .infobox-portrait {

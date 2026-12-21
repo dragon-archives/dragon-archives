@@ -748,25 +748,76 @@
   if (ocLayout) {
     var ocArticle = ocLayout.querySelector('.oc-article');
     var ocInfobox = ocLayout.querySelector('.infobox');
+    var ocAside = ocLayout.querySelector('.oc-aside');
     var ocHead = ocArticle ? ocArticle.querySelector('.oc-head') : null;
     var compactQuery = window.matchMedia('(max-width: 960px)');
+    var ocPinned = false;
+    var ocInfoHeight = 0;
+    var ocStickTop = 76;
+
+    var clearOcPin = function () {
+      ocPinned = false;
+      if (ocInfobox) {
+        ocInfobox.classList.remove('is-pinned');
+        ocInfobox.style.top = '';
+        ocInfobox.style.left = '';
+        ocInfobox.style.width = '';
+      }
+      if (ocAside) ocAside.style.height = '';
+    };
+
+    var updateOcAside = function () {
+      if (!ocInfobox || !ocAside) return;
+      if (compactQuery.matches) {
+        clearOcPin();
+        return;
+      }
+      if (!ocPinned) ocInfoHeight = ocInfobox.offsetHeight;
+      if (!ocInfoHeight) return;
+      var layoutRect = ocLayout.getBoundingClientRect();
+      var asideRect = ocAside.getBoundingClientRect();
+      var layoutTop = layoutRect.top + window.pageYOffset;
+      var pastTop = window.pageYOffset + ocStickTop >= layoutTop;
+      if (pastTop && layoutRect.bottom > 0) {
+        if (!ocPinned) {
+          ocAside.style.height = ocInfoHeight + 'px';
+          ocInfobox.classList.add('is-pinned');
+          ocPinned = true;
+        }
+        var top = Math.min(ocStickTop, layoutRect.bottom - ocInfoHeight);
+        ocInfobox.style.top = Math.round(top) + 'px';
+        ocInfobox.style.left = Math.round(asideRect.left) + 'px';
+        ocInfobox.style.width = Math.round(asideRect.width) + 'px';
+      } else if (ocPinned) {
+        clearOcPin();
+      }
+    };
 
     var placeInfobox = function () {
       if (!ocArticle || !ocInfobox || !ocHead) return;
+      clearOcPin();
       if (compactQuery.matches) {
         if (ocInfobox.parentNode !== ocArticle || ocInfobox.previousElementSibling !== ocHead) {
           ocHead.insertAdjacentElement('afterend', ocInfobox);
         }
+        if (ocAside) ocAside.hidden = true;
         ocInfobox.classList.add('infobox--inline');
       } else {
-        if (ocInfobox.parentNode !== ocLayout) ocLayout.appendChild(ocInfobox);
+        if (ocAside) {
+          if (ocInfobox.parentNode !== ocAside) ocAside.appendChild(ocInfobox);
+          ocAside.hidden = false;
+        } else if (ocInfobox.parentNode !== ocLayout) ocLayout.appendChild(ocInfobox);
         ocInfobox.classList.remove('infobox--inline');
       }
+      updateOcAside();
     };
 
     placeInfobox();
     if (compactQuery.addEventListener) compactQuery.addEventListener('change', placeInfobox);
     else if (compactQuery.addListener) compactQuery.addListener(placeInfobox);
+    window.addEventListener('scroll', updateOcAside, { passive: true });
+    window.addEventListener('resize', placeInfobox);
+    window.addEventListener('load', placeInfobox);
   }
 
   /* ---------- service worker: always load fresh page HTML ---------- */
