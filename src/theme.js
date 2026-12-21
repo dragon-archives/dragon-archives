@@ -774,23 +774,17 @@
       }
       if (!ocPinned) ocInfoHeight = ocInfobox.offsetHeight;
       if (!ocInfoHeight) return;
-      var fitsWindow = ocInfoHeight <= window.innerHeight - ocStickTop - 24;
-      if (!fitsWindow) {
-        clearOcPin();
-        return;
-      }
       var layoutRect = ocLayout.getBoundingClientRect();
       var asideRect = ocAside.getBoundingClientRect();
       var layoutTop = layoutRect.top + window.pageYOffset;
       var pastTop = window.pageYOffset + ocStickTop >= layoutTop;
-      if (pastTop && layoutRect.bottom > 0) {
+      if (pastTop) {
         if (!ocPinned) {
           ocAside.style.height = ocInfoHeight + 'px';
           ocInfobox.classList.add('is-pinned');
           ocPinned = true;
         }
-        var top = Math.min(ocStickTop, layoutRect.bottom - ocInfoHeight);
-        ocInfobox.style.top = Math.round(top) + 'px';
+        ocInfobox.style.top = ocStickTop + 'px';
         ocInfobox.style.left = Math.round(asideRect.left) + 'px';
         ocInfobox.style.width = Math.round(asideRect.width) + 'px';
       } else if (ocPinned) {
