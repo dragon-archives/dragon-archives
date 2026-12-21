@@ -174,7 +174,7 @@ Text here.
 
 On the wiki page, the search bar filters the character cards as you type and also shows a short list of matching character names under the bar. Type a few letters (like `dra`) to see every name with those letters, even if you do not know the full name. Use the arrow keys and Enter, or click a name, to open that character's page. The list also respects the active story, type, and creator filters.
 
-Link to other OCs with `[[slug|Label]]` or `[[Name]]` inside any chapter, post, or OC text. The OC page lists related characters ("see also") and pages that mention it ("also mentioned in"). The `color` field tints the card stripe and infobox accent.
+Link to other OCs with `[[slug|Label]]` or `[[Name]]` inside any chapter, post, or OC text. The OC page lists pages that mention it ("also mentioned in"). The `color` field tints the card stripe and infobox accent.
 
 ## Relationship chart
 

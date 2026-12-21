@@ -1230,10 +1230,6 @@ function renderOcPage(archive, oc, ctx) {
     </nav>`
       : '';
 
-  const related = (oc.related || [])
-    .map((slug) => ctx.wikiBySlug.get(slug))
-    .filter(Boolean);
-
   const artThumbs = (oc.art || [])
     .filter((post) => post.image)
     .map(
@@ -1293,16 +1289,6 @@ function renderOcPage(archive, oc, ctx) {
               .map(([key, value]) => `<div class="fact"><dt>${key}</dt><dd>${value}</dd></div>`)
               .join('')}
           </dl>
-          ${
-            related.length
-              ? `<div class="infobox-block">
-            <h3 class="infobox-label">see also</h3>
-            <div class="chip-row">${related
-              .map((other) => `<a class="chip chip-link" href="${other.href}">${esc(other.name)}</a>`)
-              .join('')}</div>
-          </div>`
-              : ''
-          }
           ${
             artThumbs
               ? `<div class="infobox-block">
