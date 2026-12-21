@@ -2908,26 +2908,26 @@
             var photoUrl = item.url || item.image || '';
             return (
               '<tr>' +
-              '<td>' +
+              '<td data-label="type">' +
               (type
                 ? typeIcon
-                  ? '<span class="fact-icon"><img src="' +
+                  ? '<span class="oc-move-type"><img src="' +
                     esc(typeIcon) +
-                    '" alt=""><span>' +
+                    '" alt=""><span class="oc-move-type-label">' +
                     esc(type) +
                     '</span></span>'
-                  : esc(type)
+                  : '<span class="oc-move-type-label">' + esc(type) + '</span>'
                 : '—') +
               '</td>' +
-              '<td>' +
+              '<td data-label="photo">' +
               (photoUrl
                 ? '<span class="oc-move-photo"><img src="' + esc(photoUrl) + '" alt=""></span>'
                 : '—') +
               '</td>' +
-              '<td>' +
+              '<td data-label="name">' +
               esc(name || '—') +
               '</td>' +
-              '<td>' +
+              '<td data-label="element">' +
               (element
                 ? elIcon
                   ? '<span class="fact-icon"><img src="' +
@@ -2938,7 +2938,7 @@
                   : esc(element)
                 : '—') +
               '</td>' +
-              '<td class="oc-move-desc">' +
+              '<td data-label="description" class="oc-move-desc">' +
               esc(description || '—') +
               '</td>' +
               '</tr>'

@@ -1149,10 +1149,10 @@ function renderOcMoves(kind, rows) {
           <td data-label="type">${
             typeLabel
               ? typeIcon
-                ? `<span class="fact-icon"><img src="${esc(typeIcon)}" alt=""><span>${esc(
+                ? `<span class="oc-move-type"><img src="${esc(typeIcon)}" alt=""><span class="oc-move-type-label">${esc(
                     typeLabel
                   )}</span></span>`
-                : esc(typeLabel)
+                : `<span class="oc-move-type-label">${esc(typeLabel)}</span>`
               : '<span class="oc-move-none">—</span>'
           }</td>
           <td data-label="photo">${photo}</td>
