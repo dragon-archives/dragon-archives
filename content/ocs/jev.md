@@ -3,6 +3,10 @@ name: Jev
 kind: oc
 creator: zay
 pronouns: He/Him
+gender: Male
+position: Coach
+element: Mountain
+team: Aurora Storm
 story: inabikari-storm
 portrait: /assets/images/jev.png
 artist: Crisis
