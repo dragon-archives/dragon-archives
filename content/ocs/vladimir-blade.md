@@ -5,6 +5,8 @@ creator: zay
 role: "Jpan's Sharpest blade"
 gender: Male
 year: Adult
+position: Forward
+element: Fire
 story: altered-season-1
 portrait: /assets/images/vladimir-blade.webp
 gimmicks:
