@@ -1,0 +1,38 @@
+{
+  "name": "Aegis Vanguard",
+  "story": "inabikari-storm",
+  "details": "",
+  "coach": null,
+  "captain": null,
+  "members": [
+    {
+      "name": "Lucien Alvaris",
+      "oc": "lucien-alvaris"
+    },
+    {
+      "name": "Rei Asakura",
+      "oc": "rei-asakura"
+    },
+    {
+      "name": "Barret Holt",
+      "oc": "barret-holt"
+    },
+    {
+      "name": "Kaze Gale",
+      "oc": "kaze-gale"
+    },
+    {
+      "name": "Elira Dervishi",
+      "oc": "elira-dervishi"
+    },
+    {
+      "name": "Christopher",
+      "oc": "christopher"
+    }
+  ],
+  "logo": "/assets/images/team-aegis-vanguard-logo.webp",
+  "formations": [],
+  "tactics": "",
+  "tacticItems": [],
+  "kit": []
+}
