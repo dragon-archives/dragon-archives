@@ -2,7 +2,7 @@
 name: Aiden
 kind: oc
 creator: zay
-pronouns: he/him
+pronouns: He/Him
 role: The Young Emperor
 gender: Male
 year: 2nd year
@@ -19,6 +19,8 @@ flaws: Easily frustrated
 story: inabikari-storm
 portrait: /assets/images/aiden.webp
 artist: Crisis
+gimmicks:
+  - {"type":"Keshin","image":"/assets/images/aiden-gimmick-1.webp","name":"Lord of Birds and Beasts Griffin","element":"Fire","description":"Lord of Birds and Beasts, a spirit of fire. Carries a mighty burning sword."}
 tags: [storm, elite, oc]
 ---
 
