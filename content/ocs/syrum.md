@@ -2,6 +2,11 @@
 name: Syrum
 kind: oc
 creator: zay
+gender: Male
+year: 2nd year
+position: Manager
+element: Wind
+team: Aurora Storm
 story: inabikari-storm
 portrait: /assets/images/syrum.webp
 ---
