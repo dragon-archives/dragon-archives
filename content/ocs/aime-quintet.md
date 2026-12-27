@@ -15,6 +15,7 @@ gimmicks:
 ---
 
 ## Appearance
+He has white hair and it is also tied into a braid
 
 ## Personality
 
