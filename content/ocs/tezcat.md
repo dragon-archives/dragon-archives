@@ -2,11 +2,19 @@
 name: Tezcat
 kind: canon
 creator: zay
+gender: Male
+year: 1st year
+position: Forward
+element: Forest
+team: Tenrai Academy
 story: altered-season-1
 portrait: /assets/images/tezcat.webp
+gimmicks:
+  - {"type":"Keshin","image":"/assets/images/tezcat-gimmick-1.webp","name":"Dark Demigod Black Butcher","element":"Forest","description":"The Dark Demigod, a spirit of wood. None who stand before his axe survive."}
 ---
 
 ## Appearance
+He has dark navyish-violet colored hair and has some two teal clips on the top. Two strips of his hair are colored red at the top and white at the bottom. His eyes are the same color as the majority of his hair.
 
 ## Personality
 
