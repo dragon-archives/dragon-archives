@@ -2,6 +2,7 @@
 name: Bailong
 kind: canon
 creator: zay
+role: The White Tyrant
 gender: Male
 year: 1st year
 position: Forward
@@ -9,6 +10,7 @@ element: Wind
 team: Tenrai Academy
 story: altered-season-1
 portrait: /assets/images/bailong.webp
+short: You insects
 hissatsu:
   - {"type":"Shoot","image":"","name":"White Hurricane","element":"Wind","description":"A light storm sweeps through the pitch and blows everything away as it heads for the goal."}
 gimmicks:
