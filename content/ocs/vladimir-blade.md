@@ -2,7 +2,7 @@
 name: Vladimir Blade
 kind: canon
 creator: zay
-role: "Jpan's Sharpest blade"
+role: "Japan's Sharpest blade"
 gender: Male
 year: Adult
 position: Forward
