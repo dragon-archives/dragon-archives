@@ -3,6 +3,10 @@ name: Sinan Kazim
 kind: oc
 creator: zay
 pronouns: He/Him
+gender: Male
+position: Forward
+element: Fire
+team: Zenith
 story: inazuma-eleven-journey-of-atlas
 portrait: /assets/images/sinan-kazim.webp
 gallery: [post:2026-12-19-sinan-kazim]
