@@ -19,9 +19,13 @@ gallery_captions:
   - yay
   - drakolings
 hissatsu:
-  - {"type":"Shoot","image":"/assets/images/zayn-hissatsu-1.jpg","name":"test","element":"Fire","description":"dragon"}
+  - {"type":"Shoot","image":"","name":"White Hurricane","element":"Wind","description":"A light storm sweeps through the pitch and blows everything away as it heads for the goal."}
+  - {"type":"Dribble","image":"","name":"Warp Step","element":"Void","description":"Accelerate past defenders at warp speed, leaving even sprinters in the dust."}
+  - {"type":"Shoot","image":"","name":"Dragon Drive","element":"Wind","description":"Tempestuous draconic energies converge and take the form of a tyrant, sowing chaos on the playing field."}
+  - {"type":"Shoot","image":"","name":"Last Resort Dragon","element":"Void","description":"Launch a maximum-power shot that turns into a malevolent dragon, tearing through everything."}
 gimmicks:
-  - {"type":"Mixi Trans","image":"/assets/images/zayn-gimmick-1.jpg","name":"fdrakon","element":"Fire","description":"dragon"}
+  - {"type":"Keshin","image":"/assets/images/zayn-gimmick-1.webp","name":"Sacred Serpent, Shadow Wyvern","element":"Wind","description":"The Sacred Serpent, a spirit of air. Breathtaking and terrible to behold."}
+  - {"type":"Mixi Trans","image":"/assets/images/zayn-gimmick-2.png","name":"Drakon","element":"Wind","description":"Booster Form - Zayn's alter ego and rage manifsted into his second personality."}
 tags: [storm, dragonlings]
 ---
 
