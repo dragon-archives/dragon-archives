@@ -4,7 +4,7 @@ kind: canon
 creator: zay
 role: Holy Emperor Candidate
 gender: Male
-position: Manager
+position: Coach
 element: Fire
 team: Zenith
 story: altered-season-1
