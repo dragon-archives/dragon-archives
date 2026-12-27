@@ -14,10 +14,12 @@ gimmicks:
 ---
 
 ## Appearance
+He has grey hair and grey eyes. He has a fair skin tone.
 
 ## Personality
 
 ## History
+Once part of the drama club at Tenrai before being invited by Laurel to join the football club.
 
 ## Relationships
 
