@@ -2,6 +2,11 @@
 name: Artemis
 kind: oc
 creator: zay
+gender: Female
+year: 1st year
+position: Forward
+element: Wind
+team: Aurora Storm
 story: inabikari-storm
 portrait: /assets/images/artemis.webp
 hissatsu:
