@@ -1,0 +1,58 @@
+{
+  "name": "The Elite",
+  "story": "inabikari-storm",
+  "details": "",
+  "coach": null,
+  "captain": null,
+  "members": [
+    {
+      "name": "Aiden",
+      "oc": "aiden"
+    },
+    {
+      "name": "Anubis",
+      "oc": "anubis"
+    },
+    {
+      "name": "Amateris",
+      "oc": "amateris"
+    },
+    {
+      "name": "Amatsu",
+      "oc": "amatsu"
+    },
+    {
+      "name": "Griffon",
+      "oc": "griffon"
+    },
+    {
+      "name": "Jiaoling",
+      "oc": "jiaoling"
+    },
+    {
+      "name": "Silas",
+      "oc": "silas"
+    },
+    {
+      "name": "Tempestra",
+      "oc": "tempestra"
+    },
+    {
+      "name": "Wyvern",
+      "oc": "wyvern"
+    },
+    {
+      "name": "Raijin",
+      "oc": "raijin"
+    },
+    {
+      "name": "Phoenix",
+      "oc": "phoenix"
+    }
+  ],
+  "logo": "/assets/images/team-the-elite-logo.png",
+  "formations": [],
+  "tactics": "",
+  "tacticItems": [],
+  "kit": []
+}
