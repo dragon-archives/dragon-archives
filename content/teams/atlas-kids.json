@@ -1,0 +1,42 @@
+{
+  "name": "Atlas Kids",
+  "story": "inazuma-eleven-journey-of-atlas",
+  "details": "",
+  "coach": null,
+  "captain": null,
+  "members": [
+    {
+      "name": "Brigid Augusta",
+      "oc": "brigid-augusta"
+    },
+    {
+      "name": "Bennu",
+      "oc": "bennu"
+    },
+    {
+      "name": "Erebus",
+      "oc": "erebus"
+    },
+    {
+      "name": "Nydia",
+      "oc": "nydia"
+    },
+    {
+      "name": "Solana",
+      "oc": "solana"
+    },
+    {
+      "name": "Vivienne",
+      "oc": "vivienne"
+    },
+    {
+      "name": "Ryuuka",
+      "oc": "ryuuka"
+    }
+  ],
+  "logo": "/assets/images/team-atlas-kids-logo.webp",
+  "formations": [],
+  "tactics": "",
+  "tacticItems": [],
+  "kit": []
+}
