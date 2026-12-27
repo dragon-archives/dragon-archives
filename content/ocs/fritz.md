@@ -3,6 +3,11 @@ name: Fritz
 kind: oc
 creator: zay
 role: Prince of Snowfield
+gender: Male
+year: 2nd year
+position: Defender
+element: Wind
+team: Aurora Storm
 story: inabikari-storm
 portrait: /assets/images/fritz.webp
 hissatsu:
