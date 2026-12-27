@@ -5,7 +5,9 @@ creator: ruezay
 pronouns: He/Him
 age: 18
 date_of_birth: March 30
+gender: Male
 position: Defender
+element: Fire
 team: Zenith
 homeplace: Ireland
 story: inazuma-eleven-journey-of-atlas
