@@ -2,8 +2,16 @@
 name: Bay Laurel
 kind: canon
 creator: zay
+role: "Tenrai's Captain"
+gender: Male
+year: 2nd year
+position: Midfielder
+element: Mountain
+team: Tenrai Academy
 story: altered-season-1
 portrait: /assets/images/bay-laurel.webp
+gimmicks:
+  - {"type":"Keshin","image":"/assets/images/bay-laurel-gimmick-1.webp","name":"King of Beasts Leon","element":"Mountain","description":"The King of Beasts, a spirit of earth. An apex predator on and off the pitch."}
 ---
 
 ## Appearance
