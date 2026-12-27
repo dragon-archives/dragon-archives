@@ -16,6 +16,7 @@ gimmicks:
 ---
 
 ## Appearance
+He has long, platinum-colored hair and has a silvery-white ponytail at the back. His eyes have a reddish-brown color. For his height, he is taller than some of his teammates and has a fair skin tone
 
 ## Personality
 
