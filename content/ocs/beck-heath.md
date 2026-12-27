@@ -2,8 +2,15 @@
 name: Beck Heath
 kind: canon
 creator: zay
+gender: Male
+year: 2nd year
+position: Midfielder
+element: Forest
+team: Tenrai Academy
 story: altered-season-1
 portrait: /assets/images/beck-heath.webp
+gimmicks:
+  - {"type":"Keshin","image":"/assets/images/beck-heath-gimmick-1.webp","name":"Standard-Bearer Brynhildr","element":"Forest","description":"The Standard-Bearer, a spirit of wood. A sight to rally friends and terrify foes."}
 ---
 
 ## Appearance
