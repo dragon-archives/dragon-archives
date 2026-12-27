@@ -15,6 +15,7 @@ gimmicks:
 ---
 
 ## Appearance
+He has lightly tanned skin, violet hair with two bangs falling just above his shoulders and three in front of his face. His eyes are dark teal in color with black irises
 
 ## Personality
 
