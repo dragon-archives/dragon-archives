@@ -2,6 +2,11 @@
 name: Mitchell Angelio
 kind: canon
 creator: zay
+gender: Male
+year: 1st year
+position: Midfielder
+element: Wind
+team: Tenrai Academy
 story: altered-season-1
 portrait: /assets/images/mitchell-angelio.webp
 short: Always bring a second pair of glasses
