@@ -6,6 +6,7 @@ pronouns: He/Him
 age: 20
 date_of_birth: July 7
 gender: Male
+position: Goalkeeper
 element: Wind
 team: Zenith
 homeplace: Korea
