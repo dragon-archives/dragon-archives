@@ -2,6 +2,11 @@
 name: Njord Snio
 kind: canon
 creator: zay
+gender: Male
+year: 2nd year
+position: Forward
+element: Wind
+team: Tenrai Academy
 story: altered-season-1
 portrait: /assets/images/njord-snio.webp
 short: "I'll blow em over"
