@@ -2,6 +2,11 @@
 name: Naji Khamsa
 kind: canon
 creator: zay
+gender: Male
+year: 1st year
+position: Defender
+element: Forest
+team: Tenrai Academy
 story: altered-season-1
 portrait: /assets/images/naji-khamsa.webp
 short: "I'm scared"
