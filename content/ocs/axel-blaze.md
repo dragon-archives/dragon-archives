@@ -3,7 +3,7 @@ name: Axel Blaze
 kind: canon
 creator: zay
 gender: Male
-position: Manager
+position: Coach
 element: Fire
 team: Tenrai Academy
 story: altered-season-1
