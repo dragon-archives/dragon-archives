@@ -3,6 +3,11 @@ name: Jade Green
 kind: canon
 creator: zay
 role: "Tenrai's Manager and Cheerleader"
+gender: Female
+year: 2nd year
+position: Manager
+element: Fire
+team: Tenrai Academy
 story: altered-season-1
 portrait: /assets/images/jade-green.webp
 ---
