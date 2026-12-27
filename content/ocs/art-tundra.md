@@ -14,6 +14,7 @@ gimmicks:
 ---
 
 ## Appearance
+Tundra has a mid-sized body, pale skin, long dark-blue hair with light-blue hair locks at the front which he has tied in a ponytail. He also has black eyes and thin light blue eyebrows.
 
 ## Personality
 
