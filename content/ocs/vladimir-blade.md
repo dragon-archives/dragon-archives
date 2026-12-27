@@ -2,11 +2,17 @@
 name: Vladimir Blade
 kind: canon
 creator: zay
+role: "Jpan's Sharpest blade"
+gender: Male
+year: Adult
 story: altered-season-1
 portrait: /assets/images/vladimir-blade.webp
+gimmicks:
+  - {"type":"Keshin","image":"/assets/images/vladimir-blade-gimmick-1.webp","name":"Supreme War Chief Pendragon","element":"Void","description":"The Supreme War Chief, a neutral spirit. Nothing can escape his grasp"}
 ---
 
 ## Appearance
+His hair is straighter and closer to his brother's hairstyle while his gaze gets sharper.
 
 ## Personality
 
