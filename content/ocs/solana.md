@@ -16,6 +16,7 @@ hissatsu:
 ---
 
 ## Appearance
+Solana has a long hair that transitions from an orange hue at the crown and ends to a light lavender shade in the middle sections. Her hairstyle features a center part with long strands framing her face and several curls cascading down her shoulders, accented by three pink flowers positioned at the top and sides of her head. Her eyes are a bright, glowing amber-orange with her skin being medium brown tone.
 
 ## Personality
 
