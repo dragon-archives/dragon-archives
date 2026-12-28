@@ -2,6 +2,7 @@
 name: Davy Jones
 kind: canon
 creator: zay
+role: The Pirate Captain
 gender: Male
 year: 2nd year
 position: Forward
