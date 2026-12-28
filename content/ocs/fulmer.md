@@ -4,6 +4,7 @@ kind: oc
 creator: zay
 gender: Female
 year: 3rd year
+number: 16
 position: Goalkeeper
 element: Fire
 team: Aurora Storm
