@@ -5,6 +5,7 @@ creator: zay
 role: The Aurora Tactician
 gender: Male
 year: 3rd year
+number: 09
 position: Midfielder
 element: Wind
 team: Aurora Storm
