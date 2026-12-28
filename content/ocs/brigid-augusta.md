@@ -12,6 +12,7 @@ portrait: /assets/images/brigid-augusta.png
 artist: Rue
 hissatsu:
   - {"type":"Shoot","image":"","name":"Last Resort","element":"Fire","description":"Launch a shot of unfathomable power that transforms\ninto a dragon, thrashing toward the goal."}
+  - {"type":"Catch","image":"","name":"Sacred Embrace","element":"Forest","description":"Bathed in the goddess's blessing, cradle the ball\nwith a power strong enough to shift continents."}
 ---
 
 ## Appearance
