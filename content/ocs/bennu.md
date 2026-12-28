@@ -1,5 +1,5 @@
 ---
-name: Bennu
+name: Bennu Zilal
 kind: oc
 creator: zay
 gender: Female
