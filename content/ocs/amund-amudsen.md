@@ -12,6 +12,7 @@ element: Mountain
 team: Zenith
 story: inazuma-eleven-journey-of-atlas
 portrait: /assets/images/amund-amudsen.png
+short: My motorbike is my life
 ---
 
 ## Appearance
