@@ -13,6 +13,8 @@ homeplace: Ireland
 story: inazuma-eleven-journey-of-atlas
 portrait: /assets/images/cillian-boyle.png
 artist: Rue
+hissatsu:
+  - {"type":"Block","image":"","name":"Defence Equation","element":"Wind","description":"Calculate the perfect angle and speed to\nintercept, turning every movement into a precise block."}
 tags: [atlas, zenith]
 ---
 
