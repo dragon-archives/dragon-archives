@@ -1377,7 +1377,7 @@ function sortTeamMembers(members) {
       if (diff) return diff;
       const aNum = teamMemberNumber(a.member);
       const bNum = teamMemberNumber(b.member);
-      if (aNum !== null && bNum !== null && aNum !== bNum) return bNum - aNum;
+      if (aNum !== null && bNum !== null && aNum !== bNum) return aNum - bNum;
       const byName = String(a.member.name || '').localeCompare(String(b.member.name || ''), undefined, { sensitivity: 'base' });
       return byName || a.index - b.index;
     })
