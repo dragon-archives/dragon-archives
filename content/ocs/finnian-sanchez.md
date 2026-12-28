@@ -14,6 +14,8 @@ homeplace: Spain
 story: inazuma-eleven-journey-of-atlas
 portrait: /assets/images/finnian-sanchez.png
 artist: Rue
+hissatsu:
+  - {"type":"Dribble","image":"","name":"Matador Feint","element":"Forest","description":"Whip a red cape to provoke the opponent and easily\nstep away when they charge madly."}
 ---
 
 ## Appearance
