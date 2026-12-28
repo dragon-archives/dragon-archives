@@ -19,6 +19,7 @@ tags: [atlas, zenith]
 ---
 
 ## Appearance
+Eryx has a deep brown skin and eyes of a matching dark brown hue. Her hair is primarily black and styled into a high ponytail secured by a brown band, with several strands falling across the forehead and framing the sides of the face. A section of the hair is dyed red, appearing as a highlight through the main ponytail and continuing down into a braided strand that rests on the left shoulder.
 
 ## Personality
 
