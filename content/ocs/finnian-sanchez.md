@@ -19,7 +19,7 @@ hissatsu:
 ---
 
 ## Appearance
-
+Finnian has a brown hair with distinct yellow streaks, three located on the top and one long section hanging down the left side of the face. The hair is styled in a messy, layered cut with pointed ends and bangs that partially cover the forehead. His eyes are a bright blue color with a medium brown skin tone.
 ## Personality
 
 ## History
