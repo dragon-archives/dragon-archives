@@ -2,6 +2,7 @@
 name: Anubis
 kind: oc
 creator: zay
+role: "The Emperor's Guard"
 gender: Male
 year: 2nd year
 position: Goalkeeper
