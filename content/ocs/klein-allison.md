@@ -19,6 +19,7 @@ tags: [atlas, zenith]
 ---
 
 ## Appearance
+Klein has a hair the color of coral and salmon, styled in a short, layered cut with strands that fall across the forehead and a single tuft that curves upward at the crown. His eyes possess an olive green hue and his skin a shade of bronze.
 
 ## Personality
 
