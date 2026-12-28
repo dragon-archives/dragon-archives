@@ -4,6 +4,7 @@ kind: oc
 creator: ruezay
 pronouns: She/Her
 age: 20
+role: Turkic Wolf Girl
 date_of_birth: December 26
 gender: Female
 number: 1
