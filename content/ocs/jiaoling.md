@@ -21,6 +21,17 @@ gimmicks:
 ## Personality
 
 ## History
+Originally a ward of Drakon. He was sent to follow Drakon around and was given a horn to control Drakon’s rage, this was given to him by Anubis.
+
+At this time, he wasn’t much of an Elite. He was still getting trained and it seemed like he had a long way before he wore his Booster. 
+
+When Drakon was sent to infiltrate Aurora, Jiaoling became just another trainee in a sea of them. 
+
+It didn’t look like he would amount to much. That was until Aiden approached him after Drakon joined Aurora. Jiaoling was told he would become the next Black Dragon. And when he finally put his Booster on, he became what Drakon was supposed to be. A loyal weapon that follows Aiden’s path without a second thought, and of course minus the second personality problems. 
+
+Jiaoling proved himself to become a member of Netherclaw, wishing to destroy Drakon and show him why the Emperor’s path is the truth.
+
+He has since been out of commission since the Genesis Final 
 
 ## Relationships
 
