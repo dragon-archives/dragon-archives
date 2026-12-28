@@ -1,5 +1,5 @@
 ---
-name: Erebus
+name: Erebus Lunas
 kind: oc
 creator: zay
 gender: Male
