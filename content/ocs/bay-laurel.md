@@ -10,6 +10,8 @@ element: Mountain
 team: Tenrai Academy
 story: altered-season-1
 portrait: /assets/images/bay-laurel.webp
+short: Wouldn’t you like to know weather boy
+gallery: [/assets/images/bay-laurel-gallery-1.gif]
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/bay-laurel-gimmick-1.webp","name":"King of Beasts Leon","element":"Mountain","description":"The King of Beasts, a spirit of earth. An apex predator on and off the pitch."}
 ---
