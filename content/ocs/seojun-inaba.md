@@ -4,8 +4,11 @@ kind: oc
 creator: ruezay
 pronouns: He/Him
 age: 20
+gender: Male
 number: 3
+position: Defender
 element: Forest
+team: Zenith
 homeplace: "Korea\nJapan"
 story: inazuma-eleven-journey-of-atlas
 portrait: /assets/images/seojun-inaba.png
