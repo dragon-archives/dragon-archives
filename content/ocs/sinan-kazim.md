@@ -12,6 +12,8 @@ portrait: /assets/images/sinan-kazim.webp
 gallery: [post:2026-12-19-sinan-kazim]
 gallery_captions:
   - The only time Sinan looks acceptably cool
+hissatsu:
+  - {"type":"Shoot","image":"","name":"Heavenly Thunder","element":"Wind","description":"Charge the ball with heavenly lightning and\ndrive it earthward in a blinding, electrifying strike."}
 tags: [atlas]
 ---
 
