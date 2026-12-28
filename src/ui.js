@@ -1352,7 +1352,19 @@ function teamIsCaptain(member, captain) {
   return String(member.name || '').trim().toLowerCase() === String(captain.name || '').trim().toLowerCase();
 }
 
-const TEAM_PLAYER_POSITIONS = ['goalkeeper', 'defender', 'midfielder', 'forward'];
+// Default member order: FW -> MF -> DF -> GK -> Coach -> Manager, then other values.
+const TEAM_POSITION_RANK = {
+  fw: 0,
+  forward: 0,
+  mf: 1,
+  midfielder: 1,
+  df: 2,
+  defender: 2,
+  gk: 3,
+  goalkeeper: 3,
+  coach: 4,
+  manager: 5,
+};
 
 function teamMemberNumber(member) {
   const text = String(member && member.number ? member.number : '').trim();
@@ -1360,28 +1372,33 @@ function teamMemberNumber(member) {
   return Number(text);
 }
 
-function teamMemberIsPlayer(member) {
+function teamPositionRank(member) {
   const position = String(member && member.position ? member.position : '').trim().toLowerCase();
-  if (!position) return true;
-  return TEAM_PLAYER_POSITIONS.indexOf(position) !== -1;
+  if (!position) return 99;
+  return Object.prototype.hasOwnProperty.call(TEAM_POSITION_RANK, position) ? TEAM_POSITION_RANK[position] : 50;
 }
 
 function sortTeamMembers(members) {
   return members
     .map((member, index) => ({ member, index }))
     .sort((a, b) => {
-      const aPlayer = teamMemberIsPlayer(a.member);
-      const bPlayer = teamMemberIsPlayer(b.member);
-      const group = (item, isPlayer) => (isPlayer ? (teamMemberNumber(item) === null ? 1 : 0) : 2);
-      const diff = group(a.member, aPlayer) - group(b.member, bPlayer);
+      const diff = teamPositionRank(a.member) - teamPositionRank(b.member);
       if (diff) return diff;
       const aNum = teamMemberNumber(a.member);
       const bNum = teamMemberNumber(b.member);
+      if (aNum !== null && bNum === null) return -1;
+      if (aNum === null && bNum !== null) return 1;
       if (aNum !== null && bNum !== null && aNum !== bNum) return aNum - bNum;
       const byName = String(a.member.name || '').localeCompare(String(b.member.name || ''), undefined, { sensitivity: 'base' });
       return byName || a.index - b.index;
     })
     .map((item) => item.member);
+}
+
+function teamSortHeader(label, key, type, defaultSort, defaultDir) {
+  const active = key === defaultSort;
+  const aria = active ? (defaultDir === 'desc' ? 'descending' : 'ascending') : 'none';
+  return `<th scope="col" aria-sort="${aria}"><button type="button" class="team-sort-btn" data-sort-key="${key}" data-sort-type="${type}" data-sort-field="${key}">${label}</button></th>`;
 }
 
 function renderTeamMemberTable(team) {
@@ -1398,21 +1415,21 @@ function renderTeamMemberTable(team) {
         : esc(member.name);
       const star = isCap ? ' <span class="fm-star" aria-label="captain" title="captain">★</span>' : '';
       return `<tr>
-          <td class="team-table-num">${num}</td>
+          <td class="team-table-num" data-sort-value="${esc(member.number || '')}">${num}</td>
           <td class="team-table-player">${portrait}</td>
-          <td class="team-table-name">${name}${star}</td>
-          <td>${teamCellHtml('position', member.position)}</td>
-          <td>${teamCellHtml('element', member.element)}</td>
-          <td>${teamCellHtml('gender', member.gender)}</td>
-          <td>${teamCellHtml('year', member.year)}</td>
+          <td class="team-table-name" data-sort-value="${esc(member.name || '')}">${name}${star}</td>
+          <td data-sort-value="${esc(member.position || '')}">${teamCellHtml('position', member.position)}</td>
+          <td data-sort-value="${esc(member.element || '')}">${teamCellHtml('element', member.element)}</td>
+          <td data-sort-value="${esc(member.gender || '')}">${teamCellHtml('gender', member.gender)}</td>
+          <td data-sort-value="${esc(member.year || '')}">${teamCellHtml('year', member.year)}</td>
         </tr>`;
     })
     .join('');
   return `<div class="team-block">
       <h3 class="infobox-label">members</h3>
       <div class="team-table-wrap" data-gallery>
-        <table class="team-table team-table--members">
-          <thead><tr><th>№</th><th>player</th><th>name</th><th>position</th><th>element</th><th>gender</th><th>year</th></tr></thead>
+        <table class="team-table team-table--members" data-sortable data-default-sort="position">
+          <thead><tr>${teamSortHeader('№', 'number', 'number', 'position', 'asc')}<th scope="col">player</th>${teamSortHeader('name', 'name', 'text', 'position', 'asc')}${teamSortHeader('position', 'position', 'position', 'position', 'asc')}${teamSortHeader('element', 'element', 'text', 'position', 'asc')}${teamSortHeader('gender', 'gender', 'text', 'position', 'asc')}${teamSortHeader('year', 'year', 'text', 'position', 'asc')}</tr></thead>
           <tbody>${rows}</tbody>
         </table>
       </div>
@@ -1436,19 +1453,19 @@ function renderTeamFormationTable(team) {
           : '<span class="team-cell-empty">—</span>';
       return `<tr>
           <td class="team-table-preview">${preview}</td>
-          <td class="team-table-name"><strong>${esc(f.title)}</strong></td>
-          <td>${f.shape ? `<span class="team-shape-tag">${esc(f.shape)}</span>` : '<span class="team-cell-empty">—</span>'}</td>
-          <td class="team-table-stars">${teamStars(f.of)}</td>
-          <td class="team-table-stars">${teamStars(f.df)}</td>
-          <td class="team-table-desc">${f.description ? esc(f.description) : '<span class="team-cell-empty">—</span>'}</td>
+          <td class="team-table-name" data-sort-value="${esc(f.title || '')}"><strong>${esc(f.title)}</strong></td>
+          <td data-sort-value="${esc(f.shape || '')}">${f.shape ? `<span class="team-shape-tag">${esc(f.shape)}</span>` : '<span class="team-cell-empty">—</span>'}</td>
+          <td class="team-table-stars" data-sort-value="${esc(String(f.of || 0))}">${teamStars(f.of)}</td>
+          <td class="team-table-stars" data-sort-value="${esc(String(f.df || 0))}">${teamStars(f.df)}</td>
+          <td class="team-table-desc" data-sort-value="${esc(f.description || '')}">${f.description ? esc(f.description) : '<span class="team-cell-empty">—</span>'}</td>
         </tr>`;
     })
     .join('');
   return `<div class="team-block">
       <h3 class="infobox-label">formations</h3>
       <div class="team-table-wrap" data-gallery>
-        <table class="team-table team-table--formations">
-          <thead><tr><th>preview</th><th>name</th><th>layout</th><th>OF</th><th>DF</th><th>game description</th></tr></thead>
+        <table class="team-table team-table--formations" data-sortable>
+          <thead><tr><th scope="col">preview</th>${teamSortHeader('name', 'name', 'text', '', 'asc')}${teamSortHeader('layout', 'layout', 'text', '', 'asc')}${teamSortHeader('OF', 'of', 'stars', '', 'asc')}${teamSortHeader('DF', 'df', 'stars', '', 'asc')}${teamSortHeader('game description', 'description', 'text', '', 'asc')}</tr></thead>
           <tbody>${rows}</tbody>
         </table>
       </div>
@@ -1480,16 +1497,16 @@ function renderTeamTacticTable(team) {
                 }</td>`
               : ''
           }
-          <td class="team-table-name"><strong>${item.name ? esc(item.name) : '<span class="team-cell-empty">—</span>'}</strong></td>
-          <td class="team-table-desc">${item.description ? esc(item.description) : '<span class="team-cell-empty">—</span>'}</td>
+          <td class="team-table-name" data-sort-value="${esc(item.name || '')}"><strong>${item.name ? esc(item.name) : '<span class="team-cell-empty">—</span>'}</strong></td>
+          <td class="team-table-desc" data-sort-value="${esc(item.description || '')}">${item.description ? esc(item.description) : '<span class="team-cell-empty">—</span>'}</td>
         </tr>`
     )
     .join('');
   return `<div class="team-block">
       <h3 class="infobox-label">tactics</h3>
       <div class="team-table-wrap" data-gallery>
-        <table class="team-table team-table--tactics">
-          <thead><tr>${hasImages ? '<th>preview</th>' : ''}<th>name</th><th>description</th></tr></thead>
+        <table class="team-table team-table--tactics" data-sortable>
+          <thead><tr>${hasImages ? '<th scope="col">preview</th>' : ''}${teamSortHeader('name', 'name', 'text', '', 'asc')}${teamSortHeader('description', 'description', 'text', '', 'asc')}</tr></thead>
           <tbody>${rows}</tbody>
         </table>
       </div>
@@ -1651,6 +1668,7 @@ function renderTeamPage(archive, team, ctx) {
     description: `${team.name} — football team${fic ? ` from ${fic.title}` : ''}.`,
     active: 'teams',
     body,
+    scripts: ['/assets/team-sort.js'],
   });
 }
 

@@ -7912,6 +7912,48 @@ html.player-open .player-vinyl .player-disc {
   border-bottom: 1px solid var(--line);
 }
 
+.team-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  font: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.team-sort-btn::after {
+  font-size: 0.72em;
+  opacity: 0.45;
+  content: "↕";
+}
+
+.team-sort-btn:hover,
+.team-sort-btn:focus-visible {
+  color: var(--heading);
+}
+
+.team-sort-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.team-table th[aria-sort="ascending"] .team-sort-btn::after {
+  opacity: 0.9;
+  content: "▲";
+}
+
+.team-table th[aria-sort="descending"] .team-sort-btn::after {
+  opacity: 0.9;
+  content: "▼";
+}
+
 .team-table td {
   padding: 8px 10px;
   vertical-align: middle;

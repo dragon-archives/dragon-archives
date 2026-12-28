@@ -206,9 +206,9 @@ The tier list maker is at `/tierlist/`, under the **extras** drop-down in the to
 
 The Teams page at `/teams/` works like the OC wiki: it has a search box with suggestions, a story filter, and cards with the team logo (or an initial), team name, and story. Each card opens its own team page at `/teams/<slug>/`. The team page keeps the story, coach, captain (with a star), and kit/uniform photos. It also shows the optional **extra details** text right before the members table. The text uses markdown, like a character page. The ready-made template starts with `## history`, `## relationships`, and `## trivia`; empty sections do not show. The page adds three tables:
 
-- **members**: number, portrait, name (with a star when that character is the team captain), position, element, gender, and year (taken from each linked wiki character). Position, element, gender, and year show as small icons only; hold the pointer on an icon to see its value in a tooltip. Values without an icon show as text.
-- **formations**: picture (or the small pitch diagram when there is no picture), name, layout, OF stars, DF stars, and game description.
-- **tactics**: picture when one is uploaded, plus the tactic name and description.
+- **members**: number, portrait, name (with a star when that character is the team captain), position, element, gender, and year (taken from each linked wiki character). Position, element, gender, and year show as small icons only; hold the pointer on an icon to see its value in a tooltip. Values without an icon show as text. The table starts sorted by position in this order: FW → MF → DF → GK → Coach → Manager, then other values. Players with the same position sort by number (lowest first), then by name. Click a column heading to sort by that column; click it again to reverse the order.
+- **formations**: picture (or the small pitch diagram when there is no picture), name, layout, OF stars, DF stars, and game description. Click a column heading to sort.
+- **tactics**: picture when one is uploaded, plus the tactic name and description. Click a column heading to sort.
 
 Add a team with the **team** mode on `/compose/`. You can upload a team logo, write optional **extra details** text (markdown, with a ready-made `## history`, `## relationships`, `## trivia` template; it shows before the members table on the team page), pick formations with a picture, name, layout, OF/DF stars and game description, and add tactic entries with a name, description, and optional picture. The file format is:
 
