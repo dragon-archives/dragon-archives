@@ -16,6 +16,8 @@ orientation: Gay
 story: inazuma-eleven-journey-of-atlas
 portrait: /assets/images/alek-daewo.png
 artist: Rue
+hissatsu:
+  - {"type":"Catch","image":"","name":"Aurora Curtain","element":"Wind","description":"Summon a shimmering aurora before the goal,\ndulling every shot with majestic finesse."}
 tags: [atlas, zenith]
 ---
 
