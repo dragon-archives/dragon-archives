@@ -1,8 +1,9 @@
 ---
-name: Solana
+name: Solana Alvaris
 kind: oc
 creator: zay
 pronouns: She/Her
+role: Frozen Sun Popstar
 gender: Female
 position: Forward
 element: Fire
