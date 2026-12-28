@@ -2,8 +2,10 @@
 name: Quill
 kind: oc
 creator: zay
+role: Light Bringer
 gender: Female
 year: 2nd year
+number: 11
 position: Forward
 element: Fire
 team: Aurora Storm
