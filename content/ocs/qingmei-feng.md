@@ -13,6 +13,8 @@ homeplace: China
 story: inazuma-eleven-journey-of-atlas
 portrait: /assets/images/qingmei-feng.png
 artist: Rue
+hissatsu:
+  - {"type":"Block","image":"","name":"Last Lion of Defence","element":"Fire","description":"Transform into a colossal lion and snap at\nopponents to seize the ball."}
 tags: [atlas, zenith]
 ---
 
