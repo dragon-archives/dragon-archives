@@ -15,6 +15,8 @@ homeplace: Turkey
 story: inazuma-eleven-journey-of-atlas
 portrait: /assets/images/emine-kartal.png
 artist: Rue
+hissatsu:
+  - {"type":"Dribble","image":"","name":"Marshal's Light","element":"Mountain","description":"Drive your standard into the ground to call forth\na glowing sigil that sends enemies flying."}
 tags: [atlas, zenith]
 ---
 
