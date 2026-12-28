@@ -6,7 +6,7 @@ role: Holy Emperor Candidate
 gender: Male
 position: Coach
 element: Fire
-team: Zenith
+team: Tenrai Academy
 story: altered-season-1
 portrait: /assets/images/alex-zabel.webp
 short: "I don't keep people waiting"
