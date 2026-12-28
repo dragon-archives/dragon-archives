@@ -1,7 +1,8 @@
 ---
-name: Ryuuka
+name: Ryuuka Ono
 kind: oc
 creator: zay
+role: Purple Dragoness
 gender: Female
 position: Forward
 element: Wind
