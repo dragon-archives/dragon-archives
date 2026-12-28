@@ -17,6 +17,7 @@ tags: [atlas, zenith]
 ---
 
 ## Appearance
+Claudia has a dark burgundy hair styled into two pigtails secured by pink beads, with bangs that partially cover the left side of the face. Her eyes are heterochromatic, with the right eye being yellow and the left eye being purple, paired with a light peach tone with reddish blushing on the cheeks.
 
 ## Personality
 
