@@ -4,6 +4,7 @@ kind: oc
 creator: zay
 gender: Female
 year: 1st year
+number: 05
 position: Defender
 element: Wind
 team: Aurora Storm
