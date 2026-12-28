@@ -4,6 +4,7 @@ kind: oc
 creator: zay
 gender: Male
 year: 2nd year
+number: 04
 position: Defender
 element: Forest
 team: Aurora Storm
