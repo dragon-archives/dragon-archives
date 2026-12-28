@@ -19,6 +19,7 @@ tags: [atlas, zenith]
 ---
 
 ## Appearance
+Cillian has a yellow hair styled in short, chopped layers with a few strands of orange highlighting the front. His hair is swept across the forehead, partially covering the right eye. His eyes are a purple hue, set behind dark-rimmed glasses. And his skin is a tan tone.
 
 ## Personality
 
