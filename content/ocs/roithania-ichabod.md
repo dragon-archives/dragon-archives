@@ -17,6 +17,7 @@ tags: [atlas, zenith]
 ---
 
 ## Appearance
+Roithania possesses a voluminous, wavy hair in a rich shade of chestnut brown, styled with a center part that allows the locks to frame her face and cascade down past her shoulders. Her eyes are a striking, vivid purple, accentuated by dark lashes and thin, dark-rimmed glasses. Her skin is a warm, glowing tan.
 
 ## Personality
 
