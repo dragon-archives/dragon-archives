@@ -4,6 +4,7 @@ kind: oc
 creator: zay
 gender: Female
 year: 2nd year
+number: 07
 position: Midfielder
 element: Forest
 team: Aurora Storm
