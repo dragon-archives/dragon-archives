@@ -1,7 +1,7 @@
 ---
 name: Tariq Akrim
 kind: oc
-creator: others
+creator: Others
 pronouns: He/Him
 age: 19
 role: Mountain Boy
@@ -18,6 +18,8 @@ story: inazuma-eleven-journey-of-atlas
 portrait: /assets/images/tariq-akrim-2.webp
 artist: Rue
 short: "What's a social media?"
+hissatsu:
+  - {"type":"Shoot","image":"","name":"Last Resort","element":"Mountain","description":"Launch a shot of unfathomable power that transforms\ninto a dragon, thrashing toward the goal."}
 tags: [atlas]
 ---
 
