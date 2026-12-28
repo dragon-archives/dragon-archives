@@ -4,6 +4,7 @@ kind: oc
 creator: zay
 gender: Female
 year: 2nd year
+number: 02
 position: Defender
 element: Mountain
 team: Aurora Storm
