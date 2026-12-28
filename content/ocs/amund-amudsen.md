@@ -13,6 +13,8 @@ team: Zenith
 story: inazuma-eleven-journey-of-atlas
 portrait: /assets/images/amund-amudsen.png
 short: My motorbike is my life
+hissatsu:
+  - {"type":"Shoot","image":"","name":"Tsunami Boost","element":"Wind","description":"Ride a massive wave and perform an impressive long shot\nthat rips through the water toward the goal."}
 ---
 
 ## Appearance
