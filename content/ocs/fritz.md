@@ -5,6 +5,7 @@ creator: zay
 role: Prince of Snowfield
 gender: Male
 year: 2nd year
+number: 06
 position: Defender
 element: Wind
 team: Aurora Storm
