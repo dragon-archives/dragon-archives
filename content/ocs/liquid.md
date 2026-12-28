@@ -4,6 +4,7 @@ kind: oc
 creator: zay
 gender: Male
 year: 2nd year
+number: 01
 position: Goalkeeper
 element: Mountain
 team: Aurora Storm
