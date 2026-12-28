@@ -13,6 +13,8 @@ homeplace: "Korea\nJapan"
 story: inazuma-eleven-journey-of-atlas
 portrait: /assets/images/seojun-inaba.png
 artist: Rue
+hissatsu:
+  - {"type":"Block","image":"","name":"Mystic Mist","element":"Forest","description":"Release a mystical mist that lowers visibility and\nsteal the ball from a momentarily confused\nopponent."}
 tags: [atlas, zenith]
 ---
 
