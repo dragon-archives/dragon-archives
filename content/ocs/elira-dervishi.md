@@ -3,6 +3,7 @@ name: Elira Dervishi
 kind: oc
 creator: zay
 pronouns: She/Her
+role: The Jade Beauty
 gender: Female
 year: 2nd year
 position: Midfielder
@@ -20,6 +21,7 @@ hissatsu:
 ## Personality
 
 ## History
+Elira 
 
 ## Relationships
 
