@@ -17,6 +17,7 @@ hissatsu:
 ---
 
 ## Appearance
+Cain has a dark brown hair styled in a voluminous, spiky manner, with a portion pulled back by an orange band. Two thick sections of hair framing the forehead are dyed a deep red. His eyes are a matching shade of red with dark pupils and skin a deep brown tone.
 
 ## Personality
 
