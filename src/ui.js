@@ -1429,7 +1429,7 @@ function renderTeamMemberTable(team) {
       <h3 class="infobox-label">members</h3>
       <div class="team-table-wrap" data-gallery>
         <table class="team-table team-table--members" data-sortable data-default-sort="position">
-          <thead><tr>${teamSortHeader('№', 'number', 'number', 'position', 'asc')}<th scope="col">player</th>${teamSortHeader('name', 'name', 'text', 'position', 'asc')}${teamSortHeader('position', 'position', 'position', 'position', 'asc')}${teamSortHeader('element', 'element', 'text', 'position', 'asc')}${teamSortHeader('gender', 'gender', 'text', 'position', 'asc')}${teamSortHeader('year', 'year', 'text', 'position', 'asc')}</tr></thead>
+          <thead><tr>${teamSortHeader('№', 'number', 'number', 'position', 'asc')}<th scope="col">player</th>${teamSortHeader('name', 'name', 'text', 'position', 'asc')}${teamSortHeader('position', 'position', 'position', 'position', 'asc')}${teamSortHeader('element', 'element', 'element', 'position', 'asc')}${teamSortHeader('gender', 'gender', 'gender', 'position', 'asc')}${teamSortHeader('year', 'year', 'text', 'position', 'asc')}</tr></thead>
           <tbody>${rows}</tbody>
         </table>
       </div>

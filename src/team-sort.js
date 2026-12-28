@@ -1,6 +1,8 @@
 // Clickable sorting for the team page tables.
 // The members table starts sorted by position:
 // FW -> MF -> DF -> GK -> Coach -> Manager, then other values.
+// Element sorts as Wind -> Fire -> Forest -> Mountain.
+// Gender sorts as Male -> Female -> other/unknown.
 (function () {
   'use strict';
 
@@ -18,12 +20,38 @@
   };
   var POSITION_OTHER = 50;
   var POSITION_EMPTY = 99;
+  var ELEMENT_ORDER = {
+    wind: 0,
+    fire: 1,
+    forest: 2,
+    mountain: 3,
+  };
+  var ELEMENT_OTHER = 50;
+  var ELEMENT_EMPTY = 99;
+  var GENDER_ORDER = {
+    male: 0,
+    female: 1,
+  };
+  var GENDER_OTHER = 2;
+  var GENDER_EMPTY = 99;
+
+  function rankValue(order, otherRank, emptyRank, value) {
+    var key = String(value || '').trim().toLowerCase();
+    if (!key) return emptyRank;
+    if (Object.prototype.hasOwnProperty.call(order, key)) return order[key];
+    return otherRank;
+  }
 
   function positionRank(value) {
-    var key = String(value || '').trim().toLowerCase();
-    if (!key) return POSITION_EMPTY;
-    if (Object.prototype.hasOwnProperty.call(POSITION_ORDER, key)) return POSITION_ORDER[key];
-    return POSITION_OTHER;
+    return rankValue(POSITION_ORDER, POSITION_OTHER, POSITION_EMPTY, value);
+  }
+
+  function elementRank(value) {
+    return rankValue(ELEMENT_ORDER, ELEMENT_OTHER, ELEMENT_EMPTY, value);
+  }
+
+  function genderRank(value) {
+    return rankValue(GENDER_ORDER, GENDER_OTHER, GENDER_EMPTY, value);
   }
 
   function textCompare(a, b) {
@@ -69,6 +97,16 @@
       var ar = positionRank(a);
       var br = positionRank(b);
       if (ar !== br) return ar - br;
+    }
+    if (type === 'element') {
+      var ea = elementRank(a);
+      var eb = elementRank(b);
+      if (ea !== eb) return ea - eb;
+    }
+    if (type === 'gender') {
+      var ga = genderRank(a);
+      var gb = genderRank(b);
+      if (ga !== gb) return ga - gb;
     }
     return textCompare(a, b);
   }
