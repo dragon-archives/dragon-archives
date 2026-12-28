@@ -20,6 +20,8 @@ story: inabikari-storm
 portrait: /assets/images/aiden.webp
 artist: Crisis
 gallery: [post:2026-12-19-young-emperor-aiden, post:2026-12-19-aiden-s-plan]
+hissatsu:
+  - {"type":"Shoot","image":"","name":"I am the Almighty","element":"Mountain","description":"Compress the player's energy along with the energy\nof a massive typhoon into the ball."}
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/aiden-gimmick-1.webp","name":"Lord of Birds and Beasts Griffin","element":"Fire","description":"Lord of Birds and Beasts, a spirit of fire. Carries a mighty burning sword."}
 tags: [storm, elite, oc]
