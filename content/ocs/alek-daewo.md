@@ -22,12 +22,12 @@ tags: [atlas, zenith]
 ---
 
 ## Appearance
+Alek has a deep red hair styled in a messy, voluminous bob with layered strands that curve outward. A thick section of hair sweeps across the face, partially obscuring the right eye. The visible left eye is a bright blue with a dark pupil and his skin is a light tan tone.
 
 ## Personality
 
 ## History
 
 ## Relationships
-[[Taoyun]] - Not-s-secret boyfriend from the rival school.
 
 ## Trivia
