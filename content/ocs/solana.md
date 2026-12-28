@@ -11,6 +11,8 @@ team: Atlas Kids
 story: inazuma-eleven-journey-of-atlas
 portrait: /assets/images/solana.png
 artist: Rue
+hissatsu:
+  - {"type":"Shoot","image":"","name":"Solar Nexus","element":"Fire","description":"Slice through the clouds and unleash a\nsearing shot that blazes like the midsummer sun."}
 ---
 
 ## Appearance
