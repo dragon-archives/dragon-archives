@@ -18,6 +18,7 @@ tags: [atlas]
 ---
 
 ## Appearance
+Sinan has a white hair styled in a spiky, voluminous manner that flares outward from the top and sides, held back by a purple braided headband. His eyes are a deep red color, contrasting with a brown skin tone.
 
 ## Personality
 
