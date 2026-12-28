@@ -19,6 +19,7 @@ tags: [atlas, zenith]
 ---
 
 ## Appearance
+Delara has a reddish-pink hair styled in a short, layered cut with bangs that partially cover the forehead. A small section of hair on the right side is braided and hangs down toward the jawline. Her eyes are a purple hue with dark pupils, with a warm tan skin tone.
 
 ## Personality
 
