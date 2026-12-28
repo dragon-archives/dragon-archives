@@ -1,5 +1,5 @@
 ---
-name: Christopher
+name: Christopher Williams
 kind: oc
 creator: zay
 pronouns: He/Him
