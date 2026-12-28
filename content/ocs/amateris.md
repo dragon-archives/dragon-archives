@@ -10,6 +10,7 @@ element: Fire
 team: The Elite
 story: inabikari-storm
 portrait: /assets/images/amateris.webp
+short: Do you miss being feared?
 ---
 
 ## Appearance
