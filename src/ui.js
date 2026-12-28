@@ -1352,9 +1352,41 @@ function teamIsCaptain(member, captain) {
   return String(member.name || '').trim().toLowerCase() === String(captain.name || '').trim().toLowerCase();
 }
 
+const TEAM_PLAYER_POSITIONS = ['goalkeeper', 'defender', 'midfielder', 'forward'];
+
+function teamMemberNumber(member) {
+  const text = String(member && member.number ? member.number : '').trim();
+  if (!/^\d+$/.test(text)) return null;
+  return Number(text);
+}
+
+function teamMemberIsPlayer(member) {
+  const position = String(member && member.position ? member.position : '').trim().toLowerCase();
+  if (!position) return true;
+  return TEAM_PLAYER_POSITIONS.indexOf(position) !== -1;
+}
+
+function sortTeamMembers(members) {
+  return members
+    .map((member, index) => ({ member, index }))
+    .sort((a, b) => {
+      const aPlayer = teamMemberIsPlayer(a.member);
+      const bPlayer = teamMemberIsPlayer(b.member);
+      const group = (item, isPlayer) => (isPlayer ? (teamMemberNumber(item) === null ? 1 : 0) : 2);
+      const diff = group(a.member, aPlayer) - group(b.member, bPlayer);
+      if (diff) return diff;
+      const aNum = teamMemberNumber(a.member);
+      const bNum = teamMemberNumber(b.member);
+      if (aNum !== null && bNum !== null && aNum !== bNum) return bNum - aNum;
+      const byName = String(a.member.name || '').localeCompare(String(b.member.name || ''), undefined, { sensitivity: 'base' });
+      return byName || a.index - b.index;
+    })
+    .map((item) => item.member);
+}
+
 function renderTeamMemberTable(team) {
   if (!team.members.length) return '';
-  const rows = team.members
+  const rows = sortTeamMembers(team.members)
     .map((member) => {
       const num = member.number ? esc(member.number) : '<span class="team-cell-empty">—</span>';
       const portrait = member.image
