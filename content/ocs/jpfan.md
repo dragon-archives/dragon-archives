@@ -6,6 +6,7 @@ role: "Shinsuke's #1 Supporter"
 gender: Male
 year: 1st year
 height: Tiny until proven innocent
+number: 03
 position: Defender
 element: Wind
 team: Aurora Storm
