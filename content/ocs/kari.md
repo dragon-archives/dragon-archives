@@ -4,6 +4,7 @@ kind: oc
 creator: zay
 gender: Male
 year: 2nd year
+number: 14
 position: Midfielder
 element: Wind
 team: Aurora Storm
