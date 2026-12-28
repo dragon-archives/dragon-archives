@@ -16,6 +16,7 @@ hissatsu:
 ---
 
 ## Appearance
+Brigid possesses a striking and unique appearance, characterized by a rich blend of colors. Her hair is a deep, bold shade of burgundy or maroon, styled into a high, voluminous ponytail that cascades down her back, held in place by a simple purple band. Adding a bold contrast to the dark red are two prominent, bright golden-yellow highlights framing her face, with one side sweeping across her forehead in a thick, stylized lock. Her eyes are a vivid, piercing emerald green, which stand out sharply against her warm, medium-brown skin tone
 
 ## Personality
 
