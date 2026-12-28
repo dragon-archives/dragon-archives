@@ -1,5 +1,5 @@
 ---
-name: Nydia
+name: Nydia Dervishi
 kind: oc
 creator: zay
 gender: Female
