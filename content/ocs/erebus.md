@@ -14,6 +14,7 @@ hissatsu:
 ---
 
 ## Appearance
+Erebus has a dark navy blue hair styled in a shaggy, layered cut with bangs that partially cover the forehead, featuring a single bright blue streak of hair falling over the right eye. His eyes are a matching bright blue, and their skin is a medium brown tone.
 
 ## Personality
 
