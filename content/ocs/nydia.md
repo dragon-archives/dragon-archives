@@ -14,6 +14,7 @@ hissatsu:
 ---
 
 ## Appearance
+Nydia has a brown hair with light green highlights on the inner strands. Her hair is styled into two high pigtails with tufts of hair projecting upward like ears, while the rest of the length falls in waves and curls around the shoulders. Her eyes are a bright green color with a light tan tone.
 
 ## Personality
 
