@@ -21,6 +21,7 @@ tags: [atlas, zenith]
 ---
 
 ## Appearance
+Emine has a silver-grey hair styled in a layered cut with long bangs that partially cover the forehead and a ponytail tied with a black band. Her hair color transitions from a deeper steel blue at the crown to a pale, almost white shade at the tips of the ponytail. Her eyes are a bright, saturated blue. Emine's skin is a tan tone with a concentration of small brown freckles across the bridge of the nose and the upper cheeks.
 
 ## Personality
 
