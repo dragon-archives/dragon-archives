@@ -12,6 +12,8 @@ homeplace: Russia
 story: inazuma-eleven-journey-of-atlas
 portrait: /assets/images/maria-danilova.png
 artist: Rue
+hissatsu:
+  - {"type":"Dribble","image":"","name":"Divine Dummy","element":"Forest","description":"Radiate a heavenly light to blind opponents\nand burst through in one swift move."}
 ---
 
 ## Appearance
