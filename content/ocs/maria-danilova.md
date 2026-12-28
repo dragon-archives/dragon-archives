@@ -17,6 +17,7 @@ hissatsu:
 ---
 
 ## Appearance
+Maria has a golden-blonde hair styled in a short bob that reaches the jawline, with a few strands held back by two small white clips on the left side. Her eyes are a reddish-pink color with skin being a light peach tone with pink shading on the cheeks.
 
 ## Personality
 
