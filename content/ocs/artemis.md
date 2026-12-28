@@ -4,6 +4,7 @@ kind: oc
 creator: zay
 gender: Female
 year: 1st year
+number: 13
 position: Forward
 element: Wind
 team: Aurora Storm
