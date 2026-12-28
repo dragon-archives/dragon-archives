@@ -18,6 +18,7 @@ hissatsu:
 ---
 
 ## Appearance
+Amund has a deep blue hair that transitions into a dark black shade toward the ends of the strands. His hair is styled in a layered, shaggy cut with long bangs that partially cover the forehead and sweep across the eyes. His eyes are a light violet color with a medium brown skin tone.
 
 ## Personality
 
@@ -26,4 +27,4 @@ hissatsu:
 ## Relationships
 
 ## Trivia
-- The name of his bike is Freyja's Bounty.
+- The name of his bike is Freya's Bounty.
