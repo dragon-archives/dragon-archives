@@ -14,6 +14,7 @@ hissatsu:
 ---
 
 ## Appearance
+Vivienne has a blonde hair with a streak of green across the front hair, featuring two large pointed tufts on top that resemble horns and long bangs that cover the right eye. A portion of the hair is gathered into a thick braid resting on the right shoulder, secured at the bottom with a small red tie. The visible left eye is purple, while her skin is a light tan tone.
 
 ## Personality
 
