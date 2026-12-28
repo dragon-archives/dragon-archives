@@ -4,6 +4,7 @@ kind: oc
 creator: zay
 pronouns: He/Him
 role: Wind of Aurora
+number: 08
 position: Midfielder
 element: Wind
 team: Aurora Storm
