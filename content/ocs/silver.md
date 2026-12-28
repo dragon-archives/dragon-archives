@@ -4,6 +4,7 @@ kind: oc
 creator: zay
 gender: Male
 year: 3rd year
+number: 15
 position: Defender
 element: Wind
 team: Aurora Storm
