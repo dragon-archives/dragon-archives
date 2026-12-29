@@ -2,6 +2,7 @@
 name: Axel Blaze
 kind: canon
 creator: zay
+role: Blazing Striker
 gender: Male
 position: Coach
 element: Fire
