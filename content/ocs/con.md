@@ -10,7 +10,7 @@ element: Wind
 team: Aurora Storm
 story: inabikari-storm
 portrait: /assets/images/con.webp
-short: Fight for a better football!
+short: "Because every time my friends believe in each other, my power grows"
 hissatsu:
   - {"type":"Dribble","image":"","name":"Easy Breazy","element":"Wind","description":"Evade the opponent with a light and breezy step, like a gust of wind blowing through."}
   - {"type":"Block","image":"","name":"Cyclone Sprint","element":"Wind","description":"Unleash a tornado on the opposition and send them flying. Then, with the wind, make a mad dash straight for the goal."}
