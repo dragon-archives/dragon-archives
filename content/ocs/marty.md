@@ -2,6 +2,7 @@
 name: Marty
 kind: oc
 creator: zay
+role: Thundershade
 gender: Female
 year: 2nd year
 number: 07
