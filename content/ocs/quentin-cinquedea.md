@@ -2,6 +2,7 @@
 name: Quentin Cinquedea
 kind: canon
 creator: zay
+role: The King Piece
 gender: Male
 year: 2nd year
 position: Goalkeeper
@@ -9,6 +10,7 @@ element: Fire
 team: Tenrai Academy
 story: altered-season-1
 portrait: /assets/images/quentin-cinquedea.webp
+short: The king cannot win alone
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/quentin-cinquedea-gimmick-1.webp","name":"Wise Monarch White King","element":"Fire","description":"A Wise Monarch, spirit of fire. A sovereign force to be reckoned with."}
 ---
