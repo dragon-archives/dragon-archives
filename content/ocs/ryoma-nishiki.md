@@ -2,6 +2,7 @@
 name: Ryoma Nishiki
 kind: canon
 creator: zay
+role: The Spearhead of Olympus
 gender: Male
 year: 2nd year
 position: Midfielder
