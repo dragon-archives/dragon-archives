@@ -15,6 +15,7 @@ hissatsu:
   - {"type":"Shoot","image":"","name":"White Hurricane","element":"Wind","description":"A light storm sweeps through the pitch and blows everything away as it heads for the goal."}
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/bailong-gimmick-1.webp","name":"Sacred Serpent White Wyvern","element":"Wind","description":"The Sacred Serpent, a spirit of air. Breathtaking and terrible to behold."}
+tags: [altered, tenrai, canon, imperial]
 ---
 
 ## Appearance
