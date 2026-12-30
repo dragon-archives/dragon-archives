@@ -38,6 +38,11 @@ But at the end of the day, her love for football is what drives her. Her love fo
 She has climbed the ranks of the best footballers in the country, with the help of Erebus she has settled as the flaming striker of her generation. 
 
 ## Relationships
+[[Brigid Augusta]] - MY BESTEST FRIEND
+[[Erebus Lunas]] - Assistant and my moon
+[[Nydia Dervishi]] - MY BEST FRIEND 
+
+## Other Relationships 
 [[Lucien Alvaris]] - Father (***NOTE***: While not specifically this version of Lucien. In the Atlas timeline, Lucien is still her father.)
 [[Rei Asakura]] - Mother (***NOTE***: While not specifically this version of Rei. In the Atlas timeline, Rei is still her mother.)
 
