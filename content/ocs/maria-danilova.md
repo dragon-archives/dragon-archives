@@ -4,6 +4,7 @@ kind: oc
 creator: ruezay
 pronouns: She/Her
 age: 20
+role: "The group chat's general"
 date_of_birth: March 20
 gender: Female
 position: Defender
