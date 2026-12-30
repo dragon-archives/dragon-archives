@@ -2,6 +2,7 @@
 name: Aimé Quintet
 kind: canon
 creator: zay
+role: Tenrai Giant
 gender: Male
 year: 2nd year
 position: Defender
@@ -12,6 +13,7 @@ portrait: /assets/images/aime-quintet.webp
 short: "Why am I the team's emotion??"
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/aime-quintet-gimmick-1.webp","name":"Royal Enchantress White Queen","element":"Forest","description":"A Royal Enchantress, spirit of wood. An immensely powerful ally on the pitch."}
+tags: [altered, tenrai, canon]
 ---
 
 ## Appearance
