@@ -14,6 +14,7 @@ hissatsu:
   - {"type":"Shoot","image":"","name":"Dragon Drive","element":"Wind","description":"Tempestuous draconic energies converge and take the form of a tyrant, sowing chaos on the playing field."}
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/jiaoling-gimmick-1.webp","name":"Warrior of the East Qinglong","element":"Forest","description":"The Warrior of the East, a spirit of wood. His roar leaves his foes thunderstruck."}
+tags: [storm, elite, oc]
 ---
 
 ## Appearance
