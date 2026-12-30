@@ -25,6 +25,6 @@ He has long, platinum-colored hair and has a silvery-white ponytail at the back.
 ## History
 
 ## Relationships
-[[Longnu]] - Siblings
+[[Longnu]] - Sister
 
 ## Trivia
