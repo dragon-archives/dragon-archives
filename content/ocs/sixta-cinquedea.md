@@ -16,5 +16,7 @@ portrait: /assets/images/sixta-cinquedea.webp
 ## History
 
 ## Relationships
+[[Quentin Cinquedea]] - Brother
+[[Gyan Cinquedea]] - Father
 
 ## Trivia
