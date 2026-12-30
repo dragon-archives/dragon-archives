@@ -2,7 +2,7 @@
 name: Longnu
 kind: oc
 creator: zay
-role: The Dragon that lost her wings
+role: The Dragon that fell
 gender: Female
 position: Forward
 element: Wind
