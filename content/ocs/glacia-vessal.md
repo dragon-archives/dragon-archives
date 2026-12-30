@@ -2,7 +2,7 @@
 name: Glacia Vessal
 kind: canon
 creator: zay
-role: Student Councile President
+role: Student Council President
 gender: Female
 position: Manager
 element: Mountain
@@ -10,6 +10,7 @@ team: Tenrai Academy
 story: altered-season-1
 portrait: /assets/images/glacia-vessal.webp
 short: Jade I will get my revenge
+tags: [altered, tenrai, canon]
 ---
 
 ## Appearance
