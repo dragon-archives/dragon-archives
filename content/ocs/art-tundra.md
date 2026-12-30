@@ -11,6 +11,7 @@ story: altered-season-1
 portrait: /assets/images/art-tundra.webp
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/art-tundra-gimmick-1.webp","name":"Thin Air Slasher Sickle Weasel","element":"Wind","description":"The Thin Air Slasher, a spirit of air. Cuts down foes with devastating speed."}
+tags: [altered, tenrai, canon]
 ---
 
 ## Appearance
