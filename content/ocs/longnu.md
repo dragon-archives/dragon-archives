@@ -18,5 +18,6 @@ gallery: [post:2026-12-19-longnu]
 ## History
 
 ## Relationships
+[[Bailong]] - Siblings
 
 ## Trivia
