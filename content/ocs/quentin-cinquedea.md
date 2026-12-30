@@ -23,5 +23,7 @@ Senguuji is tall with a slightly muscular build and has a tanned skin color. His
 ## History
 
 ## Relationships
+[[Sixta Cinquedea]] - Sister
+[[Gyan Cinquedea]] - Father
 
 ## Trivia
