@@ -2,6 +2,7 @@
 name: Liquid
 kind: oc
 creator: zay
+role: "Aurora's Heart"
 gender: Male
 year: 2nd year
 number: 01
