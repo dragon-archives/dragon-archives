@@ -5,3 +5,5 @@ Thumbs.db
 .env
 .cloud-attachments/
 .freebuff/
+.last-deploy
+autopublish.log
