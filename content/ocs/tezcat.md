@@ -12,6 +12,7 @@ story: altered-season-1
 portrait: /assets/images/tezcat.webp
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/tezcat-gimmick-1.webp","name":"Dark Demigod Black Butcher","element":"Forest","description":"The Dark Demigod, a spirit of wood. None who stand before his axe survive."}
+tags: [altered, tenrai, canon, imperial]
 ---
 
 ## Appearance
