@@ -33,7 +33,7 @@ const SITE_OWNER = process.env.NEKOWEB_SITE || ''; // only for editing someone e
 // Never delete these Nekoweb system files, even if they are not in dist/.
 const KEEP_NAMES = new Set(['elements.css', 'not_found.html', 'cursor.png', '_file_states']);
 
-const CHUNK_SIZE = 90 * 1024 * 1024;
+const CHUNK_SIZE = 8 * 1024 * 1024;
 const MAX_EXTRACT_ATTEMPTS = 8;
 // Cleanup lists folders down to this depth. Deeper folders (story chapters) are
 // many small folders; listing them all would hit the API request limit.
@@ -46,6 +46,8 @@ const LEAF_PRUNE_DIRS = new Set([
   '/assets/cursors',
 ]);
 const REQUEST_TIMEOUT_MS = 60000;
+// Upload pieces can be slow on a home connection, so give each piece more time.
+const CHUNK_TIMEOUT_MS = 5 * 60 * 1000;
 
 if (!API_KEY) {
   console.error(
@@ -117,11 +119,11 @@ function rateLimitWait(response) {
   return 30000;
 }
 
-async function apiFetch(url, options, label) {
+async function apiFetch(url, options, label, timeoutMs = REQUEST_TIMEOUT_MS) {
   for (let attempt = 1; ; attempt++) {
     let response;
     try {
-      response = await fetch(url, { ...options, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+      response = await fetch(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
     } catch (error) {
       if (attempt > 4) throw error;
       console.log(`  network error on ${label}; retrying ...`);
@@ -239,7 +241,8 @@ async function uploadZip() {
           headers: authHeaders({ 'Content-Type': 'application/octet-stream' }),
           body: chunk,
         },
-        'upload zip'
+        'upload zip',
+        CHUNK_TIMEOUT_MS
       );
       if (response.status === 409 && attempt <= 15) {
         // upload_busy: another chunk is still saving on Nekoweb's side.

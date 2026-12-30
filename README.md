@@ -374,7 +374,20 @@ No Git on your computer? You can add files on GitHub.com: open the repo, click *
 
 ### Deploy by hand (optional)
 
-`bun run deploy` builds the site locally and uploads `dist/` straight to Nekoweb. Set `NEKOWEB_API_KEY` (and `NEKOWEB_PATH` if needed) in your shell, or put `NEKOWEB_API_KEY=...` in a local `.env` file. Do not commit that file.
+Use this when GitHub Actions is stuck or used up its minutes.
+
+1. Put your Nekoweb API key in a file named `.env` in the project folder, next to `package.json`. The file must contain these two lines:
+
+```
+NEKOWEB_API_KEY=your-nekoweb-api-key
+NEKOWEB_PATH=/drakonverse.nekoweb.org
+```
+
+`.env` is already in `.gitignore`, so Git never commits it. Do not rename it or add it to Git.
+2. On Windows, double-click `publish.cmd` in the project folder. It pulls the latest changes, builds the site, and uploads `dist/` to Nekoweb. The first run needs an internet connection and Bun installed.
+3. In Git Bash or a terminal, you can also run `bun run deploy` from the project folder. Bun reads the key from `.env` by itself.
+
+Press `Ctrl+F5` on the live site after the upload, because Nekoweb caches pages for up to 5 days.
 
 Notes:
 - If the API reports a bad path, check your Nekoweb file manager. If your files live inside a folder such as `/drakonverse.nekoweb.org`, set `NEKOWEB_PATH` to that folder instead of `/`.
