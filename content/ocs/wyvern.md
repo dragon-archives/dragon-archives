@@ -2,6 +2,7 @@
 name: Wyvern
 kind: oc
 creator: zay
+role: Destructive Talon
 gender: Male
 year: 2nd year
 position: Forward
