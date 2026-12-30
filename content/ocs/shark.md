@@ -2,6 +2,7 @@
 name: Shark
 kind: oc
 creator: zay
+role: "Marine's Speedster"
 gender: Male
 year: 2nd year
 number: 12
