@@ -1,5 +1,5 @@
 ---
-title: Chapter 123 - The old in the Mountain
+title: The old in the Mountain
 ---
 
 "This power...." Goldie spoke to Con mentally. "This is what I could sense... These bears are powered by Boosters somehow."
