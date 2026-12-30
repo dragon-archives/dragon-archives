@@ -25,6 +25,7 @@ import {
   stripEmptyHeadings,
 } from './src/markdown.js';
 import { OC_FIELDS } from './src/oc-fields.js';
+import { MISC_OTHER_LABEL, WIKI_MISC_CATS } from './src/wiki-cats.js';
 import { FORMATION_SHAPES } from './src/formations-data.js';
 import { moveTypeLabel } from './src/oc-moves.js';
 import { renderArchive } from './src/ui.js';
@@ -330,6 +331,94 @@ function loadOcs() {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+function loadMisc() {
+  const dir = join(CONTENT, 'misc');
+
+  return listFiles(dir, '.md')
+    .map((file) => {
+      const slug = file.replace(/\.md$/, '');
+      const raw = readFileSync(join(dir, file), 'utf8');
+      const { data, body } = parseFrontmatter(raw);
+      const category = String(data.category || MISC_OTHER_LABEL).trim() || MISC_OTHER_LABEL;
+      let catSlug = slugify(category) || 'others';
+      // /wiki/characters/ is the character list, so a custom category that
+      // slugifies to the same word goes under its own slot.
+      if (catSlug === 'characters') catSlug = 'characters-others';
+      const cleanBody = stripEmptyHeadings(body);
+      return {
+        slug,
+        name: String(data.name || humanize(slug)).trim(),
+        category,
+        catSlug,
+        source: String(data.source || '').trim(),
+        short: String(data.short || '').trim(),
+        image: String(data.image || '').trim(),
+        color: /^#[0-9a-fA-F]{3,8}$/.test(String(data.color || '')) ? String(data.color) : '',
+        tags: Array.isArray(data.tags) ? data.tags : [],
+        gallery: Array.isArray(data.gallery)
+          ? data.gallery
+              .filter((item) => typeof item === 'string' && item.trim())
+              .map((item) => item.trim())
+          : [],
+        galleryCaptions: Array.isArray(data.gallery_captions)
+          ? data.gallery_captions.map((item) =>
+              item === null || item === undefined || typeof item === 'object'
+                ? ''
+                : String(item).trim()
+            )
+          : [],
+        body: cleanBody,
+        wikiTargets: extractWikiLinks(cleanBody),
+        href: `/wiki/${catSlug}/${slug}/`,
+        listHref: `/wiki/${catSlug}/`,
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// Turns the raw gallery lists (image paths and post:<slug> tokens) into tiles.
+// Shared by character pages and misc wiki pages.
+function resolveGalleryItems(ownerName, tokens, rawCaptions, postBySlug) {
+  const items = [];
+  const captions = (rawCaptions || []).map((text) => String(text || '').slice(0, 150));
+  for (let index = 0; index < (tokens || []).length; index++) {
+    const token = tokens[index];
+    if (items.length >= 10) break;
+    if (token.startsWith('post:')) {
+      const post = postBySlug.get(token.slice(5));
+      const src = post ? post.images[0] || post.image || '' : '';
+      if (post && src) {
+        items.push({
+          src,
+          alt: post.alt || post.title || `${ownerName} gallery image`,
+          postSlug: post.slug,
+          title: post.title || '',
+          caption: post.caption || '',
+          tileCaption: captions[index] || '',
+        });
+      }
+    } else if (token.startsWith('/') || /^https?:\/\//.test(token)) {
+      let src = token;
+      if (token.startsWith('/') && !token.includes('?')) {
+        const file = join(ROOT, token.replace(/^\/+/, ''));
+        if (existsSync(file)) {
+          const hash = createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 8);
+          src = `${token}?v=${hash}`;
+        }
+      }
+      items.push({
+        src,
+        alt: `${ownerName} gallery image`,
+        postSlug: '',
+        title: '',
+        caption: captions[index] || '',
+        tileCaption: captions[index] || '',
+      });
+    }
+  }
+  return items;
+}
+
 function loadChart(ocs) {
   const path = join(CONTENT, 'chart.json');
   let raw = { width: 1300, height: 850, nodes: [], groups: [], links: [] };
@@ -538,6 +627,7 @@ export function build({ quiet = false } = {}) {
   const posts = loadPosts();
   const fics = loadFics();
   const ocs = loadOcs();
+  const misc = loadMisc();
   const chart = loadChart(ocs);
   const music = loadMusic();
   const teams = loadTeams().map((team) => {
@@ -561,9 +651,11 @@ export function build({ quiet = false } = {}) {
       members: members.map((member) => resolveTeamMember(member, ocs)),
     };
   });
-  // --- wiki link resolution ---
+  // --- wiki link resolution (characters + misc pages) ---
   const wikiBySlug = new Map(ocs.map((oc) => [oc.slug, oc]));
   const wikiByName = new Map(ocs.map((oc) => [oc.name.toLowerCase(), oc]));
+  const miscBySlug = new Map(misc.map((page) => [page.slug, page]));
+  const miscByName = new Map(misc.map((page) => [page.name.toLowerCase(), page]));
 
   const findOc = (target) => {
     const t = String(target ?? '').trim();
@@ -575,9 +667,21 @@ export function build({ quiet = false } = {}) {
     );
   };
 
+  const findMisc = (target) => {
+    const t = String(target ?? '').trim();
+    return (
+      miscBySlug.get(t) ||
+      miscBySlug.get(slugify(t)) ||
+      miscByName.get(t.toLowerCase()) ||
+      null
+    );
+  };
+
   const resolveWiki = (target) => {
     const oc = findOc(target);
-    return oc ? { name: oc.name, href: oc.href } : null;
+    if (oc) return { name: oc.name, href: oc.href };
+    const page = findMisc(target);
+    return page ? { name: page.name, href: page.href } : null;
   };
 
   const mdCtx = { resolveWiki };
@@ -587,26 +691,62 @@ export function build({ quiet = false } = {}) {
     team.detailsHtml = team.details ? renderMarkdown(team.details, mdCtx).html : '';
   }
 
-  // --- OCs: render body, compute related + backlinks ---
+  // --- OCs + misc pages: render body, compute related + backlinks ---
+  const wikiEntries = [...ocs, ...misc];
   for (const oc of ocs) {
     const rendered = renderMarkdown(oc.body, mdCtx);
     oc.html = rendered.html;
     oc.headings = rendered.headings;
-    oc.related = [];
-    for (const target of oc.wikiTargets) {
-      const other = findOc(target);
-      if (other && other.slug !== oc.slug && !oc.related.includes(other.slug)) {
-        oc.related.push(other.slug);
+  }
+  for (const page of misc) {
+    const rendered = renderMarkdown(page.body, mdCtx);
+    page.html = rendered.html;
+    page.headings = rendered.headings;
+  }
+  for (const entry of wikiEntries) {
+    entry.relatedEntries = [];
+    for (const target of entry.wikiTargets) {
+      const other = findOc(target) || findMisc(target);
+      if (other && other !== entry && !entry.relatedEntries.includes(other)) {
+        entry.relatedEntries.push(other);
       }
     }
   }
 
-  const backlinks = new Map(ocs.map((oc) => [oc.slug, []]));
-  for (const oc of ocs) {
-    for (const slug of oc.related) backlinks.get(slug).push(oc.slug);
+  const backlinks = new Map(wikiEntries.map((entry) => [entry, []]));
+  for (const entry of wikiEntries) {
+    for (const other of entry.relatedEntries) backlinks.get(other).push(entry);
   }
-  for (const oc of ocs) {
-    oc.backlinks = backlinks.get(oc.slug).map((slug) => wikiBySlug.get(slug));
+  for (const entry of wikiEntries) {
+    entry.backlinks = backlinks
+      .get(entry)
+      .slice()
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  // --- misc wiki pages: category sections, image paths, gallery ---
+  const miscCats = [];
+  const miscCatById = new Map();
+  for (const base of WIKI_MISC_CATS) {
+    const cat = { id: base.id, label: base.label, blurb: base.blurb || '', items: [] };
+    miscCatById.set(cat.id, cat);
+    miscCats.push(cat);
+  }
+  const extraCats = [];
+  for (const page of misc) {
+    let cat = miscCatById.get(page.catSlug);
+    if (!cat) {
+      cat = { id: page.catSlug, label: page.category, blurb: '', items: [] };
+      miscCatById.set(cat.id, cat);
+      extraCats.push(cat);
+    }
+    cat.items.push(page);
+  }
+  extraCats.sort((a, b) => a.label.localeCompare(b.label));
+  miscCats.push(...extraCats);
+  for (const cat of miscCats) {
+    cat.href = `/wiki/${cat.id}/`;
+    cat.count = cat.items.length;
   }
 
   // --- fics: render chapters ---
@@ -637,49 +777,17 @@ export function build({ quiet = false } = {}) {
     oc.art = art.filter((post) => post.tags.includes(`oc:${oc.slug}`));
   }
 
-  // --- OC gallery: uploaded image paths and linked feed posts (max 10) ---
+  // --- gallery: uploaded image paths and linked feed posts (max 10) ---
   const postBySlug = new Map(posts.map((post) => [post.slug, post]));
   for (const oc of ocs) {
-    const items = [];
-    const tokens = oc.gallery || [];
-    const captions = (oc.galleryCaptions || []).map((text) => String(text || '').slice(0, 150));
-    for (let index = 0; index < tokens.length; index++) {
-      const token = tokens[index];
-      if (items.length >= 10) break;
-      if (token.startsWith('post:')) {
-        const post = postBySlug.get(token.slice(5));
-        const src = post ? post.images[0] || post.image || '' : '';
-        if (post && src) {
-          items.push({
-            src,
-            alt: post.alt || post.title || `${oc.name} gallery image`,
-            postSlug: post.slug,
-            title: post.title || '',
-            caption: post.caption || '',
-            tileCaption: captions[index] || '',
-          });
-        }
-      } else if (token.startsWith('/') || /^https?:\/\//.test(token)) {
-        let src = token;
-        if (token.startsWith('/') && !token.includes('?')) {
-          const file = join(ROOT, token.replace(/^\/+/, ''));
-          if (existsSync(file)) {
-            const hash = createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 8);
-            src = `${token}?v=${hash}`;
-          }
-        }
-        items.push({
-          src,
-          alt: `${oc.name} gallery image`,
-          postSlug: '',
-          title: '',
-          caption: captions[index] || '',
-          tileCaption: captions[index] || '',
-        });
-      }
-    }
-    oc.gallery = items;
+    oc.gallery = resolveGalleryItems(oc.name, oc.gallery, oc.galleryCaptions, postBySlug);
   }
+  for (const page of misc) {
+    page.gallery = resolveGalleryItems(page.name, page.gallery, page.galleryCaptions, postBySlug);
+    page.image = cacheBustPath(page.image);
+    delete page.relatedEntries;
+  }
+  for (const oc of ocs) delete oc.relatedEntries;
 
   // --- output ---
   rmSync(DIST, { recursive: true, force: true });
@@ -737,6 +845,8 @@ export function build({ quiet = false } = {}) {
     posts,
     fics,
     ocs,
+    misc,
+    miscCats,
     art,
     chart,
     music,
@@ -775,7 +885,7 @@ export function build({ quiet = false } = {}) {
   if (!quiet) {
     console.log(`built ${pages.length} pages into dist/`);
     console.log(
-      `  ${fics.length} fics · ${ocs.length} ocs · ${posts.length} posts · ${art.length} fanart`
+      `  ${fics.length} fics · ${ocs.length} ocs · ${misc.length} misc pages · ${posts.length} posts · ${art.length} fanart`
     );
   }
 

@@ -94,6 +94,21 @@
   var OC_TEXT_TEMPLATE =
     '## Appearance\n\n## Personality\n\n## History\n\n## Relationships\n\n## Trivia\n';
   var TEAM_TEXT_TEMPLATE = '## History\n\n## Relationships\n\n## Trivia\n';
+  var MISC_TEXT_TEMPLATE = '## Info\n\n## History\n\n## Usage\n\n## Trivia\n';
+  var miscNameInput = byId('compose-misc-name');
+  var miscCategorySelect = byId('compose-misc-category');
+  var miscCategoryOther = byId('compose-misc-category-other');
+  var miscSourceSelect = byId('compose-misc-source');
+  var miscSourceOther = byId('compose-misc-source-other');
+  var miscColorInput = byId('compose-misc-color');
+  var miscShortInput = byId('compose-misc-short');
+  var miscTagsInput = byId('compose-misc-tags');
+  var miscImageInput = byId('compose-misc-image');
+  var miscGalleryInput = byId('compose-misc-gallery');
+  var miscTextInput = byId('compose-misc-text');
+  var manageMiscSelect = byId('compose-manage-misc');
+  var editMiscBtn = root.querySelector('[data-manage-edit-misc]');
+  var deleteMiscBtn = root.querySelector('[data-manage-delete-misc]');
   var ocStorySelect = byId('compose-oc-story');
   var ocStoryOtherInput = byId('compose-oc-story-other');
   var ocKindSelect = byId('compose-oc-kind');
@@ -218,6 +233,15 @@
     gallerySeq: 0,
     galleryPosts: null,
     galleryPostsLoading: false,
+    misc: {
+      image: null,
+      imageUrl: '',
+      imageBusy: false,
+      imageRun: 0,
+      gallery: [],
+      galleryBusy: 0,
+      gallerySeq: 0,
+    },
     ocMoves: { hissatsu: [], gimmicks: [] },
     ocMovesSeq: 0,
     ocMovesBusy: 0,
@@ -246,6 +270,7 @@
     managePosts: null,
     manageChapters: null,
     manageOcs: null,
+    manageMisc: null,
     manageTeams: null,
     pendingDelete: '',
     editing: null,
@@ -1789,6 +1814,8 @@
       publishBtn.textContent = isNewStory() ? 'create story' : 'publish chapter';
     } else if (state.mode === 'oc') {
       publishBtn.textContent = 'publish character';
+    } else if (state.mode === 'misc') {
+      publishBtn.textContent = state.editing ? 'save changes' : 'publish misc page';
     } else if (state.mode === 'team') {
       publishBtn.textContent = 'publish team';
     }
@@ -1812,6 +1839,7 @@
     updatePreview();
     if (mode === 'story') syncStoryFields();
     if (mode === 'oc') loadGalleryPosts();
+    if (mode === 'misc') syncMiscOthers();
   }
 
   function syncStoryFields() {
@@ -2051,6 +2079,10 @@
     }
     if (state.mode === 'oc') {
       updateOcPreview();
+      return;
+    }
+    if (state.mode === 'misc') {
+      updateMiscPreview();
       return;
     }
     if (state.mode === 'story') {
@@ -3695,6 +3727,10 @@
       deleteOcBtn.textContent = 'delete character';
       deleteOcBtn.classList.remove('is-armed');
     }
+    if (deleteMiscBtn) {
+      deleteMiscBtn.textContent = 'delete misc page';
+      deleteMiscBtn.classList.remove('is-armed');
+    }
     if (deleteTeamBtn) {
       deleteTeamBtn.textContent = 'delete team';
       deleteTeamBtn.classList.remove('is-armed');
@@ -3705,6 +3741,7 @@
     setFormMsg('', '');
     if (state.manageKind === 'chapter') loadManageChapters();
     else if (state.manageKind === 'oc') loadManageOcs();
+    else if (state.manageKind === 'misc') loadManageMisc();
     else if (state.manageKind === 'team') loadManageTeams();
     else if (state.manageKind === 'story') updatePreview();
     else loadManagePosts();
@@ -3725,6 +3762,7 @@
     if (!skipReload) {
       if (kind === 'chapter') loadManageChapters();
       else if (kind === 'oc') loadManageOcs();
+      else if (kind === 'misc') loadManageMisc();
       else if (kind === 'team') loadManageTeams();
       else if (kind === 'story') {
         /* story choices are already in the page */
@@ -3736,13 +3774,16 @@
   function updateManagePreview() {
     if (!preview) return;
     var kind = state.manageKind;
-    var text = 'choose a post, chapter, character, story, or team.';
+    var text = 'choose a post, chapter, character, misc page, story, or team.';
     if (kind === 'post') {
       var item = selectedManagePost();
       if (item) text = postSummary(item.data, item.name);
     } else if (kind === 'oc') {
       var ocItem = selectedManageOc();
       if (ocItem) text = ocLabelFromFile(ocItem.name) + ' · wiki character';
+    } else if (kind === 'misc') {
+      var miscItem = selectedManageMisc();
+      if (miscItem) text = miscLabelFromFile(miscItem.name) + ' · misc wiki page';
     } else if (kind === 'team') {
       var teamItem = selectedManageTeam();
       if (teamItem) text = teamItemLabel(teamItem) + ' · football team';
@@ -3762,7 +3803,7 @@
       '<header class="post-head">' +
       '<span class="post-kind">manage</span>' +
       '<time class="post-date">' +
-      (kind === 'chapter' ? 'chapter' : kind === 'oc' ? 'character' : kind === 'team' ? 'team' : kind === 'story' ? 'story' : 'post') +
+      (kind === 'chapter' ? 'chapter' : kind === 'oc' ? 'character' : kind === 'misc' ? 'misc page' : kind === 'team' ? 'team' : kind === 'story' ? 'story' : 'post') +
       '</time>' +
       '</header>' +
       '<div class="prose prose--post"><p>' +
@@ -4345,7 +4386,7 @@
     if (storySelect) storySelect.disabled = false;
     hideEditingBanner();
     resetForm();
-    if (returnTo === 'post' || returnTo === 'chapter' || returnTo === 'oc' || returnTo === 'team' || returnTo === 'story') {
+    if (returnTo === 'post' || returnTo === 'chapter' || returnTo === 'oc' || returnTo === 'misc' || returnTo === 'team' || returnTo === 'story') {
       state.manageKind = returnTo;
       setMode('manage');
       setManageKind(returnTo, true);
@@ -4651,6 +4692,17 @@
     clearOcGallery();
     clearChapterPhotoPreviews();
     clearOcErrors();
+    if (miscNameInput) miscNameInput.value = '';
+    if (miscCategorySelect) miscCategorySelect.value = '';
+    if (miscSourceSelect) miscSourceSelect.value = '';
+    if (miscCategoryOther) miscCategoryOther.value = '';
+    if (miscSourceOther) miscSourceOther.value = '';
+    if (miscColorInput) miscColorInput.value = '';
+    if (miscShortInput) miscShortInput.value = '';
+    if (miscTagsInput) miscTagsInput.value = '';
+    if (miscTextInput) miscTextInput.value = MISC_TEXT_TEMPLATE;
+    clearMiscMedia();
+    syncMiscOthers();
     if (teamNameInput) teamNameInput.value = '';
     if (teamFormationName) teamFormationName.value = '';
     if (teamFormationSelect) teamFormationSelect.value = '';
@@ -4737,6 +4789,8 @@
       state.chapterPhotoBusy ||
       state.galleryBusy > 0 ||
       state.ocMovesBusy > 0 ||
+      state.misc.imageBusy ||
+      state.misc.galleryBusy > 0 ||
       state.team.kitBusy > 0 ||
       state.team.logoBusy > 0 ||
       state.team.pendingImages > 0
@@ -4748,6 +4802,8 @@
       publishStory();
     } else if (state.mode === 'oc') {
       publishOc();
+    } else if (state.mode === 'misc') {
+      publishMisc();
     } else if (state.mode === 'team') {
       publishTeam();
     } else {
@@ -5615,6 +5671,457 @@
       });
   }
 
+  /* ---------- misc wiki pages ---------- */
+
+  function miscLabelFromFile(name) {
+    return String(name || '')
+      .replace(/\.md$/i, '')
+      .replace(/-/g, ' ')
+      .replace(/\b\w/g, function (c) {
+        return c.toUpperCase();
+      });
+  }
+
+  function syncMiscOthers() {
+    syncOtherInput(miscCategorySelect, miscCategoryOther);
+    syncOtherInput(miscSourceSelect, miscSourceOther);
+  }
+
+  function clearMiscMedia() {
+    state.misc.image = null;
+    state.misc.imageUrl = '';
+    state.misc.imageBusy = false;
+    (state.misc.gallery || []).forEach(function (item) {
+      if (item.kind === 'new' && item.url) URL.revokeObjectURL(item.url);
+    });
+    state.misc.gallery = [];
+    state.misc.galleryBusy = 0;
+    if (miscImageInput) miscImageInput.value = '';
+    if (miscGalleryInput) miscGalleryInput.value = '';
+  }
+
+  function readMiscChoice(select, other) {
+    var value = select ? select.value : '';
+    if (!value) return '';
+    if (value === '__other') {
+      var text = other ? String(other.value || '').replace(/\s+/g, ' ').trim() : '';
+      return capitalizeOcOther(text) || 'Others';
+    }
+    return value;
+  }
+
+  function readMiscTags() {
+    var raw = miscTagsInput ? miscTagsInput.value : '';
+    var seen = [];
+    raw
+      .split(',')
+      .map(function (tag) {
+        return tag.trim().replace(/^#+/, '').toLowerCase().replace(/\s+/g, ' ');
+      })
+      .forEach(function (tag) {
+        if (tag && seen.indexOf(tag) === -1) seen.push(tag);
+      });
+    return seen;
+  }
+
+  function updateMiscPreview() {
+    if (!preview) return;
+    var name = miscNameInput ? miscNameInput.value.trim() : '';
+    var category = readMiscChoice(miscCategorySelect, miscCategoryOther);
+    var source = readMiscChoice(miscSourceSelect, miscSourceOther);
+    var shortText = miscShortInput ? miscShortInput.value.trim() : '';
+    var text = miscTextInput ? miscTextInput.value : '';
+    var tags = readMiscTags();
+    preview.innerHTML =
+      '<article class="post post--chapter">' +
+      '<header class="post-head"><span class="post-kind">misc page</span><time class="post-date">' +
+      esc(category || 'wiki') +
+      '</time></header>' +
+      (state.misc.imageUrl
+        ? '<figure class="post-art"><img src="' +
+          esc(state.misc.imageUrl) +
+          '" alt="' +
+          esc(name || 'misc page') +
+          '"></figure>'
+        : '') +
+      (name ? '<h2 class="post-title">' + esc(name) + '</h2>' : '') +
+      (shortText ? '<p class="post-caption">' + esc(shortText) + '</p>' : '') +
+      (source ? '<p class="post-artist">source: <span>' + esc(source) + '</span></p>' : '') +
+      '<div class="prose prose--post">' +
+      mdBlock(stripEmptyOcSections(text)) +
+      '</div>' +
+      (tags.length
+        ? '<footer class="post-foot"><div class="tags">' +
+          tags
+            .map(function (tag) {
+              return '<span class="tag tag-static">#' + esc(tag) + '</span>';
+            })
+            .join('') +
+          '</div></footer>'
+        : '') +
+      '</article>';
+  }
+
+  function selectedManageMisc() {
+    var items = state.manageMisc || [];
+    var value = manageMiscSelect ? manageMiscSelect.value : '';
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].name === value) return items[i];
+    }
+    return null;
+  }
+
+  function fillManageMisc() {
+    if (!manageMiscSelect) return;
+    var items = state.manageMisc || [];
+    if (!items.length) {
+      manageMiscSelect.innerHTML = '<option value="">no misc pages yet</option>';
+      return;
+    }
+    var current = manageMiscSelect.value;
+    manageMiscSelect.innerHTML = items
+      .map(function (item) {
+        return '<option value="' + esc(item.name) + '">' + esc(miscLabelFromFile(item.name)) + '</option>';
+      })
+      .join('');
+    if (
+      current &&
+      items.some(function (item) {
+        return item.name === current;
+      })
+    ) {
+      manageMiscSelect.value = current;
+    }
+  }
+
+  function loadManageMisc() {
+    if (!manageMiscSelect) return;
+    if (state.manageMisc && state.manageMisc.length) {
+      fillManageMisc();
+      updatePreview();
+      return;
+    }
+    manageMiscSelect.innerHTML = '<option value="">loading misc pages…</option>';
+    api('/repos/' + REPO + '/contents/content/misc?ref=' + encodeURIComponent(BRANCH))
+      .then(function (res) {
+        if (res.status === 404) return [];
+        if (!res.ok) throw new Error(apiError(res));
+        return (res.data || [])
+          .filter(function (entry) {
+            return entry && entry.type === 'file' && /\.md$/i.test(entry.name);
+          })
+          .sort(function (a, b) {
+            return a.name.localeCompare(b.name);
+          });
+      })
+      .then(function (files) {
+        state.manageMisc = files.map(function (entry) {
+          return { name: entry.name, path: entry.path, sha: entry.sha };
+        });
+        fillManageMisc();
+        updatePreview();
+      })
+      .catch(function (error) {
+        state.manageMisc = null;
+        manageMiscSelect.innerHTML = '<option value="">could not load misc pages</option>';
+        setFormMsg(error && error.message ? error.message : 'Could not load misc pages from GitHub.', 'error');
+      });
+  }
+
+  function openEditMiscItem(item) {
+    if (!item || !item.path) {
+      setFormMsg('Pick a misc page first.', 'error');
+      return Promise.resolve(false);
+    }
+    if (state.loadingEdit) return Promise.resolve(false);
+    state.loadingEdit = true;
+    setFormMsg('loading misc page…', '');
+    return getFile(item.path)
+      .then(function (fileData) {
+        state.loadingEdit = false;
+        if (!fileData) throw new Error('Could not find that misc page file.');
+        var parsed = parseOc(fileData.text);
+        var data = parsed.data || {};
+        resetForm();
+        state.editing = {
+          kind: 'misc',
+          path: item.path,
+          sha: fileData.sha,
+          existingImage: typeof data.image === 'string' ? data.image.trim() : '',
+        };
+        resetDeleteConfirm();
+        setMode('misc');
+        if (miscNameInput) miscNameInput.value = data.name || miscLabelFromFile(item.name);
+        setTeamChoice(miscCategorySelect, miscCategoryOther, data.category || '');
+        setTeamChoice(miscSourceSelect, miscSourceOther, data.source || '');
+        syncMiscOthers();
+        if (miscColorInput) miscColorInput.value = data.color || '';
+        if (miscShortInput) miscShortInput.value = data.short || '';
+        if (miscTagsInput) miscTagsInput.value = Array.isArray(data.tags) ? data.tags.join(', ') : '';
+        if (miscTextInput) miscTextInput.value = parsed.body || MISC_TEXT_TEMPLATE;
+        if (state.editing.existingImage) {
+          state.misc.image = {
+            existing: true,
+            path: state.editing.existingImage,
+            url: state.editing.existingImage,
+          };
+          state.misc.imageUrl = state.editing.existingImage;
+        }
+        var savedGallery = Array.isArray(data.gallery) ? data.gallery : [];
+        savedGallery.forEach(function (token) {
+          if (typeof token !== 'string' || !token || token.indexOf('post:') === 0) return;
+          if (token.charAt(0) === '/' || /^https?:\/\//.test(token)) {
+            state.misc.gallerySeq += 1;
+            state.misc.gallery.push({
+              id: 'mg' + state.misc.gallerySeq,
+              kind: 'image',
+              path: token,
+              url: token,
+            });
+          }
+        });
+        setFormMsg('', '');
+        showEditingBanner('editing misc page: ' + (data.name || miscLabelFromFile(item.name)));
+        updatePreview();
+        return true;
+      })
+      .catch(function (error) {
+        state.loadingEdit = false;
+        setFormMsg(error && error.message ? error.message : 'Could not load that misc page.', 'error');
+        return false;
+      });
+  }
+
+  function enterEditMisc() {
+    if (state.loadingEdit) return;
+    var item = selectedManageMisc();
+    if (!item) {
+      setFormMsg('Pick a misc page first.', 'error');
+      return;
+    }
+    openEditMiscItem(item);
+  }
+
+  function handleDeleteMisc() {
+    if (!deleteMiscBtn) return;
+    var item = selectedManageMisc();
+    if (!item) {
+      setFormMsg('Pick a misc page to delete first.', 'error');
+      return;
+    }
+    var key = 'misc:' + item.path;
+    if (state.pendingDelete !== key) {
+      resetDeleteConfirm();
+      state.pendingDelete = key;
+      deleteMiscBtn.textContent = 'confirm delete misc page';
+      deleteMiscBtn.classList.add('is-armed');
+      setFormMsg('Press "confirm delete misc page" again to remove this page. This cannot be undone from this page.', '');
+      return;
+    }
+    state.pendingDelete = '';
+    deleteMiscBtn.disabled = true;
+    if (editMiscBtn) editMiscBtn.disabled = true;
+    deleteMiscBtn.textContent = 'deleting…';
+    api('/repos/' + REPO + '/contents/' + encodeURI(item.path), {
+      method: 'DELETE',
+      body: {
+        message: 'Delete misc page: ' + item.name.replace(/\.md$/i, ''),
+        sha: item.sha,
+        branch: BRANCH,
+      },
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error(apiError(res));
+        resetDeleteConfirm();
+        deleteMiscBtn.disabled = false;
+        if (editMiscBtn) editMiscBtn.disabled = false;
+        state.manageMisc = null;
+        loadManageMisc();
+        setOkHtml('misc page deleted! the wiki updates in about a minute. <a class="text-link" href="/wiki/">open the wiki</a>');
+      })
+      .catch(function (error) {
+        deleteMiscBtn.disabled = false;
+        if (editMiscBtn) editMiscBtn.disabled = false;
+        resetDeleteConfirm();
+        setFormMsg(error && error.message ? error.message : 'Could not delete that misc page. Try again.', 'error');
+      });
+  }
+
+  function miscMarkdown(fields) {
+    var lines = ['---'];
+    lines.push('name: ' + yamlScalar(fields.name));
+    if (fields.category) lines.push('category: ' + yamlScalar(fields.category));
+    if (fields.source) lines.push('source: ' + yamlScalar(fields.source));
+    if (fields.image) lines.push('image: ' + fields.image);
+    if (fields.color) lines.push('color: "' + fields.color + '"');
+    if (fields.short) lines.push('short: ' + yamlScalar(fields.short));
+    if (fields.gallery && fields.gallery.length) {
+      lines.push('gallery: [' + fields.gallery.join(', ') + ']');
+    }
+    if (fields.tags && fields.tags.length) lines.push('tags: [' + fields.tags.join(', ') + ']');
+    lines.push('---');
+    return lines.join('\n') + '\n\n' + String(fields.body || '').replace(/\r\n/g, '\n').trim() + '\n';
+  }
+
+  function uploadMiscImage(label) {
+    if (!state.misc.image) return Promise.resolve('');
+    if (state.misc.image.existing) return Promise.resolve(state.misc.image.path || '');
+    var seed = slugify(label) || 'misc';
+    var attempt = 1;
+
+    function chooseName() {
+      var candidate = (attempt === 1 ? seed : seed + '-' + attempt) + '.' + state.misc.image.ext;
+      return fileExists('assets/images/' + candidate).then(function (found) {
+        if (found) {
+          attempt++;
+          return chooseName();
+        }
+        return candidate;
+      });
+    }
+
+    return chooseName().then(function (name) {
+      var path = 'assets/images/' + name;
+      return uploadImageFile(state.misc.image.blob, path, 'Add image for ' + label).then(function () {
+        return '/' + path;
+      });
+    });
+  }
+
+  function uploadMiscGallery(label) {
+    var seed = slugify(label) || 'misc';
+    var counter = 0;
+    var entries = [];
+    var chain = Promise.resolve();
+    (state.misc.gallery || []).forEach(function (item) {
+      chain = chain.then(function () {
+        if (item.kind === 'image') {
+          if (item.path) entries.push(item.path);
+          return null;
+        }
+        if (item.kind !== 'new' || !item.blob) return null;
+        function chooseName() {
+          counter++;
+          var candidate = seed + '-gallery-' + counter + '.' + item.ext;
+          return fileExists('assets/images/' + candidate).then(function (found) {
+            if (found) return chooseName();
+            var path = 'assets/images/' + candidate;
+            return uploadImageFile(item.blob, path, 'Add gallery image for ' + label).then(function () {
+              entries.push('/' + path);
+            });
+          });
+        }
+        return chooseName();
+      });
+    });
+    return chain.then(function () {
+      return entries.slice(0, 10);
+    });
+  }
+
+  function publishMisc() {
+    var missing = [];
+    var name = miscNameInput ? miscNameInput.value.trim() : '';
+    if (!name) missing.push('page name');
+    var category = readMiscChoice(miscCategorySelect, miscCategoryOther);
+    if (!category) missing.push('category');
+    var source = readMiscChoice(miscSourceSelect, miscSourceOther);
+    if (!source) missing.push('source');
+    var color = miscColorInput ? miscColorInput.value.trim() : '';
+    var colorBad = !!(color && !/^#[0-9a-fA-F]{3,8}$/.test(color));
+    if (missing.length) {
+      setFormMsg('Fill in the required misc page fields before publishing: ' + missing.join(', ') + '.', 'error');
+      return;
+    }
+    if (colorBad) {
+      setFormMsg('The card colour should look like #189E7E, or leave it blank.', 'error');
+      return;
+    }
+    var fields = {
+      name: name,
+      category: category,
+      source: source,
+      color: color,
+      short: miscShortInput ? miscShortInput.value.trim() : '',
+      tags: readMiscTags(),
+      body: miscTextInput ? miscTextInput.value : '',
+      image: '',
+      gallery: [],
+    };
+    var editingMisc = state.editing && state.editing.kind === 'misc' ? state.editing : null;
+
+    if (editingMisc) {
+      startBusy();
+      uploadMiscImage(name)
+        .then(function (imagePath) {
+          fields.image = imagePath || editingMisc.existingImage || '';
+          return uploadMiscGallery(name);
+        })
+        .then(function (galleryItems) {
+          fields.gallery = galleryItems;
+          return putFile(editingMisc.path, miscMarkdown(fields), 'Update misc page: ' + name, editingMisc.sha);
+        })
+        .then(function () {
+          stopBusy();
+          state.manageMisc = null;
+          exitEdit('misc');
+          setOkHtml('changes saved! the wiki updates in about a minute. <a class="text-link" href="/wiki/">open the wiki</a>');
+        })
+        .catch(function (error) {
+          stopBusy();
+          setFormMsg(error && error.message ? error.message : 'Something went wrong. Try again.', 'error');
+        });
+      return;
+    }
+
+    startBusy();
+    var base = slugify(name) || 'misc-page';
+    var chosen = '';
+    var attempt = 1;
+
+    function chooseFile() {
+      var candidate = attempt === 1 ? base : base + '-' + attempt;
+      return fileExists('content/misc/' + candidate + '.md').then(function (found) {
+        if (found) {
+          attempt++;
+          return chooseFile();
+        }
+        chosen = candidate;
+      });
+    }
+
+    chooseFile()
+      .then(function () {
+        return uploadMiscImage(name);
+      })
+      .then(function (imagePath) {
+        if (imagePath) fields.image = imagePath;
+        return uploadMiscGallery(name);
+      })
+      .then(function (galleryItems) {
+        fields.gallery = galleryItems;
+        return putFile('content/misc/' + chosen + '.md', miscMarkdown(fields), 'Add misc page: ' + name);
+      })
+      .then(function () {
+        stopBusy();
+        clearCurrentDraft();
+        resetForm();
+        if (formMsg) {
+          formMsg.className = 'compose-msg is-ok';
+          formMsg.innerHTML =
+            'misc page added! the wiki updates in about a minute. <a class="text-link" href="/wiki/' +
+            esc(slugify(category) || 'others') +
+            '/">open the ' +
+            esc(category) +
+            ' section</a>';
+        }
+      })
+      .catch(function (error) {
+        stopBusy();
+        setFormMsg(error && error.message ? error.message : 'Something went wrong. Try again.', 'error');
+      });
+  }
+
   /* ---------- teams ---------- */
 
   function syncOtherInput(select, input) {
@@ -6469,6 +6976,14 @@
     });
   }
 
+  if (manageMiscSelect) {
+    manageMiscSelect.addEventListener('change', function () {
+      resetDeleteConfirm();
+      setFormMsg('', '');
+      updatePreview();
+    });
+  }
+
   if (manageTeamSelect) {
     manageTeamSelect.addEventListener('change', function () {
       resetDeleteConfirm();
@@ -6484,6 +6999,8 @@
   if (editStoryBtn) editStoryBtn.addEventListener('click', enterEditStory);
   if (editOcBtn) editOcBtn.addEventListener('click', enterEditOc);
   if (deleteOcBtn) deleteOcBtn.addEventListener('click', handleDeleteOc);
+  if (editMiscBtn) editMiscBtn.addEventListener('click', enterEditMisc);
+  if (deleteMiscBtn) deleteMiscBtn.addEventListener('click', handleDeleteMisc);
   if (editTeamBtn) editTeamBtn.addEventListener('click', enterEditTeam);
   if (deleteTeamBtn) deleteTeamBtn.addEventListener('click', handleDeleteTeam);
   if (cancelEditBtn) cancelEditBtn.addEventListener('click', cancelEdit);
@@ -7044,6 +7561,86 @@
   }
 
   if (connectBtn) connectBtn.addEventListener('click', connect);
+  if (miscImageInput) {
+    miscImageInput.addEventListener('change', function () {
+      var run = ++state.misc.imageRun;
+      var file = miscImageInput.files && miscImageInput.files[0];
+      if (!file) {
+        state.misc.image = null;
+        state.misc.imageUrl = '';
+        state.misc.imageBusy = false;
+        updatePreview();
+        return;
+      }
+      if (!/^image\//.test(file.type)) {
+        setFormMsg('That file is not an image. Pick a JPG, PNG, or WebP.', 'error');
+        miscImageInput.value = '';
+        return;
+      }
+      state.misc.imageBusy = true;
+      setFormMsg('preparing image…', '');
+      prepareImage(file)
+        .then(function (out) {
+          if (run !== state.misc.imageRun) return;
+          state.misc.imageBusy = false;
+          state.misc.image = { existing: false, blob: out.blob, ext: out.ext };
+          state.misc.imageUrl = URL.createObjectURL(out.blob);
+          setFormMsg(out.note || '', '');
+          updatePreview();
+        })
+        .catch(function (error) {
+          if (run !== state.misc.imageRun) return;
+          state.misc.imageBusy = false;
+          miscImageInput.value = '';
+          setFormMsg(error && error.message ? error.message : 'Could not read that image. Try another file.', 'error');
+        });
+    });
+  }
+  if (miscGalleryInput) {
+    miscGalleryInput.addEventListener('change', function () {
+      var files = miscGalleryInput.files ? Array.prototype.slice.call(miscGalleryInput.files) : [];
+      if (!files.length) return;
+      for (var fi = 0; fi < files.length; fi++) {
+        if (!/^image\//.test(files[fi].type)) {
+          setFormMsg('That file is not an image. Pick a JPG, PNG, WebP, or GIF.', 'error');
+          miscGalleryInput.value = '';
+          return;
+        }
+      }
+      var current = (state.misc.gallery || []).length;
+      if (current + files.length > 10) {
+        setFormMsg('The gallery can hold up to 10 images. Remove some first, then pick ' + Math.max(0, 10 - current) + ' or fewer.', 'error');
+        miscGalleryInput.value = '';
+        return;
+      }
+      state.misc.galleryBusy = files.length;
+      setFormMsg(files.length > 1 ? 'preparing ' + files.length + ' gallery photos…' : 'preparing gallery photo…', '');
+      Promise.all(files.map(prepareImage))
+        .then(function (outs) {
+          state.misc.galleryBusy = 0;
+          outs.forEach(function (out, index) {
+            state.misc.gallerySeq += 1;
+            state.misc.gallery.push({
+              id: 'mg' + state.misc.gallerySeq,
+              kind: 'new',
+              blob: out.blob,
+              ext: out.ext,
+              url: URL.createObjectURL(out.blob),
+              name: files[index].name || 'gallery photo ' + state.misc.gallery.length,
+            });
+          });
+          miscGalleryInput.value = '';
+          setFormMsg('', '');
+          updatePreview();
+        })
+        .catch(function (error) {
+          state.misc.galleryBusy = 0;
+          miscGalleryInput.value = '';
+          setFormMsg(error && error.message ? error.message : 'Could not read that image. Try another file.', 'error');
+        });
+    });
+  }
+  if (connectBtn) connectBtn.addEventListener('click', connect);
   if (tokenInput) {
     tokenInput.addEventListener('keydown', function (event) {
       if (event.key === 'Enter') {
@@ -7063,6 +7660,7 @@
   if (storySelect && !findFic(storySelect.value)) storySelect.value = '__new';
   if (ocTextInput && !ocTextInput.value) ocTextInput.value = OC_TEXT_TEMPLATE;
   if (teamDetailsInput && !teamDetailsInput.value) teamDetailsInput.value = TEAM_TEXT_TEMPLATE;
+  if (miscTextInput && !miscTextInput.value) miscTextInput.value = MISC_TEXT_TEMPLATE;
   setType('text');
   syncStoryFields();
   setMode('post');
@@ -7071,6 +7669,7 @@
   syncTeamMembers();
   syncTeamFormations();
   syncTeamKit();
+  syncMiscOthers();
 
   // Restore a saved connection.
   state.token = getStored(TOKEN_KEY);

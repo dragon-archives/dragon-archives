@@ -346,17 +346,31 @@
     var wikiEmpty = document.querySelector('[data-wiki-empty]');
     var wikiCount = wikiTools.querySelector('[data-wiki-filter-count]');
     var wikiFilterButtons = Array.prototype.slice.call(document.querySelectorAll('[data-wiki-filter]'));
-    var wikiState = { story: '', kind: '', creator: '', query: '' };
+    // One filter group per data-wiki-filter value on the page: story, kind,
+    // creator on the character list, source on the misc lists.
+    var wikiState = { query: '' };
+    var wikiGroups = [];
+    wikiFilterButtons.forEach(function (button) {
+      var group = button.getAttribute('data-wiki-filter');
+      if (group && wikiGroups.indexOf(group) === -1) wikiGroups.push(group);
+    });
+    wikiGroups.forEach(function (group) {
+      wikiState[group] = '';
+    });
+    var wikiCardMatchesFilters = function (card) {
+      for (var gi = 0; gi < wikiGroups.length; gi++) {
+        var group = wikiGroups[gi];
+        if (wikiState[group] && card.getAttribute('data-' + group) !== wikiState[group]) return false;
+      }
+      return true;
+    };
 
     var applyWiki = function () {
       var shown = 0;
       var q = wikiState.query.trim().toLowerCase();
       var parts = q ? q.split(/\s+/) : [];
       wikiCards.forEach(function (card) {
-        var ok = true;
-        if (wikiState.story && card.getAttribute('data-story') !== wikiState.story) ok = false;
-        if (wikiState.kind && card.getAttribute('data-kind') !== wikiState.kind) ok = false;
-        if (wikiState.creator && card.getAttribute('data-creator') !== wikiState.creator) ok = false;
+        var ok = wikiCardMatchesFilters(card);
         if (ok && parts.length) {
           var hay = (card.getAttribute('data-search') || '').toLowerCase();
           ok = parts.every(function (part) {
@@ -367,8 +381,10 @@
         if (ok) shown++;
       });
       if (wikiEmpty) wikiEmpty.hidden = shown !== 0;
-      var active =
-        (wikiState.story ? 1 : 0) + (wikiState.kind ? 1 : 0) + (wikiState.creator ? 1 : 0);
+      var active = 0;
+      wikiGroups.forEach(function (group) {
+        if (wikiState[group]) active++;
+      });
       if (wikiCount) {
         wikiCount.hidden = active === 0;
         wikiCount.textContent = String(active);
@@ -430,10 +446,7 @@
       }
       var parts = q.split(/\s+/);
       var matches = wikiEntries.filter(function (entry) {
-        var card = entry.card;
-        if (wikiState.story && card.getAttribute('data-story') !== wikiState.story) return false;
-        if (wikiState.kind && card.getAttribute('data-kind') !== wikiState.kind) return false;
-        if (wikiState.creator && card.getAttribute('data-creator') !== wikiState.creator) return false;
+        if (!wikiCardMatchesFilters(entry.card)) return false;
         var hay = (entry.name + ' ' + entry.role).toLowerCase();
         return parts.every(function (part) {
           return hay.indexOf(part) !== -1;

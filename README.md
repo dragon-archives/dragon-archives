@@ -24,6 +24,7 @@ content/
   fics/<slug>/fic.json   story info
   fics/<slug>/chapters/  one .md file per chapter (sorted by filename)
   ocs/<slug>.md          one OC wiki page per file
+  misc/<slug>.md         one misc wiki page per file (items, locations, systems, others)
   teams/<slug>.json      one team for the Teams page per file
 assets/
   favicon.svg
@@ -67,8 +68,9 @@ The site has its own post form at https://drakonverse.nekoweb.org/compose/ — c
 - **story chapter**: pick an existing story and add the next chapter, or choose **start a new story** to make a new story with its title, summary, status, tags, optional cover and Wattpad link, plus its first chapter. Press **publish chapter** or **create story**.
 - **edit or delete → story**: choose a story and press **edit story details** to change its title, summary, status, tags, Wattpad link, or cover. Press **save changes**. Deleting a whole story still needs GitHub.
 - **character**: add an OC wiki entry with name, pronouns (a drop-down list: **He/Him**, **She/Her**, **They/Them**, or **Others**; pick **Others** to type your own text, or leave it blank to show and save "Others"), age, role, story, character type (OC, Canon, or Other), created by (By Zay, By Rue, By RueZay, or Other), card colour, one-line summary, tags, optional portrait, an optional **artist** list (**Rue**, **Crisis**, or **Other**; pick **Other** to type a name, or leave it blank to show "Other"), optional **hissatsu** and **gimmicks** tables (each row has a type with an icon, a photo, a name, an element with an icon, and a description), and the character text. The artist saves as `artist` and shows "art by …" in the character card. The story, type, and creator are required so the wiki filters work. Pick **Other** on story, character type, or created by to write your own value; if you leave that text field blank, it saves and shows "Others". The form saves `content/ocs/<name>.md` in the same format as the OC section below. Below the portrait, **gallery photos** adds several other pictures at once, and **link a feed post** adds an image post from the feed. Up to 10 images in total show in a **gallery** section under the character text on the wiki page; click one to view it full size in the image viewer. Every gallery image, including a linked feed post, can get its own optional caption, up to 150 characters. This caption is separate from the post's own caption and shows centered under the image in the gallery like on the fanart wall. If it is left blank, nothing shows under that image. Uploaded photo captions also show under the picture in the viewer. Linked feed posts show the post's own title and caption in the viewer, like on the fanart wall. In the character file this is a `gallery: [...]` line with image paths and `post:<post-slug>` entries, plus an optional `gallery_captions:` list with one caption per gallery entry. Open **more character details** for optional fields: date of birth, gender, height, weight, build, hair colour, eye colour, skin tone, distinguishing marks, accent, residence, relationship status, social status, languages, hometown, education, social class, significant other, children, friends, enemies, parents, other, hobbies, habits, religion, goals, fears, flaws, strengths, and sexual orientation. The character text starts pre-filled with `## appearance`, `## personality`, `## history`, `## relationships`, and `## trivia` headings. Fill only what you want: empty fields and empty sections do not show on the wiki page. **Gender**, **Year**, **Position**, **Element**, and **Team** are drop-down lists that show an icon with each choice (for example the MF icon and "Midfielder"). The **Team** list uses the teams added to the site, with their logos, plus **None** and **Others** (with a text field). Pick **Other** or **Others** to type your own text; if you leave the text blank, that field does not show on the wiki page. Press **publish character**.
+- **misc page**: add a page for the other wiki sections (Items, Locations, Systems, or your own with Other). Fill in the required name, category, and source (pick one of the stories or Other), plus optional card colour, short description, tags, image, up to 10 gallery photos, and the page text. The text starts with `## Info`, `## History`, `## Usage`, and `## Trivia`; empty sections do not show. The form saves `content/misc/<name>.md` and the page shows at `/wiki/<category>/<name>/`. Pick Other as the category to make a new section, like "Powers"; a blank Other becomes "Others".
 - **team**: add a team to the Teams page with a required team name, plus optional story (pick a story or Other), tactics (pick one or Other), coach (pick a wiki character or Other), captain, unlimited team members (pick a wiki character, or pick Other to write a name and optionally add a picture, position, and element), formations used (pick a formation number and add an optional name; if the name is blank, the number is the name), and up to 5 kit/uniform photos. Team members have no limit. Choosing a captain puts a star beside their name. Kit photos are shrunk to 1600 px before upload. The form saves `content/teams/<name>.json`. To change or remove a team later, use **edit or delete → team**.
-- **edit or delete**: choose **feed post**, **chapter**, **character**, **story**, or **team**, pick the item from the list, then press **edit** or **delete**. Editing opens the item in the form; change it and press **save changes**. Deleting asks for a second click on the same button to confirm. Deleting a chapter also removes it from the story's chapter list in `fic.json`. Deleting an image post leaves its image file in `assets/images/`. Deleting a character leaves its portrait file in `assets/images/`.
+- **edit or delete**: choose **feed post**, **chapter**, **character**, **misc page**, **story**, or **team**, pick the item from the list, then press **edit** or **delete**. Editing opens the item in the form; change it and press **save changes**. Deleting asks for a second click on the same button to confirm. Deleting a chapter also removes it from the story's chapter list in `fic.json`. Deleting an image post leaves its image file in `assets/images/`. Deleting a character leaves its portrait file in `assets/images/`.
 
 Publishing saves `content/posts/<date>-<name>.json` for feed posts, `content/fics/<story>/chapters/NN-name.md` for chapters, `content/ocs/<name>.md` for characters, or updates `content/fics/<story>/fic.json` for story details, in the GitHub repo through the GitHub API. For a story with an explicit chapter list in `fic.json`, the form adds the new chapter to that list too. A new story is saved without a chapter list, so later chapters are picked up by filename. An uploaded image (or images), cover, or portrait is saved to `assets/images/` at the same time (big images are shrunk to 1600 px in the browser first). A post with several images saves them as `<post>-1.jpg`, `<post>-2.jpg`, and so on, and lists them in an `images` array. Then the normal GitHub Action rebuilds the site and uploads it to Nekoweb in about a minute.
 - The **+ post** button and the footer **new post** link only show when this browser has a working token for the repo. Other visitors do not see them. This hides the buttons only: the `/compose/` page still opens if someone types the link, but it shows the connect box, and nothing can be saved without a token that can write to the repo.
@@ -132,6 +134,38 @@ Chapter text goes here. Leave a blank line between paragraphs.
 ```
 
 New stories appear on the shelf, and new chapters appear on the story page, with no code changes. `status` can be `ongoing`, `complete`, or `hiatus`. If you leave out `"chapters"`, every `.md` file in `chapters/` is used in filename order. Add an `"order"` number to control shelf order.
+
+## Add a misc wiki page
+
+The **wiki** page opens to section tiles: Characters, Items, Locations, Systems, and any extra category you make. Each section lists its pages at `/wiki/<category>/` with search and a source filter, and the top sub-nav switches sections. Character pages stay at `/wiki/<name>/`; misc pages are at `/wiki/<category>/<name>/`.
+
+Create `content/misc/slug-name.md`. The filename becomes the page URL (`/wiki/<category>/<name>/`).
+
+```md
+---
+name: Knights' Crest
+category: Items
+source: inabikari-storm
+color: "#189E7E"
+short: One line about it.
+tags: [crest]
+image: /assets/images/crest.webp
+gallery: [/assets/images/crest-2.webp]
+gallery_captions: [optional caption]
+---
+
+## Info
+
+## History
+
+## Usage
+
+## Trivia
+
+Text goes here. A link like [[jiaoling]] or [[other-misc-page]] opens that wiki page.
+```
+
+`category` can be `Items`, `Locations`, `Systems`, or any other word (it becomes a new section tile). `source` is a story slug or free text. The sections `Info`, `History`, `Usage`, and `Trivia` are a template; use any `##` headings you like, and empty ones are hidden. Misc pages and character pages can link to each other with `[[links]]`, and the "also mentioned in" box lists pages that link back. The three files `content/misc/sample-*.md` are placeholders for previewing the layout; delete them when real pages are ready.
 
 ## Add an OC
 

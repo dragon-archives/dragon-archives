@@ -4,6 +4,7 @@ import { escapeHtml as esc, renderInline } from './markdown.js';
 import { OC_FIELD_GROUPS, OC_FIELDS } from './oc-fields.js';
 import { FORMATION_SHAPES, PICKER_OPTIONS, TEAM_TACTICS, pickerOptionFor } from './formations-data.js';
 import { GIMMICK_TYPES, HISSATSU_TYPES, moveTypeIcon, moveTypeLabel } from './oc-moves.js';
+import { WIKI_MISC_CATS } from './wiki-cats.js';
 
 const MONTHS = [
   'jan', 'feb', 'mar', 'apr', 'may', 'jun',
@@ -918,6 +919,73 @@ function renderFanartPage(archive) {
 
 /* ---------- wiki ---------- */
 
+// Tabs under the top bar for every wiki section. The top-bar "wiki" button
+// stays active on all of them.
+function wikiSubnav(archive, activeId) {
+  const link = (id, href, label) =>
+    `<a class="story-btn${activeId === id ? ' is-active' : ''}" href="${href}"${
+      activeId === id ? ' aria-current="page"' : ''
+    }>${label}</a>`;
+  const links = [
+    link('home', '/wiki/', 'all sections'),
+    link('characters', '/wiki/characters/', 'characters'),
+    ...(archive.miscCats || []).map((cat) =>
+      link(cat.id, cat.href, esc(cat.label.toLowerCase()))
+    ),
+  ].join('');
+  return `<nav class="story-divider wiki-subnav" aria-label="Wiki sections">
+    <div class="story-divider-inner">
+      <div class="wiki-subnav-links">${links}</div>
+    </div>
+  </nav>`;
+}
+
+function renderWikiHome(archive) {
+  const tiles = [
+    {
+      href: '/wiki/characters/',
+      label: 'Characters',
+      blurb: "Meet Zay's super awesome OCs and canon characters, with profile facts and art.",
+      count: archive.ocs.length,
+      unit: 'character',
+    },
+    ...(archive.miscCats || []).map((cat) => ({
+      href: cat.href,
+      label: cat.label,
+      blurb: cat.blurb || `Misc wiki pages filed under ${cat.label}.`,
+      count: cat.count,
+      unit: 'page',
+    })),
+  ];
+  const cards = tiles
+    .map(
+      (tile) => `<a class="wiki-tile" href="${tile.href}">
+        <span class="wiki-tile-badge" aria-hidden="true">${esc(tile.label.slice(0, 1).toUpperCase())}</span>
+        <span class="wiki-tile-title">${esc(tile.label)}</span>
+        <span class="wiki-tile-count">${plural(tile.count, tile.unit)}</span>
+        <span class="wiki-tile-blurb">${esc(tile.blurb)}</span>
+        <span class="wiki-tile-go" aria-hidden="true">open section <span aria-hidden="true">→</span></span>
+      </a>`
+    )
+    .join('\n');
+
+  const body = `
+    ${pageHead({
+      eyebrow: 'The Wiki',
+      title: 'Characters & Lore',
+      lead: 'Pick a section: characters, items, locations, systems, and more!!',
+    })}
+    <div class="wiki-tiles">${cards}</div>`;
+
+  return layout(archive, {
+    title: 'wiki',
+    description: 'Characters, items, locations, and systems from the fics.',
+    active: 'wiki',
+    subnav: wikiSubnav(archive, 'home'),
+    body,
+  });
+}
+
 function renderWikiPage(archive, ctx) {
   const { ocs } = archive;
   const storyFilters = Object.entries(FIC_TAG_ALIASES)
@@ -1082,6 +1150,7 @@ function renderWikiPage(archive, ctx) {
     </div>`;
 
   const body = `
+    ${crumb([{ label: 'wiki', href: '/wiki/' }, { label: 'characters' }])}
     ${pageHead({
       eyebrow: 'The OC Wiki',
       title: 'Characters & Lore',
@@ -1096,9 +1165,10 @@ function renderWikiPage(archive, ctx) {
     }`;
 
   return layout(archive, {
-    title: 'oc wiki',
+    title: 'characters',
     description: 'Original characters and lore from the fics.',
     active: 'wiki',
+    subnav: wikiSubnav(archive, 'characters'),
     body,
   });
 }
@@ -1307,6 +1377,204 @@ function renderOcPage(archive, oc, ctx) {
     title: oc.name,
     description: oc.short || `${oc.name} — OC wiki entry.`,
     active: 'wiki',
+    body,
+  });
+}
+
+function renderMiscListPage(archive, cat, ctx) {
+  const items = cat.items || [];
+  const storyFilters = Object.entries(FIC_TAG_ALIASES)
+    .map(([label, slug]) => {
+      const fic = ctx.ficBySlug.get(slug);
+      return fic ? { label, slug, title: fic.title } : null;
+    })
+    .filter(Boolean);
+  const otherSources = [];
+  items.forEach((page) => {
+    const source = String(page.source || '').trim();
+    if (!source || storyFilters.some((filter) => filter.slug === source)) return;
+    if (otherSources.indexOf(source) === -1) otherSources.push(source);
+  });
+  otherSources.sort((a, b) => a.localeCompare(b));
+  const sourceFilterItems = storyFilters
+    .map((item) => ({ value: item.slug, label: item.label, title: item.title }))
+    .concat(
+      otherSources.map((source) => {
+        const fic = ctx.ficBySlug.get(source);
+        const label = fic ? fic.title : source;
+        return { value: source, label, title: label };
+      })
+    );
+
+  const cards = items
+    .map((page) => {
+      const fic = page.source ? ctx.ficBySlug.get(page.source) : null;
+      const sourceText = fic ? fic.title : page.source || '';
+      const search = [page.name, page.short, page.category, ...(page.tags || []), sourceText]
+        .join(' ')
+        .toLowerCase();
+      return `<a class="oc-card" href="${page.href}"${
+        page.color ? ` style="--oc-color:${page.color}"` : ''
+      } data-wiki-card data-source="${esc(page.source || '')}" data-search="${esc(search)}">
+        <span class="oc-card-stripe" aria-hidden="true"></span>
+        <span class="oc-card-portrait">${
+          page.image
+            ? `<img src="${esc(page.image)}" alt="${esc(page.name)}" loading="lazy">`
+            : `<span class="cover-fallback">${esc(page.name.slice(0, 1))}</span>`
+        }</span>
+        <span class="oc-card-body">
+          <span class="chip chip-role">${esc(page.category)}</span>
+          <h2 class="oc-card-name">${esc(page.name)}</h2>
+          ${page.short ? `<p class="oc-card-short">${esc(page.short)}</p>` : ''}
+          <span class="oc-card-meta">${
+            sourceText ? `source: <em>${esc(sourceText)}</em>` : 'wiki entry'
+          } <span class="oc-card-go" aria-hidden="true">→</span></span>
+        </span>
+      </a>`;
+    })
+    .join('\n');
+
+  const tools = `
+    <div class="wiki-tools" data-wiki-tools>
+      <div class="wiki-search-box">
+        <label class="wiki-search">
+          <span class="wiki-search-label">search</span>
+          <input class="wiki-search-input" type="search" placeholder="search ${esc(
+            cat.label.toLowerCase()
+          )}…" data-wiki-search autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="wiki-search-suggest">
+        </label>
+        <ul class="wiki-search-suggest" id="wiki-search-suggest" data-wiki-suggest role="listbox" aria-label="Search suggestions" hidden></ul>
+      </div>
+      <button type="button" class="filter-chip wiki-filter-toggle" data-wiki-filter-toggle aria-expanded="false" aria-controls="wiki-filters">filters <span class="tag-count" data-wiki-filter-count hidden></span></button>
+    </div>
+    <div class="wiki-filters" id="wiki-filters" data-wiki-filters hidden>
+      <div class="wiki-filter-group" role="group" aria-label="Filter by source">
+        <span class="wiki-filter-label">source</span>
+        <div class="wiki-filter-row">
+          <button type="button" class="filter-chip is-active" data-wiki-filter="source" data-wiki-value="" aria-pressed="true">all</button>
+          ${sourceFilterItems
+            .map(
+              (item) =>
+                `<button type="button" class="filter-chip" data-wiki-filter="source" data-wiki-value="${esc(
+                  item.value
+                )}" aria-pressed="false"${
+                  item.title ? ` title="${esc(item.title)}"` : ''
+                }>${esc(item.label)}</button>`
+            )
+            .join('')}
+        </div>
+      </div>
+    </div>`;
+
+  const body = `
+    ${crumb([{ label: 'wiki', href: '/wiki/' }, { label: cat.label.toLowerCase() }])}
+    ${pageHead({
+      eyebrow: 'The Wiki',
+      title: cat.label,
+      lead: cat.blurb || `Misc wiki pages filed under ${cat.label}.`,
+    })}
+    ${
+      items.length
+        ? `${tools}
+    <div class="oc-grid" data-wiki-grid>${cards}</div>
+    <p class="empty-note wiki-empty" data-wiki-empty hidden>no pages match that search or filter.</p>`
+        : `<p class="empty-note">no pages in this section yet. add a <code>.md</code> file in <code>content/misc/</code> or use the <a class="text-link" href="/compose/">compose form</a>.</p>`
+    }`;
+
+  return layout(archive, {
+    title: cat.label.toLowerCase(),
+    description: cat.blurb || `Misc wiki pages in ${cat.label}.`,
+    active: 'wiki',
+    subnav: wikiSubnav(archive, cat.id),
+    body,
+  });
+}
+
+function renderMiscPage(archive, page, ctx) {
+  const cat = (archive.miscCats || []).find((item) => item.id === page.catSlug);
+  const fic = page.source ? ctx.ficBySlug.get(page.source) : null;
+  const facts = [];
+  facts.push(['category', `<a class="text-link" href="${page.listHref}">${esc(page.category)}</a>`]);
+  if (page.source) {
+    facts.push([
+      'source',
+      fic ? `<a class="text-link" href="${fic.href}">${esc(fic.title)}</a>` : esc(page.source),
+    ]);
+  }
+
+  const toc =
+    page.headings.length >= 2
+      ? `<nav class="toc" aria-label="Contents">
+      <p class="toc-title">contents</p>
+      <ol>${page.headings
+        .map(
+          (heading) =>
+            `<li class="toc-l${heading.level}"><a href="#${heading.id}">${esc(heading.text)}</a></li>`
+        )
+        .join('')}</ol>
+    </nav>`
+      : '';
+
+  const body = `
+    ${crumb([
+      { label: 'wiki', href: '/wiki/' },
+      { label: (cat ? cat.label : page.category).toLowerCase(), href: page.listHref },
+      { label: page.name },
+    ])}
+    <div class="oc-layout">
+      <article class="oc-article">
+        <header class="oc-head">
+          <p class="eyebrow">wiki entry</p>
+          <h1 class="page-title oc-name">${esc(page.name)}</h1>
+          ${page.short ? `<p class="oc-short">${esc(page.short)}</p>` : ''}
+          ${
+            page.tags.length
+              ? `<div class="tags">${page.tags
+                  .map((tag) => `<span class="tag tag-static">#${esc(tag)}</span>`)
+                  .join('')}</div>`
+              : ''
+          }
+        </header>
+        ${toc}
+        <div class="prose prose--wiki">${page.html}</div>
+        ${renderOcGallery(page)}
+        ${
+          page.backlinks && page.backlinks.length
+            ? `<footer class="backlinks">
+          <h2 class="backlinks-title">also mentioned in</h2>
+          <div class="chip-row">${page.backlinks
+            .map((other) => `<a class="chip chip-link" href="${other.href}">${esc(other.name)}</a>`)
+            .join('')}</div>
+        </footer>`
+            : ''
+        }
+      </article>
+
+      <div class="oc-aside">
+        <aside class="infobox"${page.color ? ` style="--oc-color:${page.color}"` : ''} aria-label="Quick facts">
+          <div class="infobox-portrait">${
+            page.image
+              ? `<img src="${esc(page.image)}" alt="${esc(page.name)}">`
+              : `<span class="cover-fallback">${esc(page.name)}</span>`
+          }</div>
+          <div class="infobox-body">
+            <h2 class="infobox-name">${esc(page.name)}</h2>
+            <p class="infobox-role">${esc(page.category)}</p>
+            <dl class="facts">
+              ${facts
+                .map(([key, value]) => `<div class="fact"><dt>${key}</dt><dd>${value}</dd></div>`)
+                .join('')}
+            </dl>
+          </div>
+        </aside>
+      </div>
+    </div>`;
+
+  return layout(archive, {
+    title: page.name,
+    description: page.short || `${page.name} — wiki entry.`,
+    active: 'wiki',
+    subnav: wikiSubnav(archive, page.catSlug),
     body,
   });
 }
@@ -1747,6 +2015,24 @@ function renderFormationsPage(archive) {
 
 /* ---------- relationship chart ---------- */
 
+// Tabs under the top bar for the three extras tools. The top-bar "extras"
+// button stays active on all of them.
+function extrasSubnav(activeId) {
+  const link = (id, href, label) =>
+    `<a class="story-btn${activeId === id ? ' is-active' : ''}" href="${href}"${
+      activeId === id ? ' aria-current="page"' : ''
+    }>${label}</a>`;
+  return `<nav class="story-divider extras-subnav" aria-label="Extras tools">
+    <div class="story-divider-inner">
+      <div class="wiki-subnav-links">${link('chart-edit', '/chart/edit/', 'chart maker')}${link(
+        'tiers',
+        '/tierlist/',
+        'tier list'
+      )}${link('chat', '/chart/chat/', 'chat maker')}</div>
+    </div>
+  </nav>`;
+}
+
 function renderChartRedirect(archive) {
   return layout(archive, {
     title: 'chart maker',
@@ -1879,6 +2165,7 @@ function renderChartEditPage(archive) {
     description: 'Edit the character relationship chart.',
     active: 'chart-edit',
     wide: true,
+    subnav: extrasSubnav('chart-edit'),
     body,
     scripts: ['/assets/pickers.js', '/assets/chart.js', '/assets/chart-editor.js'],
   });
@@ -1937,6 +2224,7 @@ function renderChatPage(archive) {
     description: 'Make a fake chat with wiki characters and download it as a picture.',
     active: 'chat',
     wide: true,
+    subnav: extrasSubnav('chat'),
     body,
     scripts: ['/assets/pickers.js', '/assets/chat.js'],
   });
@@ -1990,6 +2278,7 @@ function renderTierlistPage(archive) {
     description: 'Make a tier list with the wiki characters.',
     active: 'tiers',
     wide: true,
+    subnav: extrasSubnav('tiers'),
     body,
     scripts: ['/assets/tierlist.js'],
   });
@@ -2171,7 +2460,7 @@ function renderComposePage(archive) {
     ${pageHead({
       eyebrow: 'Quick post',
       title: 'New post',
-      lead: 'Write a post, a story chapter, or a character page and publish it right here. It shows up on the site in about a minute so PLEASE WAITTTT!!',
+      lead: 'Write a post, a story chapter, a character page, or a misc wiki page and publish it right here. It shows up on the site in about a minute so PLEASE WAITTTT!!',
     })}
     <section class="compose" data-compose data-repo="${esc(repo)}" data-branch="main">
       <div class="compose-gate" data-compose-gate>
@@ -2215,10 +2504,11 @@ function renderComposePage(archive) {
           <form class="compose-form" data-compose-form novalidate>
             <fieldset class="compose-block" data-compose-modes>
               <legend class="compose-label">what do you want to do?</legend>
-              <div class="seg compose-seg" role="radiogroup" aria-label="Post, story, character, team, or edit">
+              <div class="seg compose-seg" role="radiogroup" aria-label="Post, story, character, misc page, team, or edit">
                 <button type="button" class="seg-btn is-active" data-post-mode="post" role="radio" aria-checked="true">feed post</button>
                 <button type="button" class="seg-btn" data-post-mode="story" role="radio" aria-checked="false">story chapter</button>
                 <button type="button" class="seg-btn" data-post-mode="oc" role="radio" aria-checked="false">character</button>
+                <button type="button" class="seg-btn" data-post-mode="misc" role="radio" aria-checked="false">misc page</button>
                 <button type="button" class="seg-btn" data-post-mode="team" role="radio" aria-checked="false">team</button>
                 <button type="button" class="seg-btn seg-btn--accent" data-post-mode="manage" role="radio" aria-checked="false">edit or delete</button>
               </div>
@@ -2519,6 +2809,62 @@ function renderComposePage(archive) {
                 <p class="compose-hint" data-oc-move-empty="gimmicks">no gimmicks added yet.</p>
               </div>
             </div>
+            <div data-mode-body="misc" hidden>
+              <div class="compose-field">
+                <label class="compose-label" for="compose-misc-name">Page Name <span class="compose-opt">(required)</span></label>
+                <input class="compose-input" id="compose-misc-name" type="text" maxlength="80" required aria-required="true" placeholder="Knights' Crest">
+              </div>
+              <div class="compose-row">
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-misc-category">Category <span class="compose-opt">(required)</span></label>
+                  <select class="compose-input compose-select" id="compose-misc-category" required aria-required="true">
+                    <option value="">Choose one…</option>
+                    ${WIKI_MISC_CATS.map(
+                      (cat) => `<option value="${esc(cat.label)}">${esc(cat.label)}</option>`
+                    ).join('')}
+                    <option value="__other">Other</option>
+                  </select>
+                  <input class="compose-input compose-other-input" id="compose-misc-category-other" type="text" maxlength="40" placeholder="Write the category" aria-label="Other category" hidden>
+                  <p class="compose-hint">Pick Other to make a new section, like "Powers". A blank Other becomes "Others".</p>
+                </div>
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-misc-source">Source <span class="compose-opt">(required)</span></label>
+                  <select class="compose-input compose-select" id="compose-misc-source" required aria-required="true"><option value="">Choose one…</option>${ficOptions}<option value="__other">Other</option></select>
+                  <input class="compose-input compose-other-input" id="compose-misc-source-other" type="text" maxlength="80" placeholder="Write the source" aria-label="Other source" hidden>
+                  <p class="compose-hint">Pick the story this page belongs to, or write your own source.</p>
+                </div>
+              </div>
+              <div class="compose-row">
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-misc-color">Card Color <span class="compose-opt">(optional)</span></label>
+                  <input class="compose-input" id="compose-misc-color" type="text" maxlength="9" placeholder="put hex code here (e.g. #189E7E)" spellcheck="false">
+                </div>
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-misc-short">Short Description <span class="compose-opt">(optional)</span></label>
+                  <input class="compose-input" id="compose-misc-short" type="text" maxlength="160" placeholder="One line about this page.">
+                </div>
+              </div>
+              <div class="compose-field">
+                <label class="compose-label" for="compose-misc-tags">Tags <span class="compose-opt">(separate with commas)</span></label>
+                <input class="compose-input" id="compose-misc-tags" type="text" placeholder="crest, elite, etc.">
+              </div>
+              <div class="compose-field">
+                <label class="compose-label" for="compose-misc-image">Image <span class="compose-opt">(optional)</span></label>
+                <input class="compose-file" id="compose-misc-image" type="file" accept="image/png,image/jpeg,image/webp">
+                <p class="compose-hint">JPG, PNG, or WebP. Shrunk to 1600 px before upload. Shows at the top of the side box.</p>
+              </div>
+              <div class="compose-field">
+                <label class="compose-label" for="compose-misc-gallery">Gallery Photos <span class="compose-opt">(optional, up to 10 images)</span></label>
+                <input class="compose-file" id="compose-misc-gallery" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+                <p class="compose-hint">Extra pictures for this page. They show in a gallery under the text. JPG, PNG, WebP, or GIF, shrunk to 1600 px before upload.</p>
+              </div>
+              <div class="compose-field">
+                <label class="compose-label" for="compose-misc-text">Page Text</label>
+                <textarea class="compose-input compose-textarea compose-textarea--tall" id="compose-misc-text" rows="12" placeholder="## Info&#10;text here…&#10;&#10;## History&#10;text here…"></textarea>
+                <p class="compose-hint">The text starts with <code>## Info</code>, <code>## History</code>, <code>## Usage</code>, and <code>## Trivia</code>. Fill only the parts you want; empty sections do not show on the wiki page. Add or remove headings as you like.</p>
+                ${formattingGuide()}
+              </div>
+            </div>
             <div data-mode-body="team" hidden>
               <div class="compose-field">
                 <label class="compose-label" for="compose-team-name">Team Name <span class="compose-opt">(required)</span></label>
@@ -2695,10 +3041,11 @@ function renderComposePage(archive) {
             <div data-mode-body="manage" hidden>
               <fieldset class="compose-block">
                 <legend class="compose-label">edit or delete</legend>
-                <div class="seg compose-seg" role="radiogroup" aria-label="Feed post, chapter, character, story, or team">
+                <div class="seg compose-seg" role="radiogroup" aria-label="Feed post, chapter, character, misc page, story, or team">
                   <button type="button" class="seg-btn is-active" data-manage-kind="post" role="radio" aria-checked="true">feed post</button>
                   <button type="button" class="seg-btn" data-manage-kind="chapter" role="radio" aria-checked="false">chapter</button>
                   <button type="button" class="seg-btn" data-manage-kind="oc" role="radio" aria-checked="false">character</button>
+                  <button type="button" class="seg-btn" data-manage-kind="misc" role="radio" aria-checked="false">misc page</button>
                   <button type="button" class="seg-btn" data-manage-kind="story" role="radio" aria-checked="false">story</button>
                   <button type="button" class="seg-btn" data-manage-kind="team" role="radio" aria-checked="false">team</button>
                 </div>
@@ -2735,6 +3082,16 @@ function renderComposePage(archive) {
                 <div class="compose-actions">
                   <button type="button" class="btn btn-primary" data-manage-edit-oc>edit character</button>
                   <button type="button" class="btn btn-ghost compose-danger" data-manage-delete-oc>delete character</button>
+                </div>
+              </div>
+              <div data-manage-body="misc" hidden>
+                <div class="compose-field">
+                  <label class="compose-label" for="compose-manage-misc">misc page</label>
+                  <select class="compose-input compose-select" id="compose-manage-misc"><option value="">choose a page…</option></select>
+                </div>
+                <div class="compose-actions">
+                  <button type="button" class="btn btn-primary" data-manage-edit-misc>edit misc page</button>
+                  <button type="button" class="btn btn-ghost compose-danger" data-manage-delete-misc>delete misc page</button>
                 </div>
               </div>
               <div data-manage-body="story" hidden>
@@ -2845,8 +3202,27 @@ export function renderArchive(archive) {
 
   pages.push({
     path: 'wiki/index.html',
+    html: renderWikiHome(archive),
+  });
+
+  pages.push({
+    path: 'wiki/characters/index.html',
     html: renderWikiPage(archive, ctx),
   });
+
+  for (const cat of archive.miscCats || []) {
+    pages.push({
+      path: `wiki/${cat.id}/index.html`,
+      html: renderMiscListPage(archive, cat, ctx),
+    });
+  }
+
+  for (const page of archive.misc || []) {
+    pages.push({
+      path: `wiki/${page.catSlug}/${page.slug}/index.html`,
+      html: renderMiscPage(archive, page, ctx),
+    });
+  }
 
   for (const oc of archive.ocs) {
     pages.push({
