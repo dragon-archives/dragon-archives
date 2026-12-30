@@ -18,5 +18,6 @@ portrait: /assets/images/rin.webp
 ## History
 
 ## Relationships
+[[Tempestra]] - Sisters
 
 ## Trivia
