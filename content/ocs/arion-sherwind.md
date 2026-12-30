@@ -11,6 +11,7 @@ story: altered-season-1
 portrait: /assets/images/arion-sherwind.webp
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/arion-sherwind-gimmick-1.webp","name":"Heavenly Horse Arch Pegasus Red","element":"Wind","description":"The Heavenly Horse, a spirit of air. Dances out of reach on crimson wings."}
+tags: [altered, mount olympus, canon, imperial]
 ---
 
 ## Appearance
