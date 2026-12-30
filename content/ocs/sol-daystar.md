@@ -13,6 +13,7 @@ portrait: /assets/images/sol-daystar.webp
 short: I just want to play football with my friends!
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/sol-daystar-gimmick-1.webp","name":"Sun Deity Apollo","element":"Fire","description":"The Sun Deity, a spirit of fire. His shots are truly something to behold."}
+tags: [altered, tenrai, canon]
 ---
 
 ## Appearance
