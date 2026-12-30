@@ -2,6 +2,7 @@
 name: Jiaoling
 kind: oc
 creator: zay
+role: Drakonic Talon
 gender: Male
 year: 1st year
 position: Forward
