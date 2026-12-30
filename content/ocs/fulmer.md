@@ -1,5 +1,5 @@
 ---
-name: Fulmer
+name: Fulmer Maniax
 kind: oc
 creator: zay
 gender: Female
