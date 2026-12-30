@@ -3,7 +3,7 @@ name: Criselda Beaumont
 kind: oc
 creator: rue
 pronouns: She/Her
-role: Vice President of Student Council
+role: Student Council Vice
 gender: Female
 element: Forest
 homeplace: Switzerland
