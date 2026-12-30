@@ -2,7 +2,7 @@
 name: Dracon Yale
 kind: canon
 creator: zay
-role: Dragon of the Sea
+role: Dragoon of the Sea
 gender: Male
 year: 2nd year
 position: Defender
