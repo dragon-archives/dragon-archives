@@ -38,6 +38,8 @@ But at the end of the day, her love for football is what drives her. Her love fo
 She has climbed the ranks of the best footballers in the country, with the help of Erebus she has settled as the flaming striker of her generation. 
 
 ## Relationships
+[[Lucien Alvaris]] - Father (***NOTE***: While not specifically this version of Lucien. In the Atlas timeline, Lucien is still her father.)
+[[Rei Asakura]] - Mother (***NOTE***: While not specifically this version of Rei. In the Atlas timeline, Rei is still her mother.)
 
 ## Trivia
 She often goes out in public hiding under her hood to avoid fans interrupting her shopping or exploration of different cities.
