@@ -2,6 +2,7 @@
 name: Syrum
 kind: oc
 creator: zay
+role: Green Star
 gender: Male
 year: 2nd year
 position: Manager
