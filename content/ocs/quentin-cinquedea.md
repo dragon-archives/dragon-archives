@@ -13,7 +13,7 @@ portrait: /assets/images/quentin-cinquedea.webp
 short: The king cannot win alone
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/quentin-cinquedea-gimmick-1.webp","name":"Wise Monarch White King","element":"Fire","description":"A Wise Monarch, spirit of fire. A sovereign force to be reckoned with."}
-tags: [altered, tenrai, canon, impeiral]
+tags: [altered, tenrai, canon, imperial]
 ---
 
 ## Appearance
