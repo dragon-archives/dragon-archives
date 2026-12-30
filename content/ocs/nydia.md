@@ -2,6 +2,7 @@
 name: Nydia Dervishi
 kind: oc
 creator: zay
+role: "Japan's Jade"
 gender: Female
 position: Defender
 element: Forest
