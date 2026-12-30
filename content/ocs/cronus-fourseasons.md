@@ -2,6 +2,7 @@
 name: Cronus Fourseasons
 kind: canon
 creator: zay
+role: Fallen Olympian
 gender: Male
 year: 2nd year
 position: Midfielder
@@ -11,6 +12,7 @@ story: altered-season-1
 portrait: /assets/images/cronus-fourseasons.webp
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/cronus-fourseasons-gimmick-1.webp","name":"Fire Jotun Surtr","element":"Fire","description":"The Fire Jotun, a spirit of fire. His might can end a duel in an instant."}
+tags: [altered, tenrai, canon, mount olympus]
 ---
 
 ## Appearance
