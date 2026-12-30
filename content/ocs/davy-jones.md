@@ -11,6 +11,7 @@ story: altered-season-1
 portrait: /assets/images/davy-jones.webp
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/davy-jones-gimmick-1.webp","name":"Ruler of the Seven Seas Poseidon","element":"Wind","description":"Ruler of the Seven Seas, a spirit of air. Scores goals with his mighty trident"}
+tags: [altered, pirates cove, canon, imperial]
 ---
 
 ## Appearance
