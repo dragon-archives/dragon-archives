@@ -21,7 +21,9 @@ gimmicks:
 ## Personality
 
 ## History
+Her real name is Shirori
 
 ## Relationships
+[[Rin]] - Sisters
 
 ## Trivia
