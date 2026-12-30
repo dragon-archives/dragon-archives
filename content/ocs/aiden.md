@@ -20,7 +20,11 @@ story: inabikari-storm
 portrait: /assets/images/aiden.webp
 artist: Crisis
 short: "Let's become the strongest together"
-gallery: [post:2026-12-19-young-emperor-aiden, post:2026-12-19-aiden-s-plan]
+gallery: [post:2026-12-19-aiden-s-plan, /assets/images/aiden-gallery-1.png, post:2026-12-19-young-emperor-aiden]
+gallery_captions:
+  - ""
+  - Aiden as he appeared in flashbacks
+  - ""
 hissatsu:
   - {"type":"Shoot","image":"","name":"I am the Almighty","element":"Mountain","description":"Compress the player's energy along with the energy\nof a massive typhoon into the ball."}
 gimmicks:
