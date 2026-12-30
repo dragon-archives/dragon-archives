@@ -17,6 +17,7 @@ hissatsu:
   - {"type":"Shoot","image":"","name":"Atomic Flare","element":"Fire","description":"Imbue the ball with explosive solar\nenergy and fire off a shot engulfed in crimson flames."}
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/amateris-gimmick-1.webp","name":"Sovereign of the Skies Feng-Huang","element":"Fire","description":"Sovereign of the Skies, a spirit of fire. A celestial creature with godlike power."}
+tags: [storm, elite, oc]
 ---
 
 ## Appearance
