@@ -2,6 +2,7 @@
 name: Bennu Zilal
 kind: oc
 creator: zay
+role: The Empress’ Shadow
 gender: Female
 position: Goalkeeper
 element: Mountain
