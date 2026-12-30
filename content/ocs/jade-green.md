@@ -2,7 +2,7 @@
 name: Jade Green
 kind: canon
 creator: zay
-role: "Tenrai's Manager and Cheerleader"
+role: "Tenrai's Manager"
 gender: Female
 year: 2nd year
 position: Manager
