@@ -14,6 +14,7 @@ hissatsu:
   - {"type":"Catch","image":"","name":"Negative Feedback","element":"Wind","description":"Invert everything in the world and change the\ndirection of incoming shots."}
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/amatsu-gimmick-1.webp","name":"Duke of Doom Demogorgon","element":"Forest","description":"The Duke of Doom, a spirit of wood. He can stop any shot in its tracks."}
+tags: [storm, elite, oc]
 ---
 
 ## Appearance
