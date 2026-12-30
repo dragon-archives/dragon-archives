@@ -13,6 +13,7 @@ hissatsu:
   - {"type":"Catch","image":"","name":"Combustion Catch","element":"Fire","description":"Catch the ball firmly with a fist of fire. The willpower contained within refuses to let the ball pass."}
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/ringo-saturn-gimmick-1.webp","name":"Gigantic Garrison Gargantua","element":"Mountain","description":"The Gigantic Garrison, a spirit of earth. As huge and immovable as a great wall."}
+tags: [altered, tenrai, canon]
 ---
 
 ## Appearance
