@@ -11,6 +11,9 @@ element: Wind
 team: Aurora Storm
 story: inabikari-storm
 portrait: /assets/images/fritz.webp
+gallery: [/assets/images/fritz-gallery-1.png]
+gallery_captions:
+  - Fritz as he appears in a flashback
 hissatsu:
   - {"type":"Dribble","image":"","name":"Heaven's Time","element":"Wind","description":"Pause time and gracefully bypass the defence. A natural aptitude is necessary to learn this move."}
   - {"type":"Block","image":"","name":"Ice Ground","element":"Wind","description":"An ice skating move that derives power from the conflicting nature between its gracefulness and freezing might."}
