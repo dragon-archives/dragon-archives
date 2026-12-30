@@ -38,11 +38,11 @@ But at the end of the day, her love for football is what drives her. Her love fo
 She has climbed the ranks of the best footballers in the country, with the help of Erebus she has settled as the flaming striker of her generation. 
 
 ## Relationships
-[[Brigid Augusta]] - MY BESTEST FRIEND
+[[Brigid Augusta]] - BFF
 
-[[Erebus Lunas]] - Assistant and my moon
+[[Erebus Lunas]] - Assistant and her moon
 
-[[Nydia Dervishi]] - MY BEST FRIEND 
+[[Nydia Dervishi]] - Best Friend
 
 ## Other Relationships 
 [[Lucien Alvaris]] - Father (***NOTE***: While not specifically this version of Lucien. In the Atlas timeline, Lucien is still her father.)
