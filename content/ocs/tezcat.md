@@ -2,6 +2,7 @@
 name: Tezcat
 kind: canon
 creator: zay
+role: Mirage Striker
 gender: Male
 year: 1st year
 position: Forward
