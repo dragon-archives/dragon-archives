@@ -14,6 +14,7 @@ hissatsu:
   - {"type":"Shoot","image":"","name":"Eternal Blizzard","element":"Wind","description":"Sharpened focus summons freezing snow and conjures up a blizzard at the goal area."}
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/njord-snio-gimmick-1.webp","name":"Snow Nymph Chione","element":"Wind","description":"The Snow Nymph, a spirit of air. Blows a wintry gale at the enemy goal."}
+tags: [altered, tenrai, canon]
 ---
 
 ## Appearance
