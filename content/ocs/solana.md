@@ -39,11 +39,14 @@ She has climbed the ranks of the best footballers in the country, with the help 
 
 ## Relationships
 [[Brigid Augusta]] - MY BESTEST FRIEND
+
 [[Erebus Lunas]] - Assistant and my moon
+
 [[Nydia Dervishi]] - MY BEST FRIEND 
 
 ## Other Relationships 
 [[Lucien Alvaris]] - Father (***NOTE***: While not specifically this version of Lucien. In the Atlas timeline, Lucien is still her father.)
+
 [[Rei Asakura]] - Mother (***NOTE***: While not specifically this version of Rei. In the Atlas timeline, Rei is still her mother.)
 
 ## Trivia
