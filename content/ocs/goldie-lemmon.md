@@ -15,6 +15,7 @@ hissatsu:
   - {"type":"Block","image":"","name":"Gloopy Goopy Goo","element":"Fire","description":"Whip up a mixture of gloopy goo. Vigorously stretch it out and mix in the ball to trap it."}
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/goldie-lemmon-gimmick-1.webp","name":"Sorceress of the Dawn Amaterasu","element":"Fire","description":"Sorceress of the Dawn, a spirit of fire. Dazzles the foe with bright arrow"}
+tags: [altered, tenrai, canon]
 ---
 
 ## Appearance
