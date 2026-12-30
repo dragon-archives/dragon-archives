@@ -18,5 +18,7 @@ short: "Fair is foul, and foul is fair"
 ## History
 
 ## Relationships
+[[Quentin Cinquedea]] - Son
+[[Sixta Cinquedea]] - Daughter
 
 ## Trivia
