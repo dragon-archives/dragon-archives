@@ -10,6 +10,7 @@ element: Fire
 team: Tenrai Academy
 story: altered-season-1
 portrait: /assets/images/jade-green.webp
+tags: [altered, tenrai, canon]
 ---
 
 ## Appearance
