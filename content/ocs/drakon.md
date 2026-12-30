@@ -10,6 +10,7 @@ element: Wind
 team: Aurora Storm
 story: inabikari-storm
 portrait: /assets/images/drakon-2.webp
+short: The Moment you put on that Necklace.... you died
 ---
 
 ## Appearance
