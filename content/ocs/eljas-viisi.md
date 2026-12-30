@@ -11,6 +11,7 @@ story: altered-season-1
 portrait: /assets/images/eljas-viisi.webp
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/eljas-viisi-gimmick-1.webp","name":"Watchtower Sentinel White Rook","element":"Mountain","description":"A Watchtower Sentinel, spirit of earth. Harnesses a tremendous level of power."}
+tags: [altered, mount olympus, canon, imperial]
 ---
 
 ## Appearance
