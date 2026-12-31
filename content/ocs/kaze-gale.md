@@ -2,6 +2,7 @@
 name: Kaze Gale
 kind: oc
 creator: zay
+role: Gale Phantom
 gender: Male
 year: 2nd year
 position: Forward
