@@ -2,6 +2,7 @@
 name: Phoenix
 kind: oc
 creator: zay
+role: Flaming Talon
 gender: Female
 year: 2nd year
 position: Forward
