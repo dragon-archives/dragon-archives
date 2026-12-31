@@ -523,6 +523,15 @@ ul {
   color: var(--muted);
 }
 
+/* On cards a long role tag stays inside the card. theme.js shrinks the font
+   when the text is too wide for the card. */
+.oc-card .chip-role {
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .tags,
 .tag-cloud,
 .art-tags,
@@ -2822,7 +2831,7 @@ a.reader-nav-btn:hover {
     max-width: 100%;
     padding: 2px 7px;
     font-size: 0.58rem;
-    white-space: normal;
+    white-space: nowrap;
   }
 
   .oc-card-meta {

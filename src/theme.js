@@ -849,5 +849,35 @@
   });
   syncTrailToggles();
 
+  /* ---------- shrink long card tags so they fit the card ---------- */
+
+  var fitCardChips = function () {
+    var chips = document.querySelectorAll('.oc-card .chip-role');
+    Array.prototype.forEach.call(chips, function (chip) {
+      chip.style.removeProperty('font-size');
+      chip.style.removeProperty('letter-spacing');
+      if (!chip.clientWidth || chip.scrollWidth <= chip.clientWidth) return;
+      var base = parseFloat(window.getComputedStyle(chip).fontSize) || 11;
+      // Long tags shrink until they fit on one line, even in the narrow
+      // two-column mobile cards. Very long text gets very small on purpose.
+      var min = Math.max(4.5, base * 0.42);
+      chip.style.letterSpacing = '0.02em';
+      var size = base;
+      for (var i = 0; i < 8; i++) {
+        size = Math.max(min, size * (chip.clientWidth / chip.scrollWidth) - 0.05);
+        chip.style.fontSize = size.toFixed(2) + 'px';
+        if (chip.scrollWidth <= chip.clientWidth) break;
+      }
+    });
+  };
+  var fitChipsTimer = 0;
+  window.addEventListener('resize', function () {
+    clearTimeout(fitChipsTimer);
+    fitChipsTimer = setTimeout(fitCardChips, 150);
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitCardChips);
+  window.addEventListener('load', fitCardChips);
+  fitCardChips();
+
   apply();
 })();
