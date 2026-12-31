@@ -227,6 +227,10 @@ function musicPlayer(tracks) {
       </div>
       ${playerControls()}
       ${playerSeek()}
+      <div class="player-toggles">
+        <button type="button" class="player-btn player-btn-text" data-cats-toggle role="switch" aria-checked="true" title="Turn the cursor-following cats on, or off so they rest in the bottom-left corner.">cats: on</button>
+        <button type="button" class="player-btn player-btn-text" data-trail-toggle role="switch" aria-checked="true" title="Turn the cursor trail on or off.">trail: on</button>
+      </div>
       ${playerTrackList(tracks, { id: 'player-track-list', hidden: true })}
     </section>
     <button type="button" class="player-vinyl" id="player-vinyl" data-player-toggle aria-expanded="false" aria-controls="player-panel" aria-label="Open music player" title="Open music player">
@@ -246,8 +250,10 @@ function layout(archive, { title = '', description = '', active = '', body = '',
     ['wiki', '/wiki/', 'wiki'],
     ['teams', '/teams/', 'teams'],
     ['formations', '/formations/', 'formations'],
-    ['extras', '/chart/edit/', 'extras'],
+    ['extras', '/extras/', 'extras'],
   ];
+  const extrasActive =
+    active === 'extras' || active === 'chart' || active === 'chart-edit' || active === 'chat' || active === 'tiers';
   const wordmark = esc(site.wordmark).replace(
     '★',
     '<span class="wm-star" aria-hidden="true">★</span>'
@@ -283,30 +289,9 @@ function layout(archive, { title = '', description = '', active = '', body = '',
       <nav class="mainnav" aria-label="Main">
         ${navItems
           .map(([key, href, label]) => {
-            if (key === 'extras') {
-              const extrasActive =
-                active === 'chart' || active === 'chart-edit' || active === 'chat' || active === 'tiers';
-              const extraLinks = [
-                ['/chart/edit/', 'chart-edit', 'chart maker'],
-                ['/tierlist/', 'tiers', 'tier list'],
-                ['/chart/chat/', 'chat', 'chat maker'],
-              ];
-              return `<div class="nav-drop" data-nav-drop>
-          <button type="button" class="nav-link nav-drop-btn${extrasActive ? ' is-active' : ''}" data-nav-drop-btn aria-haspopup="true" aria-expanded="false">${label} <span class="nav-caret" aria-hidden="true">▾</span></button>
-          <div class="nav-drop-menu" data-nav-drop-menu role="menu" hidden>
-            ${extraLinks
-              .map(
-                ([linkHref, linkKey, linkLabel]) =>
-                  `<a class="nav-drop-link${active === linkKey ? ' is-active' : ''}" href="${linkHref}" role="menuitem"${active === linkKey ? ' aria-current="page"' : ''}>${linkLabel}</a>`
-              )
-              .join('\n            ')}
-            <button type="button" class="nav-drop-link nav-drop-toggle" data-cats-toggle role="menuitemcheckbox" aria-checked="true" title="Turn the cursor-following cats on, or off so they rest in the bottom-left corner.">cats: on</button>
-            <button type="button" class="nav-drop-link nav-drop-toggle" data-trail-toggle role="menuitemcheckbox" aria-checked="true" title="Turn the cursor trail on or off.">trail: on</button>
-          </div>
-        </div>`;
-            }
-            return `<a class="nav-link${active === key ? ' is-active' : ''}" href="${href}"${
-              active === key ? ' aria-current="page"' : ''
+            const on = active === key || (key === 'extras' && extrasActive);
+            return `<a class="nav-link${on ? ' is-active' : ''}" href="${href}"${
+              on ? ' aria-current="page"' : ''
             }>${label}</a>`;
           })
           .join('\n        ')}
@@ -2015,22 +2000,71 @@ function renderFormationsPage(archive) {
 
 /* ---------- relationship chart ---------- */
 
-// Tabs under the top bar for the three extras tools. The top-bar "extras"
+// Tabs under the top bar for the extras section. The top-bar "extras"
 // button stays active on all of them.
 function extrasSubnav(activeId) {
   const link = (id, href, label) =>
     `<a class="story-btn${activeId === id ? ' is-active' : ''}" href="${href}"${
       activeId === id ? ' aria-current="page"' : ''
     }>${label}</a>`;
-  return `<nav class="story-divider extras-subnav" aria-label="Extras tools">
+  return `<nav class="story-divider extras-subnav" aria-label="Extras sections">
     <div class="story-divider-inner">
-      <div class="wiki-subnav-links">${link('chart-edit', '/chart/edit/', 'chart maker')}${link(
-        'tiers',
-        '/tierlist/',
-        'tier list'
-      )}${link('chat', '/chart/chat/', 'chat maker')}</div>
+      <div class="wiki-subnav-links">${link('home', '/extras/', 'all tools')}${link(
+        'chart-edit',
+        '/chart/edit/',
+        'chart maker'
+      )}${link('tiers', '/tierlist/', 'tier list')}${link('chat', '/chart/chat/', 'chat maker')}</div>
     </div>
   </nav>`;
+}
+
+function renderExtrasHome(archive) {
+  const tiles = [
+    {
+      href: '/chart/edit/',
+      label: 'Chart maker',
+      badge: 'CM',
+      blurb: 'Pick characters from the wiki, drag them into place, group them, and draw labeled arrows. Download the chart as an image.',
+    },
+    {
+      href: '/tierlist/',
+      label: 'Tier list',
+      badge: 'TL',
+      blurb: 'Drag and drop wiki characters into tiers, rename the tiers, recolor them, and save the list as an image.',
+    },
+    {
+      href: '/chart/chat/',
+      label: 'Chat maker',
+      badge: 'CH',
+      blurb: 'Build a fake iMessage chat with wiki characters or your own photos, then download the phone screen as a PNG.',
+    },
+  ];
+  const cards = tiles
+    .map(
+      (tile) => `<a class="wiki-tile" href="${tile.href}">
+        <span class="wiki-tile-badge" aria-hidden="true">${esc(tile.badge)}</span>
+        <span class="wiki-tile-title">${esc(tile.label)}</span>
+        <span class="wiki-tile-blurb">${esc(tile.blurb)}</span>
+        <span class="wiki-tile-go" aria-hidden="true">open tool <span aria-hidden="true">→</span></span>
+      </a>`
+    )
+    .join('\n');
+
+  const body = `
+    ${pageHead({
+      eyebrow: 'Extras',
+      title: 'Extras',
+      lead: 'Pick a tool: chart maker, tier list, or chat maker!!',
+    })}
+    <div class="wiki-tiles">${cards}</div>`;
+
+  return layout(archive, {
+    title: 'extras',
+    description: 'Chart maker, tier list, and chat maker.',
+    active: 'extras',
+    subnav: extrasSubnav('home'),
+    body,
+  });
 }
 
 function renderChartRedirect(archive) {
@@ -3198,6 +3232,11 @@ export function renderArchive(archive) {
   pages.push({
     path: 'formations/index.html',
     html: renderFormationsPage(archive),
+  });
+
+  pages.push({
+    path: 'extras/index.html',
+    html: renderExtrasHome(archive),
   });
 
   pages.push({

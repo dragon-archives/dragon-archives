@@ -7276,6 +7276,25 @@ html.player-playing .player-btn .player-icon-play {
   border-color: var(--primary);
 }
 
+/* cats and trail toggles in the mini player */
+
+.player-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.player-toggles .player-btn-text[aria-checked="false"] {
+  opacity: 0.65;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .player-toggles {
+    display: none;
+  }
+}
+
 /* shuffle and loop toggles */
 
 .player-btn-mode {

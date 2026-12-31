@@ -799,62 +799,6 @@
     });
   }
 
-  /* ---------- nav dropdown (extras submenu) ---------- */
-
-  var navDrops = document.querySelectorAll('[data-nav-drop]');
-  var closeNavDrops = function (except) {
-    Array.prototype.forEach.call(navDrops, function (drop) {
-      if (drop === except) return;
-      var btn = drop.querySelector('[data-nav-drop-btn]');
-      var menu = drop.querySelector('[data-nav-drop-menu]');
-      if (menu) menu.hidden = true;
-      if (btn) btn.setAttribute('aria-expanded', 'false');
-    });
-  };
-  Array.prototype.forEach.call(navDrops, function (drop) {
-    var btn = drop.querySelector('[data-nav-drop-btn]');
-    var menu = drop.querySelector('[data-nav-drop-menu]');
-    if (!btn || !menu) return;
-    btn.addEventListener('click', function (event) {
-      event.stopPropagation();
-      var opening = menu.hidden;
-      closeNavDrops(drop);
-      if (!opening) {
-        menu.hidden = true;
-        btn.setAttribute('aria-expanded', 'false');
-        return;
-      }
-      menu.hidden = false;
-      btn.setAttribute('aria-expanded', 'true');
-      var rect = btn.getBoundingClientRect();
-      var width = menu.offsetWidth || 200;
-      var left = Math.min(rect.left, window.innerWidth - width - 12);
-      menu.style.top = Math.round(rect.bottom + 6) + 'px';
-      menu.style.left = Math.max(12, Math.round(left)) + 'px';
-    });
-    menu.addEventListener('click', function () {
-      menu.hidden = true;
-      btn.setAttribute('aria-expanded', 'false');
-    });
-  });
-  document.addEventListener('click', function (event) {
-    var inside = event.target && event.target.closest && event.target.closest('[data-nav-drop]');
-    if (!inside) closeNavDrops(null);
-  });
-  document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') closeNavDrops(null);
-  });
-  window.addEventListener('resize', function () {
-    closeNavDrops(null);
-  });
-  window.addEventListener(
-    'scroll',
-    function () {
-      closeNavDrops(null);
-    },
-    { passive: true }
-  );
-
   /* ---------- cats on/off toggle (desktop only; synced with neko.js and shimeji.js) ---------- */
 
   // Not saved: every page load and refresh starts with the cats on (default).
