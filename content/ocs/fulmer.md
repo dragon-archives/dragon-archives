@@ -2,6 +2,7 @@
 name: Fulmer Maniax
 kind: oc
 creator: zay
+role: Princess Maniax
 gender: Female
 year: 3rd year
 number: 16
