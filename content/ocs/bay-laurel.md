@@ -2,7 +2,7 @@
 name: Bay Laurel
 kind: canon
 creator: zay
-role: "Tenrai's Captain"
+role: Lion of Tenrai
 gender: Male
 year: 2nd year
 position: Midfielder
