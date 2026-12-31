@@ -7,8 +7,11 @@ gender: Female
 position: Forward
 element: Wind
 story: altered-season-1
-portrait: /assets/images/longnu.webp
-gallery: [post:2026-12-19-longnu]
+portrait: /assets/images/longnu.png
+gallery: [post:2026-12-19-longnu, /assets/images/longnu-gallery-1.png]
+gallery_captions:
+  - ""
+  - "Longnu's old game icon"
 tags: [altered, tenrai, oc, imperial]
 ---
 
