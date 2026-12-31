@@ -22,6 +22,11 @@ Senguuji is tall with a slightly muscular build and has a tanned skin color. His
 ## Personality
 
 ## History
+Son of the Holy Emperor and destined to be the next one when he's old enough. He has trained himself to become the perfect goalkeeper, but with his connection to Fifth Sector, many believe his father rigged the games in Quentin's favour. 
+
+Growing up he always showed a keen interest in chess and football, his father teaching him Chess tactics to better understand the field. But over time, Gyan turned up less and focused more on Fifth Sector rather than Quentin. The goalkeeper managed, he had his training to complete and his butler, Benedict, to keep him company at his father's mansion. 
+
+
 
 ## Relationships
 [[Sixta Cinquedea]] - Sister
