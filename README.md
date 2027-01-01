@@ -27,7 +27,7 @@ content/
   misc/<slug>.md         one misc wiki page per file (items, locations, systems, others)
   teams/<slug>.json      one team for the Teams page per file
 assets/
-  favicon.svg
+  favicon.png
   cursors/               Floradinn mouse cursor images (.png)
   music/                 songs and cover images for the vinyl music player
   images/                real art, covers, portraits, etc.

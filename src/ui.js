@@ -269,7 +269,8 @@ function layout(archive, { title = '', description = '', active = '', body = '',
   <title>${esc(pageTitle)}</title>
   <meta name="description" content="${esc(desc)}">
   ${head}
-  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/favicon.png">
   <link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
   <link rel="stylesheet" href="https://fonts.bunny.net/css?family=funnel-sans:400,500,600,700|lora:400,400i,600,600i|google-sans-code:400,600|gabarito:500,600,700|lexend:500,600,700&amp;display=swap">
   <link rel="stylesheet" href="/assets/styles.css?v=${esc(archive.assetVersion || '1')}">
