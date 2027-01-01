@@ -15,9 +15,18 @@
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   if (reducedMotion.matches) return;
 
-  // Not saved: desktop starts with the cats on after every load or refresh.
+  // The "cats" toggle is saved in localStorage (key zay-cats, value 'off').
+  // When off, the cats stay in rest mode after every load or refresh.
+  var CATS_KEY = 'zay-cats';
+  function catsOffByUser() {
+    try {
+      return localStorage.getItem(CATS_KEY) === 'off';
+    } catch (error) {
+      return false;
+    }
+  }
   var touchOnly = !finePointer.matches;
-  var restMode = touchOnly;
+  var restMode = touchOnly || catsOffByUser();
 
   var SHEET_URL = '/assets/images/neko-shimeji.png';
   var SIZE = 48;
@@ -488,7 +497,7 @@
 
   function onRestChange(event) {
     var rest = !!(event && event.detail && event.detail.rest);
-    if (touchOnly) rest = true;
+    if (touchOnly || catsOffByUser()) rest = true;
     applyRestMode(rest, nowMs());
   }
 
@@ -527,7 +536,7 @@
   if (finePointer.addEventListener) {
     finePointer.addEventListener('change', function () {
       touchOnly = !finePointer.matches;
-      applyRestMode(touchOnly, nowMs());
+      applyRestMode(touchOnly || catsOffByUser(), nowMs());
     });
   }
 

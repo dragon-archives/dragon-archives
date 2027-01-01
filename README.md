@@ -320,7 +320,7 @@ On computers with a mouse, the site uses the Floradinn cursor set from `assets/c
 
 The wake takes its colors from the active theme CSS variables: the **secondary** color for the outer glow and frosting, a near-white secondary mix for the core, and **secondary**, **accent**, and **primary** mixes for the sparkles. It changes when the theme preset or custom colors change.
 
-Touch devices keep their normal behavior. The trail is off when the system asks for reduced motion; the cursor images still show on desktop. On desktop, open the mini music player (click the vinyl disc) to turn **cats** and **trail** on or off.
+Touch devices keep their normal behavior. The trail is off when the system asks for reduced motion; the cursor images still show on desktop. On desktop, open the mini music player (click the vinyl disc) to turn **cats** and **trail** on or off. Both choices are saved in the browser (`localStorage`) and stay after page loads and refreshes until turned back on.
 
 Cursor set: "Basic Floradinn Cursor Set" by Dashat (https://www.rw-designer.com/cursor-set/floradinn), with sprites by ViperPXLS from The Spriters Resource. Released to the public domain.
 

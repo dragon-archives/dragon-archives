@@ -801,8 +801,13 @@
 
   /* ---------- cats on/off toggle (desktop only; synced with neko.js and shimeji.js) ---------- */
 
-  // Not saved: every page load and refresh starts with the cats on (default).
+  // Saved in localStorage: when the cats are turned off they stay off
+  // across page loads until the user turns them back on.
+  var CATS_KEY = 'zay-cats';
   var catsRest = false;
+  try {
+    catsRest = localStorage.getItem(CATS_KEY) === 'off';
+  } catch (error) {}
   var catToggles = document.querySelectorAll('[data-cats-toggle]');
   function syncCatToggles() {
     Array.prototype.forEach.call(catToggles, function (btn) {
@@ -814,6 +819,9 @@
     btn.addEventListener('click', function () {
       catsRest = !catsRest;
       syncCatToggles();
+      try {
+        localStorage.setItem(CATS_KEY, catsRest ? 'off' : 'on');
+      } catch (error) {}
       try {
         window.dispatchEvent(new CustomEvent('zay-cats-rest-change', { detail: { rest: catsRest } }));
       } catch (error) {}
