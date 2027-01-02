@@ -11,7 +11,10 @@ team: Tenrai Academy
 story: altered-season-1
 portrait: /assets/images/bay-laurel.webp
 short: Wouldn’t you like to know weather boy
-gallery: [/assets/images/bay-laurel-gallery-1.gif]
+gallery: [/assets/images/bay-laurel-gallery-1.gif, /assets/images/bay-laurel-gallery-1.jpg]
+gallery_captions:
+  - ""
+  - Laurel in Victory Road
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/bay-laurel-gimmick-1.webp","name":"King of Beasts Leon","element":"Mountain","description":"The King of Beasts, a spirit of earth. An apex predator on and off the pitch."}
 tags: [altered, tenrai, canon, captain]
