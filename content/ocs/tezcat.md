@@ -10,6 +10,9 @@ element: Forest
 team: Tenrai Academy
 story: altered-season-1
 portrait: /assets/images/tezcat.webp
+gallery: [/assets/images/tezcat-gallery-1.jpg]
+gallery_captions:
+  - Tezcat in Victory Road
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/tezcat-gimmick-1.webp","name":"Dark Demigod Black Butcher","element":"Forest","description":"The Dark Demigod, a spirit of wood. None who stand before his axe survive."}
 tags: [altered, tenrai, canon, imperial]
