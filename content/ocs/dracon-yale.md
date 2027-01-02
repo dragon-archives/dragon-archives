@@ -10,6 +10,9 @@ element: Wind
 team: Tenrai Academy
 story: altered-season-1
 portrait: /assets/images/dracon-yale.webp
+gallery: [/assets/images/dracon-yale-gallery-1.jpg]
+gallery_captions:
+  - Yale in Victory Road
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/dracon-yale-gimmick-1.webp","name":"Drake Chevalier Dragoon","element":"Wind","description":"The Drake Chevalier, a spirit of air. Always takes the pitch by storm."}
 tags: [altered, tenrai, canon, imperial]
