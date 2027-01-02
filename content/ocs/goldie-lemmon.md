@@ -11,6 +11,9 @@ team: Tenrai Academy
 story: altered-season-1
 portrait: /assets/images/goldie-lemmon.webp
 short: Easy Peasy Lemon Squeazy!
+gallery: [/assets/images/goldie-lemmon-gallery-1.jpg]
+gallery_captions:
+  - Goldie in Victory Road
 hissatsu:
   - {"type":"Block","image":"","name":"Gloopy Goopy Goo","element":"Fire","description":"Whip up a mixture of gloopy goo. Vigorously stretch it out and mix in the ball to trap it."}
 gimmicks:
