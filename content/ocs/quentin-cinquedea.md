@@ -11,6 +11,9 @@ team: Tenrai Academy
 story: altered-season-1
 portrait: /assets/images/quentin-cinquedea.webp
 short: The king cannot win alone
+gallery: [/assets/images/quentin-cinquedea-gallery-1.jpg]
+gallery_captions:
+  - Quentin in Victory Road
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/quentin-cinquedea-gimmick-1.webp","name":"Wise Monarch White King","element":"Fire","description":"A Wise Monarch, spirit of fire. A sovereign force to be reckoned with."}
 tags: [altered, tenrai, canon, imperial]
