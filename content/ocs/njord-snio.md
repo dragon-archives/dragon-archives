@@ -10,6 +10,9 @@ team: Tenrai Academy
 story: altered-season-1
 portrait: /assets/images/njord-snio.webp
 short: "I'll blow em over"
+gallery: [/assets/images/njord-snio-gallery-1.jpg]
+gallery_captions:
+  - Snio in Victory Road
 hissatsu:
   - {"type":"Shoot","image":"","name":"Eternal Blizzard","element":"Wind","description":"Sharpened focus summons freezing snow and conjures up a blizzard at the goal area."}
 gimmicks:
