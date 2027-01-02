@@ -9,6 +9,9 @@ element: Mountain
 team: Tenrai Academy
 story: altered-season-1
 portrait: /assets/images/ringo-saturn.webp
+gallery: [/assets/images/ringo-saturn-gallery-1.jpg]
+gallery_captions:
+  - Saturn in Victory Road
 hissatsu:
   - {"type":"Catch","image":"","name":"Combustion Catch","element":"Fire","description":"Catch the ball firmly with a fist of fire. The willpower contained within refuses to let the ball pass."}
 gimmicks:
