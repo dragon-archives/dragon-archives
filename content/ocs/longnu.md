@@ -46,7 +46,7 @@ She was told that if she had enough money, she would be able to pay for the surg
 
 [[Gyan Cinquedea]] stepped in and set her into a private suite within the hospital but there was still no update on any funding for her surgery. She was forced to stay in a wheelchair while nothing was done about her injuries. 
 
-Even Bailong wouldn’t visit her, and she couldn’t figure out why. So she hoped everyday that Bailong would come visit just to say hi, because no matter what she will always see him as her baby brother she would hold to keep warm.
+Even Bailong wouldn’t visit her, and she couldn’t figure out why. Whenever she was visited by Fifth Sector’s staff, she would ask about Bailong and if they know where he was. They would tell her he was doing fine, and simply doing light work with Fifth Sector after her injury. So she hoped everyday that Bailong would come visit just to say hi, because no matter what she will always see him as her baby brother she would hold to keep warm.
 
 ## Relationships
 [[Bailong]] - Brother
