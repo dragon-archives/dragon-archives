@@ -9,6 +9,9 @@ element: Fire
 team: Tenrai Academy
 story: altered-season-1
 portrait: /assets/images/victor-blade.webp
+gallery: [/assets/images/victor-blade-gallery-1.jpg]
+gallery_captions:
+  - Victor in Victory Road
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/victor-blade-gimmick-1.webp","name":"Heroic Swordsman Lancelot","element":"Fire","description":"The Heroic Swordsman, a spirit of fire. Defeats foes with courage and chivalry."}
 tags: [altered, tenrai, canon]
