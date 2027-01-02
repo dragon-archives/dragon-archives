@@ -10,6 +10,9 @@ element: Fire
 team: Tenrai Academy
 story: altered-season-1
 portrait: /assets/images/cronus-fourseasons.webp
+gallery: [/assets/images/cronus-fourseasons-gallery-1.jpg]
+gallery_captions:
+  - Cronus in Victory Road
 gimmicks:
   - {"type":"Keshin","image":"/assets/images/cronus-fourseasons-gimmick-1.webp","name":"Fire Jotun Surtr","element":"Fire","description":"The Fire Jotun, a spirit of fire. His might can end a duel in an instant."}
 tags: [altered, tenrai, canon, mount olympus, imperial]
