@@ -8,6 +8,7 @@ position: Forward
 element: Wind
 story: altered-season-1
 portrait: /assets/images/longnu.png
+short: "It’s you and me, against the world. I promise"
 gallery: [post:2026-12-19-longnu, /assets/images/longnu-gallery-1.png]
 gallery_captions:
   - ""
