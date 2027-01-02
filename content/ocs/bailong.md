@@ -11,6 +11,9 @@ team: Tenrai Academy
 story: altered-season-1
 portrait: /assets/images/bailong.webp
 short: You insects
+gallery: [/assets/images/bailong-gallery-1.jpg]
+gallery_captions:
+  - Bailong in Victory Road
 hissatsu:
   - {"type":"Shoot","image":"","name":"White Hurricane","element":"Wind","description":"A light storm sweeps through the pitch and blows everything away as it heads for the goal."}
 gimmicks:
